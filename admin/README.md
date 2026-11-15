@@ -59,7 +59,7 @@ The readers screen lists the registered readers with their profile fields throug
 
 ## Known limits
 
-- **Placeholder visuals and wording.** No brand assets or admin designs exist yet (MOD16-P1-T04). The message wording waits for OQ-20.
+- **The look is PROVISIONAL.** The panel uses MFW's logo and the website's fonts and colours (`DESIGN_TOKENS.md` section 8a), with a side menu, a dashboard, cover cards and a two-column editor, chosen on 15 November 2026 without drawn designs (MOD16-P1-T04). MFW approves it at M2 (OQ-63). The message wording waits for OQ-20.
 - **The OQ-20 measures are not built**: password rules, a second factor, session expiry and recent sign-in.
 - **Hosting is not configured.** The `hosting` entry of `firebase.json` and the bucket CORS setting for uploads come with ENV-TEST (MOD14-P2-T03). The CORS setting must allow the panel's origin to send `Content-Range`, `Content-Type` and `x-goog-resumable`, and to read `Location` and `Range`.
 - **The resumable upload is not verified against a real bucket.** The emulators cannot sign, so their upload address cannot be reached, and a file cannot be uploaded from a panel served locally. The sending is tested against a scripted store (`test/upload.test.ts`).

@@ -18,10 +18,10 @@ const setUp = (adminManagement: boolean, server = fakeServer()) => ({
 
 const menu = () => within(screen.getByRole('navigation', { name: 'Admin sections' }));
 
-test('switched off (the default): no Admins entry, and its address opens the issues', async () => {
+test('switched off (the default): no Admins entry, and its address opens the dashboard', async () => {
   const { server, deps } = setUp(false);
   await signedInApp(deps, '/admins');
-  expect(await screen.findByRole('heading', { name: 'Issues' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy();
   expect(menu().queryByRole('link', { name: 'Admins' })).toBeNull();
   expect(server.calls('listAdmins')).toHaveLength(0);
 });

@@ -2,7 +2,7 @@
 // 14 November 2026, PROVISIONAL): choose a JPEG or PNG, see it, upload it through OP-19, and follow OP-40's
 // check through OP-20. The server checks the format, the size, the width and the shape, and stores a clean
 // JPEG copy; the panel checks only the type and the size, to save a wasted upload. An issue is published
-// only with a cover. A replacement keeps the current cover until the new one is accepted. Placeholder visuals.
+// only with a cover. A replacement keeps the current cover until the new one is accepted. PROVISIONAL look of 15 November 2026.
 import { useEffect, useState } from 'react';
 import type { CallFn } from './adminApi';
 import { COVER_TYPES } from './data';
@@ -95,7 +95,7 @@ export function CoverSection({ api, upload, issueId, coverUrl, limits, onAccepte
   const preview = usePreview(file);
 
   return (
-    <section aria-labelledby="cover-heading">
+    <section className="card" aria-labelledby="cover-heading">
       <h3 id="cover-heading">Cover</h3>
       {coverUrl ? <img src={coverUrl} alt="Current cover" className="cover" width={160} /> : <p>{COVER_TEXT.none}</p>}
       {limits && <p>{COVER_TEXT.rules(limits)}</p>}

@@ -1,6 +1,6 @@
 // SCR-W-08 Send log (FR-ADMIN-018, FR-STATE-007, MOD12-P2-T05): every notification sent, newest first, through
 // OP-27, and a retry of one that failed or never reported back, through OP-26. Nothing retries on its own
-// (INV-17). The columns wait for OQ-19 (PROVISIONAL). Placeholder visuals and wording.
+// (INV-17). The columns wait for OQ-19 (PROVISIONAL). PROVISIONAL look of 15 November 2026; placeholder wording.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { AccessLost } from './adminApi';
@@ -8,6 +8,7 @@ import type { CallFn } from './adminApi';
 import { listSends, retryNotification } from './data';
 import type { Reads, SendOutcome, SendRecord } from './data';
 import { describeError } from './describeError';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -97,11 +98,12 @@ export function SendLogPage({ api, read }: Props) {
 
   return (
     <section>
-      <h2>Send log</h2>
-      <p>
-        <Link to="/notifications/new">Send a notification</Link>
-      </p>
-      <label>
+      <PageHead title="Send log" eyebrow="Notifications">
+        <Link className="button" to="/notifications/new">
+          Send a notification
+        </Link>
+      </PageHead>
+      <label className="toolbar">
         Show
         <select value={filter} onChange={(e) => setFilter(e.target.value as SendOutcome | '')}>
           <option value="">All</option>
@@ -120,6 +122,7 @@ export function SendLogPage({ api, read }: Props) {
       {status && <p role="status">{status}</p>}
       {!loading && sends.length === 0 && !message && <p>{LOG_TEXT.empty}</p>}
       {sends.length > 0 && (
+        <div className="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -152,10 +155,11 @@ export function SendLogPage({ api, read }: Props) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {loading && <p>Loading…</p>}
       {cursor && !loading && (
-        <button type="button" onClick={() => void load(cursor)}>
+        <button type="button" className="secondary" onClick={() => void load(cursor)}>
           Load more
         </button>
       )}

@@ -1,102 +1,981 @@
-/* Placeholder visuals only: no brand assets have been received and there is no M2 design. */
+/*
+ * The admin panel's look (PROVISIONAL, 15 November 2026). The same tokens as the app (DESIGN_TOKENS.md;
+ * app/lib/app/theme/mfw_tokens.dart), taken from MFW's website on the working position of 8 November 2026
+ * that its colours and fonts are used as they are (BRAND_REFERENCE.md sections 4.3, 5 and 6). OQ-63 stays
+ * open for MFW's written confirmation, and MFW approves the screens at M2. No colour or font is added.
+ * The three typefaces are the app's files, cut to Latin characters, served with the panel; each OFL
+ * licence is beside them in public/fonts.
+ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces.woff') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter.woff') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans.woff') format('woff');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1f2328;
-  background: #f6f8fa;
+  /* Colours (BRAND_REFERENCE.md section 4.3). */
+  --action: #f0233b; /* filled buttons, the selected menu item */
+  --action-pressed: #161616; /* hover and focus on an action */
+  --on-action: #ffffff;
+  --heading: #282828;
+  --body: #48586a;
+  --surface: #ffffff;
+  --input-fill: #f5f7f8;
+  --divider: #dcdcde;
+  /* States, PROPOSED (DESIGN_TOKENS.md): the red marks borders and icons only, never text. */
+  --error: #f0233b;
+  --success: #3dd800;
+  --warning: #ffae25;
+  --on-status: #161616;
+
+  /* Type (BRAND_REFERENCE.md section 5; the desktop column of the kit's scale). */
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --label: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+
+  /* Space and shape (DESIGN_TOKENS.md; the website's square corners). */
+  --xs: 4px;
+  --sm: 8px;
+  --md: 12px;
+  --lg: 16px;
+  --xl: 24px;
+  --xxl: 32px;
+  --xxxl: 48px;
+  --radius: 0;
+  --stroke: 1px;
+  --menu-width: 248px;
+
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--body);
+  background: var(--input-fill);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
 }
 
-.page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  color: var(--heading);
+  line-height: 1.3;
+  margin: 0 0 var(--md);
 }
+
+h1 {
+  font-size: 31px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+h2 {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+a {
+  color: var(--heading);
+  text-decoration-color: var(--action);
+  text-underline-offset: 3px;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--action-pressed);
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action-pressed);
+  outline-offset: 2px;
+}
+
+/* ---- Small uppercase labels (website h6) ---- */
+
+.eyebrow {
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--heading);
+  margin: 0 0 var(--xs);
+}
+
+/* ---- Forms ---- */
 
 form {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--sm);
 }
 
-input {
+label {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--body);
+  margin-top: var(--sm);
+}
+
+input,
+textarea,
+select {
   font: inherit;
-  padding: 0.5rem;
-  border: 1px solid #8c959f;
-  border-radius: 4px;
+  font-size: 14px;
+  color: var(--heading);
+  background: var(--input-fill);
+  border: var(--stroke) solid var(--divider);
+  border-radius: var(--radius);
+  padding: 10px var(--md);
+  min-height: 44px;
 }
 
-button {
-  font: inherit;
-  margin-top: 0.5rem;
-  padding: 0.5rem;
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
+  accent-color: var(--action);
+  width: 18px;
+  height: 18px;
 }
 
-/* A step that cannot be undone, such as deleting an issue. Placeholder visuals. */
-button.danger:not(:disabled) {
-  background: #9b1c1c;
-  border-color: #9b1c1c;
-  color: #fff;
+input[type='file'] {
+  background: var(--surface);
+  padding: var(--sm);
 }
 
-.message {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: 1px solid #cf222e;
-  border-radius: 4px;
-  background: #ffebe9;
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--action-pressed);
+  outline-offset: 0;
+  background: var(--surface);
 }
 
-.admin-header {
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+fieldset {
+  border: var(--stroke) solid var(--divider);
+  padding: var(--md) var(--lg);
+  margin: var(--sm) 0 0;
+}
+
+legend {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--body);
+  padding: 0 var(--xs);
+}
+
+/* ---- Buttons: square, website red, #161616 on hover (BRAND_REFERENCE.md section 6). White on the red is
+   4.19 to 1, the recorded exception of OQ-25 and OQ-63. ---- */
+
+button,
+.button {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sm);
+  min-height: 44px;
+  padding: 0 var(--xl);
+  border: var(--stroke) solid var(--action);
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--on-action);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled),
+button:focus-visible:not(:disabled),
+.button:hover,
+.button:focus-visible {
+  background: var(--action-pressed);
+  border-color: var(--action-pressed);
+  color: var(--on-action);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  background: var(--divider);
+  border-color: var(--divider);
+  color: var(--body);
+}
+
+/* A second action: outlined in the heading colour. */
+button.secondary,
+.button.secondary {
+  background: var(--surface);
+  border-color: var(--heading);
+  color: var(--heading);
+}
+
+/* An action that cannot be undone: a red border and a dark label (13.7 to 1), never the filled red. */
+button.danger {
+  background: var(--surface);
+  border-color: var(--error);
+  color: var(--heading);
+}
+
+button.danger:hover:not(:disabled),
+button.danger:focus-visible:not(:disabled) {
+  background: var(--action-pressed);
+  border-color: var(--action-pressed);
+  color: var(--on-action);
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--heading);
+  padding: 0;
+  min-height: 0;
+  font-family: var(--sans);
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--action);
+  text-underline-offset: 3px;
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
+  color: var(--action-pressed);
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--sm);
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #d0d7de;
+  margin-top: var(--md);
 }
 
-.admin-header h1 {
-  font-size: 1.25rem;
-  margin: 0;
+/* ---- Messages. Text is always in the heading colour; the state colour marks the edge. ---- */
+
+.message,
+[role='alert'] {
+  margin: var(--md) 0;
+  padding: var(--md) var(--lg);
+  border: var(--stroke) solid var(--error);
+  border-left-width: 4px;
+  background: var(--surface);
+  color: var(--heading);
 }
 
-.admin-header nav {
+[role='status'] {
+  margin: var(--md) 0;
+  padding: var(--md) var(--lg);
+  border-left: 4px solid var(--success);
+  background: var(--surface);
+  color: var(--heading);
+}
+
+.note {
+  font-size: 14px;
+  color: var(--body);
+}
+
+/* ---- Badges ---- */
+
+.badge {
+  display: inline-block;
+  font-family: var(--label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px var(--sm);
+  color: var(--on-status);
+  background: var(--input-fill);
+  border: var(--stroke) solid var(--divider);
+  line-height: 1.3;
+}
+
+.badge.published {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.badge.warning {
+  background: var(--warning);
+  border-color: var(--warning);
+}
+
+.badges {
   display: flex;
-  gap: 1rem;
-  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--xs);
 }
 
-.admin-header nav a.active {
-  font-weight: bold;
-}
-
-.admin-main {
-  max-width: 48rem;
-  margin: 1rem auto;
-  padding: 0 1rem;
-}
-
-.admin-main form {
-  margin: 1rem 0;
-}
+/* ---- Tables ---- */
 
 table {
   border-collapse: collapse;
   width: 100%;
-  margin: 1rem 0;
+  margin: var(--md) 0;
+  background: var(--surface);
+  font-size: 14px;
 }
 
-th,
+caption {
+  text-align: left;
+  font-family: var(--serif);
+  font-weight: 500;
+  color: var(--heading);
+  padding: 0 0 var(--sm);
+}
+
+th {
+  font-family: var(--label);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--heading);
+  text-align: left;
+  padding: var(--md);
+  border-bottom: 2px solid var(--heading);
+}
+
 td {
   text-align: left;
-  padding: 0.4rem;
-  border-bottom: 1px solid #d0d7de;
+  padding: var(--md);
+  border-bottom: var(--stroke) solid var(--divider);
+  vertical-align: middle;
 }
 
-textarea,
-select {
-  font: inherit;
-  padding: 0.5rem;
+tbody tr:hover {
+  background: var(--input-fill);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+/* ---- Cards and page headings ---- */
+
+.card {
+  background: var(--surface);
+  border: var(--stroke) solid var(--divider);
+  padding: var(--xl);
+  margin: 0 0 var(--xl);
+}
+
+.card > h3:first-child,
+.card > h2:first-child {
+  margin-top: 0;
+}
+
+.card.danger {
+  border-top: 3px solid var(--error);
+}
+
+/* A short red rule under a page heading, as the website draws under "Latest News". */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--md);
+  margin: 0 0 var(--xl);
+}
+
+.page-head h2 {
+  margin: 0;
+  padding-bottom: var(--sm);
+  position: relative;
+}
+
+.page-head h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 48px;
+  height: 3px;
+  background: var(--action);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md);
+  align-items: flex-end;
+  margin: 0 0 var(--lg);
+}
+
+.toolbar label {
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--xs);
+}
+
+/* A row of choices, such as Grid or Table. */
+.segmented {
+  display: inline-flex;
+  border: var(--stroke) solid var(--heading);
+}
+
+.segmented button {
+  background: var(--surface);
+  color: var(--heading);
+  border: none;
+  min-height: 40px;
+  padding: 0 var(--lg);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--heading);
+  color: var(--on-action);
+}
+
+/* ---- The frame: a side menu, and a top bar below the website's tablet width ---- */
+
+.admin {
+  display: grid;
+  grid-template-columns: var(--menu-width) 1fr;
+  min-height: 100vh;
+}
+
+.admin-menu {
+  background: var(--surface);
+  border-right: var(--stroke) solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.admin-brand {
+  padding: var(--xl) var(--xl) var(--lg);
+  border-bottom: var(--stroke) solid var(--divider);
+}
+
+.admin-brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.admin-brand .eyebrow {
+  margin: var(--md) 0 0;
+}
+
+.admin-menu nav {
+  display: flex;
+  flex-direction: column;
+  padding: var(--md) 0;
+  flex: 1;
+}
+
+.admin-menu nav a {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--heading);
+  text-decoration: none;
+  padding: var(--md) var(--xl);
+  border-left: 4px solid transparent;
+}
+
+.admin-menu nav a:hover {
+  background: var(--input-fill);
+}
+
+.admin-menu nav a.active {
+  color: var(--action);
+  border-left-color: var(--action);
+  background: var(--input-fill);
+}
+
+.admin-menu .sign-out {
+  margin: var(--lg) var(--xl) var(--xl);
+}
+
+.admin-topbar {
+  display: none;
+}
+
+.admin-main {
+  padding: var(--xxl) var(--xxl) var(--xxxl);
+  max-width: 1280px;
+  width: 100%;
+}
+
+@media (max-width: 1023px) {
+  .admin {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--md);
+    padding: var(--sm) var(--lg);
+    background: var(--surface);
+    border-bottom: var(--stroke) solid var(--divider);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .admin-topbar img {
+    height: 32px;
+    width: auto;
+    display: block;
+  }
+
+  .admin-menu {
+    display: none;
+    position: fixed;
+    inset: 57px 0 0 0;
+    height: auto;
+    z-index: 3;
+    border-right: none;
+  }
+
+  .admin.menu-open .admin-menu {
+    display: flex;
+  }
+
+  .admin-menu .admin-brand {
+    display: none;
+  }
+
+  .admin-main {
+    padding: var(--xl) var(--lg) var(--xxl);
+  }
+}
+
+/* ---- Sign-in and notices outside the frame ---- */
+
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--xl) var(--lg);
+}
+
+.page > .card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--xxl);
+}
+
+.page .logo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 0 var(--xl);
+}
+
+.page form button[type='submit'] {
+  margin-top: var(--lg);
+}
+
+/* ---- Dashboard ---- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--lg);
+  margin: 0 0 var(--xl);
+}
+
+.stat {
+  background: var(--surface);
+  border: var(--stroke) solid var(--divider);
+  border-top: 3px solid var(--heading);
+  padding: var(--lg) var(--xl);
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+
+.stat.attention {
+  border-top-color: var(--warning);
+}
+
+.stat .value {
+  font-family: var(--serif);
+  font-size: 39px;
+  font-weight: 600;
+  color: var(--heading);
+  line-height: 1.1;
+  display: block;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--xl);
+  align-items: start;
+}
+
+.recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent li {
+  display: flex;
+  gap: var(--md);
+  align-items: center;
+  padding: var(--md) 0;
+  border-bottom: var(--stroke) solid var(--divider);
+}
+
+.recent li:last-child {
+  border-bottom: none;
+}
+
+.recent .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent .meta {
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Covers ---- */
+
+.cover-thumb {
+  width: 48px;
+  aspect-ratio: 1 / 1.414;
+  object-fit: cover;
+  background: var(--input-fill);
+  border: var(--stroke) solid var(--divider);
+  display: block;
+  flex: none;
+}
+
+.cover-empty {
+  display: grid;
+  place-items: center;
+  font-family: var(--label);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--body);
+  text-align: center;
+}
+
+img.cover {
+  display: block;
+  width: 160px;
+  height: auto;
+  border: var(--stroke) solid var(--divider);
+  margin: var(--sm) 0;
+}
+
+/* ---- Issues grid ---- */
+
+.issue-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--xl);
+}
+
+.issue-card a {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface);
+  border: var(--stroke) solid var(--divider);
+  height: 100%;
+}
+
+.issue-card a:hover,
+.issue-card a:focus-visible {
+  border-color: var(--heading);
+}
+
+.issue-card .cover-thumb {
+  width: 100%;
+  border: none;
+  border-bottom: var(--stroke) solid var(--divider);
+}
+
+.issue-card .body {
+  padding: var(--md) var(--lg) var(--lg);
+  display: grid;
+  gap: var(--sm);
+}
+
+.issue-card .title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--heading);
+  line-height: 1.3;
+}
+
+.issue-card .date {
+  font-size: 13px;
+}
+
+/* ---- Issue editor: details on the left, the cover, the PDF and publishing on the right ---- */
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--xl);
+  align-items: start;
+}
+
+.editor-side {
+  position: sticky;
+  top: var(--xl);
+  display: grid;
+  gap: 0;
+}
+
+.checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--md);
+}
+
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  padding: var(--xs) 0;
+  color: var(--heading);
+}
+
+.checklist .tick {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: var(--stroke) solid var(--divider);
+  color: var(--on-status);
+  flex: none;
+}
+
+.checklist li.done .tick {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+@media (max-width: 1023px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-side {
+    position: static;
+  }
+}
+
+/* ---- Other lists ---- */
+
+.list-plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.list-plain > li {
+  padding: var(--md) 0;
+  border-bottom: var(--stroke) solid var(--divider);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Small pieces used by several screens ---- */
+
+td button + button,
+td .button + button {
+  margin-left: var(--sm);
+}
+
+td input {
+  min-height: 36px;
+  padding: 6px var(--sm);
+}
+
+label.toolbar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--xs);
+}
+
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 14px;
+  margin: var(--xs) 0;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--body);
+}
+
+.field-error {
+  font-size: 13px;
+  color: var(--heading);
+  border-left: 3px solid var(--error);
+  padding-left: var(--sm);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sm) var(--lg);
+}
+
+dt {
+  font-family: var(--label);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--heading);
+}
+
+dd {
+  margin: 0;
+  color: var(--heading);
+}
+
+.issue-card .about {
+  display: grid;
+  gap: var(--sm);
+}
+
+/* Disabled outlined buttons keep their shape but fade, so a disabled danger button never looks live. */
+button.secondary:disabled,
+button.danger:disabled {
+  background: var(--surface);
+  opacity: 0.45;
+}
+
+.segmented button {
+  min-height: 44px;
+}
+
+/* A form's own button keeps its size, except on the sign-in card. */
+form > button,
+form > .actions {
+  justify-self: start;
+}
+
+.page form > button {
+  justify-self: stretch;
+}
+
+label.toolbar {
+  align-items: flex-start;
+}
+
+/* A label that wraps its own field stacks the two, as the other forms do. Check boxes and radio buttons stay
+   beside their words. */
+label:has(> select, > textarea, > input:not([type='radio']):not([type='checkbox'])) {
+  display: grid;
+  gap: var(--xs);
+}
+
+label:has(> select, > textarea, > input) > :is(select, textarea, input:not([type='radio']):not([type='checkbox'])) {
+  font-family: var(--sans);
+  font-weight: 400;
+}
+
+form textarea,
+form input:not([type='radio']):not([type='checkbox']):not([type='file']) {
+  width: 100%;
+}
+
+@media (max-width: 1023px) {
+  /* The top bar keeps its own height; the folded menu opens just under it. */
+  .admin {
+    grid-template-rows: auto 1fr;
+  }
+
+  .admin-topbar {
+    height: 60px;
+  }
+
+  .admin-menu {
+    inset: 60px 0 0 0;
+  }
+}
+
+.dashboard-grid > .card,
+.editor-side > .card {
+  margin-bottom: 0;
+}
+
+.editor-side {
+  gap: var(--xl);
 }

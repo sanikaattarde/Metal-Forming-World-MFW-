@@ -243,6 +243,22 @@ export function listSends(api: CallFn, { outcome, cursor }: { outcome?: SendOutc
   }) as Promise<SendPage>;
 }
 
+// PLACEHOLDER. How many pages of issues the dashboard reads for its counts (PROPOSED screen, 15 November
+// 2026). With more issues than that, the counts say "at least".
+export const PLACEHOLDER_DASHBOARD_ISSUE_PAGES = 10;
+
+export async function issuesForDashboard(api: CallFn): Promise<{ issues: Issue[]; complete: boolean }> {
+  const issues: Issue[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < PLACEHOLDER_DASHBOARD_ISSUE_PAGES; page += 1) {
+    const result: IssuePage = await listIssues(api, { cursor });
+    issues.push(...result.items);
+    cursor = result.next_cursor;
+    if (!cursor) return { issues, complete: true };
+  }
+  return { issues, complete: false };
+}
+
 // PLACEHOLDER. How many pages of published issues the send screen reads for its list of targets.
 export const PLACEHOLDER_TARGET_ISSUE_PAGES = 5;
 

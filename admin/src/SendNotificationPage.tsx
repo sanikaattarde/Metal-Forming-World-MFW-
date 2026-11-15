@@ -1,7 +1,7 @@
 // SCR-W-07 Send notification (FR-ADMIN-015 to FR-ADMIN-017, MOD12-P2-T05): a notification to one category,
 // opening an issue, a news post or nothing. The panel checks the form before it sends, and asks once more
 // before the send, which cannot be taken back; the server checks everything again (OP-25). Categories are the
-// three fixed ones (GS-Q47, OQ-18). Placeholder visuals and wording: there is no M2 design.
+// three fixed ones (GS-Q47, OQ-18). PROVISIONAL look of 15 November 2026; placeholder wording.
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -17,6 +17,7 @@ import {
 } from './data';
 import type { Issue, NotificationCategory, NotificationDraft, Post, Reads, TargetType } from './data';
 import { describeError } from './describeError';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -158,7 +159,7 @@ export function SendNotificationPage({ api, read }: Props) {
 
   return (
     <section>
-      <h2>Send a notification</h2>
+      <PageHead title="Send a notification" eyebrow="Notifications" />
       <p>
         The notification goes to every device that chose its category. <Link to="/notifications">Open the send log</Link>
       </p>
@@ -171,7 +172,7 @@ export function SendNotificationPage({ api, read }: Props) {
       {categories === null && <p>Loading…</p>}
       {categories !== null && categories.length === 0 && !message && <p>{SEND_TEXT.noCategories}</p>}
       {categories !== null && categories.length > 0 && !reviewing && (
-        <form onSubmit={review} noValidate>
+        <form className="card" onSubmit={review} noValidate>
           <label>
             Category
             <select value={draft.category_id} onChange={(e) => change({ category_id: e.target.value })} aria-invalid={problems.includes('category_id')}>
@@ -244,7 +245,7 @@ export function SendNotificationPage({ api, read }: Props) {
         </form>
       )}
       {reviewing && (
-        <div aria-label="Review the notification" role="group">
+        <div className="card" aria-label="Review the notification" role="group">
           <p>{SEND_TEXT.confirm}</p>
           <dl>
             <dt>Category</dt>
@@ -259,7 +260,7 @@ export function SendNotificationPage({ api, read }: Props) {
           <button type="button" disabled={busy} onClick={() => void send()}>
             Send now
           </button>{' '}
-          <button type="button" disabled={busy} onClick={() => setReviewing(false)}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => setReviewing(false)}>
             Back to edit
           </button>
         </div>

@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: the admin panel carries MFW's brand and a new layout, 2026-11-15
+
+- **Decisions (PROVISIONAL, Sanika Attarde's question session; MFW approves the look at M2, OQ-63):** the same tokens as the app; the website's three fonts served with the panel, cut to Latin; filled red buttons with white labels as in the app (the OQ-25 contrast exception); the whole logo as the tab icon; a full redesign with a side menu that folds behind a Menu button below 1024 px, a dashboard home, cover cards with a table view, a two-column issue editor with a publish checklist, and red-outlined buttons in a separate card for actions that cannot be undone.
+- **Panel:** `styles.css` holds the tokens and every component. `AdminLayout.tsx` has the logo and side menu; `DashboardPage.tsx` (SCR-W-13, PROPOSED) counts issues by state and those missing a cover or a PDF, and lists the latest issues and sends through OP-15 and OP-27; `IssuesPage.tsx` shows cover cards or a table, remembered in the browser; `IssueEditor.tsx` puts the details on the left and publishing, the cover and the PDF on the right; `ui.tsx` holds the page heading, cover thumbnail and state badges. Every other screen uses the same headings, cards and tables. The logo, the tab icons and the fonts with their licences are in `admin/public/`.
+- **Tests:** `admin/test/brand.test.tsx` (logo, menu, dashboard, both views, checklist, danger card) and updates for the dashboard landing page; `npm test` in `admin/` (with the emulators): 171 passed, 0 failed.
+- **Checked by eye:** every screen on the local emulators with synthetic data, at 1440 px and 768 px, in the built-in browser. Fixed on the way: stretched form buttons, labels that wrapped their field, a tall top bar on tablets, doubled card gaps and disabled outlined buttons that looked live.
+- **Not done:** MOD16-P1-T04 (the drawn admin designs); MFW's approval; a phone width check; the reader email column is empty in the preview because the synthetic readers had no sign-in accounts.
+
 ### Added: MOD12-P2-T02 cover upload, the upload limits and protected PDFs, 2026-11-14
 
 - **Decisions (PROVISIONAL, chosen by Sanika Attarde in a question session):** OQ-22 covers are JPEG or PNG, at most 5 MB, at least 600 pixels wide, portrait within 10% of A4 (height 1.27 to 1.56 times the width), and an issue is published only with a cover. The server stores a re-encoded JPEG at most 1600 pixels wide with no photo metadata, and deletes the cover it replaces. OQ-30: "MB" is 2²⁰ bytes (157,286,400), a file of exactly the limit is accepted, only developers change the limits, and a PDF that needs a password is refused as PDF_PROTECTED. Both questions stay OPEN for MFW.

@@ -3,9 +3,10 @@
 // account as no longer an admin, and when the panel comes back into focus and OP-14 says so.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { AdminLayout } from './AdminLayout';
+import { AdminLayout, LOGO_ALT, LOGO_SRC } from './AdminLayout';
 import { adminApi } from './adminApi';
 import { CategoriesPage } from './CategoriesPage';
+import { DashboardPage } from './DashboardPage';
 import { IssueEditorRoute } from './IssueEditor';
 import { IssuesPage } from './IssuesPage';
 import { MESSAGES } from './messages';
@@ -60,10 +61,13 @@ export function App({ services, unavailableNotice = MESSAGES.notConfigured }: Pr
   if (!services || !api) {
     return (
       <main className="page">
-        <h1>Admin panel</h1>
-        <p role="alert" className="message">
-          {unavailableNotice}
-        </p>
+        <div className="card">
+          <img className="logo" src={LOGO_SRC} alt={LOGO_ALT} />
+          <h1>Admin panel</h1>
+          <p role="alert" className="message">
+            {unavailableNotice}
+          </p>
+        </div>
       </main>
     );
   }
@@ -72,6 +76,7 @@ export function App({ services, unavailableNotice = MESSAGES.notConfigured }: Pr
     return (
       <Routes>
         <Route element={<AdminLayout onSignOut={() => endSession(null)} adminManagement={services.adminManagement === true} />}>
+          <Route index element={<DashboardPage api={api} />} />
           <Route path="/issues" element={<IssuesPage api={api} />} />
           <Route path="/issues/new" element={<IssueEditorRoute api={api} read={services.read} upload={services.upload} />} />
           <Route path="/issues/:issueId" element={<IssueEditorRoute api={api} read={services.read} upload={services.upload} />} />
@@ -81,7 +86,7 @@ export function App({ services, unavailableNotice = MESSAGES.notConfigured }: Pr
           <Route path="/notifications/new" element={<SendNotificationPage api={api} read={services.read} />} />
           <Route path="/readers" element={<RegisteredUsersPage api={api} read={services.read} saveText={services.saveText} />} />
           {services.adminManagement === true && <Route path="/admins" element={<AdminsPage api={api} />} />}
-          <Route path="*" element={<Navigate to="/issues" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     );
