@@ -21,17 +21,18 @@ function setUp(server = fakeServer({ categories: CATEGORIES })) {
   return { server, deps: fakeDeps({ isAdmin: true, call: server.call, read: server.read }) };
 }
 
-const rowTitles = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent);
+// The issues list opens as cover cards; each card's link is named by the issue's title.
+const rowTitles = () => within(screen.getByRole('list', { name: 'Issues' })).getAllByRole('link').map((link) => link.querySelector('.title')?.textContent);
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 // ---- SCR-W-02 issues list ----
 
-test('after sign-in the panel opens the issues list, with a menu for issues, categories, news, notifications and readers', async () => {
+test('after sign-in the panel opens the dashboard, with a menu for the dashboard, issues, categories, news, notifications and readers', async () => {
   const { deps } = setUp();
   await signedInApp(deps);
-  expect(await screen.findByRole('heading', { name: 'Issues' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy();
   const menu = screen.getByRole('navigation', { name: 'Admin sections' });
-  expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['Issues', 'Categories', 'News', 'Notifications', 'Readers']);
+  expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['Dashboard', 'Issues', 'Categories', 'News', 'Notifications', 'Readers']);
 });
 
 test('FR-ADMIN-011: the list shows published and unpublished issues, newest first, and filters by state', async () => {
@@ -47,7 +48,7 @@ test('FR-ADMIN-011: the list shows published and unpublished issues, newest firs
   await signedInApp(deps, '/issues');
   await screen.findByText('New');
   expect(rowTitles()).toEqual(['New', 'Old']);
-  expect(screen.getAllByRole('row')[1].textContent).toContain('Unpublished');
+  expect(screen.getByRole('link', { name: 'New' }).textContent).toContain('Unpublished');
 
   fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'published' } });
   await waitFor(() => expect(rowTitles()).toEqual(['Old']));
@@ -89,10 +90,10 @@ test('an address for an issue that does not exist says so', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('This issue was not found.');
 });
 
-test('an unknown address goes to the issues list', async () => {
+test('an unknown address goes to the dashboard', async () => {
   const { deps } = setUp();
   await signedInApp(deps, '/somewhere-else');
-  expect(await screen.findByRole('heading', { name: 'Issues' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy();
 });
 
 // ---- SCR-W-03 issue editor ----

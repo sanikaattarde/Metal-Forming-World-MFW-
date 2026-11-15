@@ -3,7 +3,7 @@
 // while OP-40 checks it on the server. Only a file the server accepts becomes the issue's file; anything else
 // is deleted there, with the reason shown here. A replacement keeps the current file until the new one is
 // accepted (GS-Q45). The limit is the server's (OQ-30 working position of 14 November 2026, PROVISIONAL);
-// the steps are shared with the cover section (uploadFlow.ts). Placeholder visuals.
+// the steps are shared with the cover section (uploadFlow.ts). PROVISIONAL look of 15 November 2026.
 import type { CallFn } from './adminApi';
 import { PDF_TYPE } from './data';
 import type { UploadJob, UploadLimits } from './data';
@@ -67,7 +67,7 @@ export function IssueFileSection({ api, upload, issueId, hasFile, limits, onAcce
   });
 
   return (
-    <section aria-labelledby="issue-file-heading">
+    <section className="card" aria-labelledby="issue-file-heading">
       <h3 id="issue-file-heading">Issue file</h3>
       {limits && <p>{UPLOAD_TEXT.limit(limits.pdf_max_bytes)}</p>}
       {hasFile && <p>{UPLOAD_TEXT.replaceNote}</p>}

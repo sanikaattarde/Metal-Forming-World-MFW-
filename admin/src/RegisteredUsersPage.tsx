@@ -2,7 +2,7 @@
 // readers with their profile fields through OP-31, and a CSV export through OP-32, built on the server with
 // formula cells neutralised (SEC-CHK-12). PROVISIONAL: who may see it is OQ-51, the fields wait for OQ-01, and
 // whether this is the "subscriber list" is OQ-31. Any admin, on the working position (GS-Q49). The export is
-// handed to the admin as a file and nothing is kept in the browser. Placeholder visuals and wording.
+// handed to the admin as a file and nothing is kept in the browser. PROVISIONAL look of 15 November 2026; placeholder wording.
 import { useCallback, useEffect, useState } from 'react';
 import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
@@ -10,6 +10,7 @@ import { exportReaders, listReaders } from './data';
 import type { Reads, ReaderRow } from './data';
 import { describeError } from './describeError';
 import type { SaveText } from './services';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -82,11 +83,12 @@ export function RegisteredUsersPage({ api, read, saveText }: Props) {
 
   return (
     <section>
-      <h2>Registered readers</h2>
+      <PageHead title="Registered readers" eyebrow="Readers">
+        <button type="button" disabled={exporting} onClick={() => void exportAll()}>
+          Export as CSV
+        </button>
+      </PageHead>
       <p>{READER_TEXT.notice}</p>
-      <button type="button" disabled={exporting} onClick={() => void exportAll()}>
-        Export as CSV
-      </button>
       {message && (
         <p role="alert" className="message">
           {message}
@@ -95,6 +97,7 @@ export function RegisteredUsersPage({ api, read, saveText }: Props) {
       {status && <p role="status">{status}</p>}
       {!loading && rows.length === 0 && !message && <p>{READER_TEXT.empty}</p>}
       {rows.length > 0 && (
+        <div className="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -121,6 +124,7 @@ export function RegisteredUsersPage({ api, read, saveText }: Props) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {loading && <p>Loading…</p>}
       {cursor && !loading && (

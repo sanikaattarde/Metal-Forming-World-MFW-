@@ -18,6 +18,7 @@
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 8 November 2026 | First version: the colour, type, spacing and shape tokens taken from `BRAND_REFERENCE.md` sections 4.3, 5 and 6, the proposed state colours, the contrast check of every pair the theme draws, the mapping onto the Flutter theme, and the three bundled typefaces with their licences. Section 2 also says where the set is in Figma, and that the reader screen designs there are not finished. Revised on 8 November 2026: section 2 and section 9 record that YG shared the Figma file with Sanika Attarde. Revised on 9 November 2026 after the review of pull request #57: section 9 lists two points for M2, a darker red drawn beside the website red and the small input text. Revised again on 9 November 2026: section 8 records that YG read the three licence files, and section 9 no longer lists that reading as open. |
+| 0.2 | 15 November 2026 | Section 8a added: the admin panel uses these tokens as CSS, with the panel's choices for buttons, irreversible actions, messages and badges, and the three typefaces cut to Latin and served as WOFF. PROVISIONAL until M2. |
 
 ### 1.1 Related documents
 
@@ -154,6 +155,24 @@ The upright variable font of each family, from the Google Fonts repository at co
 
 The licence lets the fonts be bundled with software if each copy carries the copyright notice and the licence (condition 2), and forbids selling the fonts by themselves (condition 1). The licence files were read by the development assistant (DEP-41) on 8 November 2026 at YG's request, and YG read them on 9 November 2026 (`DEPENDENCY_REGISTER.md` DEP-78).
 
+## 8a. The Admin Panel (15 November 2026, PROVISIONAL)
+
+The admin panel uses the same tokens as CSS custom properties in `admin/src/styles.css`: the colours of sections 3.1 and 3.2, the type families and the desktop column of the kit's scale (`BRAND_REFERENCE.md` section 5.2), the spacing and square corners of section 7. No colour or font is added. Choices made for the panel in Sanika Attarde's question session of 15 November 2026:
+
+- **Buttons.** The website red with white labels, turning `#161616` on hover, as in the app. The panel joins the button-label exception of section 5 (OQ-25, OQ-63).
+- **Irreversible actions.** A white button with a red border and a `#282828` label (14.74 to 1 on `#FFFFFF`), in a card with a red top rule. The filled red is kept for main actions.
+- **Messages.** Text in `#282828`; the state colour marks only the edge (red for an error, green for a status), as section 3.2 asks for the red.
+- **Badges.** Published on the success fill, missing cover or PDF on the warning fill, each with `#161616` text, as section 3.2 allows.
+- **Typefaces.** The three files of section 8, cut to Latin characters with fontTools and served as WOFF from `admin/public/fonts/`, each with its `OFL.txt`. No family has a Reserved Font Name, so the cut files keep their names. Nothing is loaded from Google.
+
+| File in `admin/public/fonts/` | Size in bytes | SHA-256 |
+|---|---|---|
+| `fraunces.woff` | 148,156 | `86d6dc6ab2fdc3580c1473f46dc1031104c12555ee9c5653bfb4a88d12455544` |
+| `inter.woff` | 121,932 | `a43f6f4dd5414191310f8c2b76100ec2ecc7152f71a64ea5115377e821a90df8` |
+| `plus-jakarta-sans.woff` | 39,948 | `5eb9d3de9a391caff69e1858e645a620e9b933d4a8e4b3e17a92ff7c5c17272e` |
+
+The character ranges kept: U+0020 to U+007E, U+00A0 to U+00FF, U+0131, U+0152 and U+0153, U+02C6, U+02DA, U+02DC, U+2000 to U+206F, U+2074, U+20AC, U+2122, U+2190 to U+2193, U+2212 and U+2215. Every variable axis is kept.
+
 ## 9. Open Points
 
 | Point | Where it is tracked |
@@ -165,3 +184,4 @@ The licence lets the fonts be bundled with software if each copy carries the cop
 | For M2: draw a darker red beside the website red, each with its contrast ratio, so that MFW decides on something concrete. No darker value is proposed in this document | OQ-25, OQ-63, M2 |
 | For M2: input text at 12, the website's value, is small for typing on a phone | OQ-25, M2 |
 | How the logo enters the app while the file stays out of the repository | DEC-024, DEP-02 |
+| The admin panel's look, including the dashboard and the tab icon, at M2 | OQ-63, MOD16-P1-T04 |

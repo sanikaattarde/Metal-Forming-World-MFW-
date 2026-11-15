@@ -1,7 +1,7 @@
 // SCR-W-06 News controls (FR-ADMIN-013, FR-ADMIN-014): pick a WordPress post, hide it
 // in the app, or mark it as breaking. Posts come through OP-24 on the server and the flags are saved through
 // OP-23. The panel does not write or edit news. Marking a post as breaking sends no notification by itself:
-// each post links to the send screen (SCR-W-07, OP-25), so AC-9.7 is met in two steps. Placeholder visuals.
+// each post links to the send screen (SCR-W-07, OP-25), so AC-9.7 is met in two steps. PROVISIONAL look of 15 November 2026.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { AccessLost } from './adminApi';
@@ -9,6 +9,7 @@ import type { CallFn } from './adminApi';
 import { listPosts, setNewsControl } from './data';
 import type { PostPage, Reads } from './data';
 import { describeError } from './describeError';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -79,7 +80,7 @@ export function NewsPage({ api, read }: Props) {
 
   return (
     <section>
-      <h2>News</h2>
+      <PageHead title="News" eyebrow="From the website" />
       <p>Hide a post in the app, or mark it as breaking. Marking a post as breaking does not send a notification: use Notify readers.</p>
       {message && (
         <p role="alert" className="message">
@@ -89,6 +90,7 @@ export function NewsPage({ api, read }: Props) {
       {loading && <p>Loading…</p>}
       {!loading && result && posts.length === 0 && <p>No posts on this page.</p>}
       {posts.length > 0 && (
+        <div className="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -131,14 +133,15 @@ export function NewsPage({ api, read }: Props) {
             })}
           </tbody>
         </table>
+        </div>
       )}
       {result && (
-        <p>
-          <button type="button" disabled={loading || page <= 1} onClick={() => setPage((p) => p - 1)}>
+        <p className="actions">
+          <button type="button" className="secondary" disabled={loading || page <= 1} onClick={() => setPage((p) => p - 1)}>
             Previous
           </button>{' '}
           {totalPages === null ? `Page ${page}` : `Page ${page} of ${totalPages}`}{' '}
-          <button type="button" disabled={loading || !hasNext} onClick={() => setPage((p) => p + 1)}>
+          <button type="button" className="secondary" disabled={loading || !hasNext} onClick={() => setPage((p) => p + 1)}>
             Next
           </button>
         </p>

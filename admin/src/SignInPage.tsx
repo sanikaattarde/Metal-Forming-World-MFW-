@@ -1,6 +1,7 @@
-// SCR-W-01 Admin sign-in. Placeholder visuals: no brand assets, no M2 design.
+// SCR-W-01 Admin sign-in, with MFW's logo (PROVISIONAL look of 15 November 2026; MFW approves it at M2, OQ-63).
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { LOGO_ALT, LOGO_SRC } from './AdminLayout';
 import { MESSAGES } from './messages';
 import { signInAdmin } from './signIn';
 import type { SignInDeps } from './signIn';
@@ -36,8 +37,11 @@ export function SignInPage({ deps, onSignedIn, notice = null }: Props) {
 
   return (
     <main className="page">
-      <h1>Admin sign-in</h1>
-      <form onSubmit={submit}>
+      <div className="card">
+        <img className="logo" src={LOGO_SRC} alt={LOGO_ALT} />
+        <p className="eyebrow">Admin panel</p>
+        <h1>Admin sign-in</h1>
+        <form onSubmit={submit}>
         <label htmlFor="email">Email address</label>
         <input id="email" name="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <label htmlFor="password">Password</label>
@@ -45,12 +49,13 @@ export function SignInPage({ deps, onSignedIn, notice = null }: Props) {
         <button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
-      </form>
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+        </form>
+        {message && (
+          <p role="alert" className="message">
+            {message}
+          </p>
+        )}
+      </div>
     </main>
   );
 }

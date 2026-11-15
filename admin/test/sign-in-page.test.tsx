@@ -101,11 +101,11 @@ test('the page sends the password as typed, spaces included (the browser itself 
   expect(seen).toEqual(['admin@example.test', ' pass word ']);
 });
 
-test('an admin reaches the issues list, and signing out returns to the sign-in page', async () => {
+test('an admin reaches the dashboard, and signing out returns to the sign-in page', async () => {
   const deps = fakeDeps({ isAdmin: true });
   renderApp(deps);
   fillAndSubmit();
-  await screen.findByRole('heading', { name: 'Issues' });
+  await screen.findByRole('heading', { name: 'Dashboard' });
   expect(deps.calls.signOut).toBe(0);
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Admin sign-in' })).toBeTruthy());

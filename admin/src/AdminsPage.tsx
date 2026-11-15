@@ -2,7 +2,7 @@
 // verified reader by email address through OP-35, removing an admin through OP-37 with the address typed to
 // confirm, and the recent changes through OP-39. SWITCHED OFF until MFW answers OQ-58 (DEC-027): the menu entry
 // shows only in a build with VITE_ADMIN_MANAGEMENT=true, and the server refuses unless its own switch is on.
-// PROVISIONAL. Placeholder visuals and wording.
+// PROVISIONAL. PROVISIONAL look of 15 November 2026; placeholder wording.
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AccessLost } from './adminApi';
@@ -10,6 +10,7 @@ import type { CallFn } from './adminApi';
 import { addAdmin, listAdminChanges, listAdmins, removeAdmin } from './data';
 import type { AdminChange, AdminRow } from './data';
 import { describeError, ERRORS } from './describeError';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -78,7 +79,7 @@ export function AdminsPage({ api }: Props) {
 
   return (
     <section>
-      <h2>Admins</h2>
+      <PageHead title="Admins" eyebrow="Access" />
       <p>{ADMINS_TEXT.notice}</p>
       {status && <p role="status">{status}</p>}
       {message && (
@@ -86,6 +87,7 @@ export function AdminsPage({ api }: Props) {
           {message}
         </p>
       )}
+      <div className="card table-wrap">
       <table>
         <thead>
           <tr>
@@ -98,7 +100,7 @@ export function AdminsPage({ api }: Props) {
             <tr key={row.user_id}>
               <td>{row.email ?? row.user_id}</td>
               <td>
-                <button type="button" disabled={busy} onClick={() => { setRemoving(row); setTyped(''); }}>
+                <button type="button" className="secondary" disabled={busy} onClick={() => { setRemoving(row); setTyped(''); }}>
                   Remove
                 </button>
               </td>
@@ -106,30 +108,32 @@ export function AdminsPage({ api }: Props) {
           ))}
         </tbody>
       </table>
+      </div>
       {removing && (
-        <div role="group" aria-label="Confirm removal">
+        <div className="card danger" role="group" aria-label="Confirm removal">
           <label htmlFor="remove-confirm">{ADMINS_TEXT.confirmLabel(target)}</label>
           <input id="remove-confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
           <button type="button" className="danger" disabled={busy || !confirmed} onClick={() => void run(() => removeAdmin(api, removing.user_id, typed), () => ADMINS_TEXT.removed(target))}>
             Remove admin
           </button>
-          <button type="button" onClick={() => setRemoving(null)}>
+          <button type="button" className="secondary" onClick={() => setRemoving(null)}>
             Cancel
           </button>
         </div>
       )}
-      <form onSubmit={add}>
+      <form className="card" onSubmit={add}>
         <label htmlFor="new-admin">Add an admin by email address (a registered reader who has verified it)</label>
         <input id="new-admin" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         <button type="submit" disabled={busy || email.trim() === ''}>
           Add admin
         </button>
       </form>
+      <div className="card">
       <h3>Recent changes</h3>
       {changes.length === 0 ? (
         <p>No changes yet.</p>
       ) : (
-        <ul>
+        <ul className="list-plain">
           {changes.map((change) => (
             <li key={change.event_id}>
               {ADMINS_TEXT.action[change.action] ?? change.action} {change.occurred_at ? `${change.occurred_at.slice(0, 16).replace('T', ' ')} GMT` : ''}
@@ -137,6 +141,7 @@ export function AdminsPage({ api }: Props) {
           ))}
         </ul>
       )}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 // SCR-W-05 Categories (FR-ADMIN-010): issue categories only, through OP-17 and OP-18.
 // Segments and notification categories are seeded by the developers (GS-Q47, GS-Q56). A category in use
-// cannot be deleted, and deleting asks for confirmation first. Placeholder visuals.
+// cannot be deleted, and deleting asks for confirmation first. PROVISIONAL look of 15 November 2026.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AccessLost } from './adminApi';
@@ -8,6 +8,7 @@ import type { CallFn } from './adminApi';
 import { deleteCategory, newRequestId, saveCategory } from './data';
 import type { Category, Reads } from './data';
 import { describeError } from './describeError';
+import { PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -79,11 +80,12 @@ export function CategoriesPage({ api, read }: Props) {
 
   return (
     <section>
-      <h2>Categories</h2>
+      <PageHead title="Categories" eyebrow="Issues" />
       <p>Issue categories. Segments and notification categories are set up by the developers.</p>
       {categories.length === 0 ? (
         <p>No categories.</p>
       ) : (
+        <div className="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -107,6 +109,7 @@ export function CategoriesPage({ api, read }: Props) {
                   <td>
                     <button
                       type="button"
+                      className="secondary"
                       disabled={busy}
                       onClick={() => void run(() => saveCategory(api, { category_id: c.category_id, name: row.name, display_order: orderOf(row.display_order) }), 'Category saved.')}
                     >
@@ -116,6 +119,7 @@ export function CategoriesPage({ api, read }: Props) {
                       <>
                         <button
                           type="button"
+                          className="danger"
                           disabled={busy}
                           onClick={() => {
                             setConfirmingDelete(null);
@@ -124,12 +128,12 @@ export function CategoriesPage({ api, read }: Props) {
                         >
                           {`Confirm delete of ${c.name}`}
                         </button>
-                        <button type="button" onClick={() => setConfirmingDelete(null)}>
+                        <button type="button" className="secondary" onClick={() => setConfirmingDelete(null)}>
                           Cancel
                         </button>
                       </>
                     ) : (
-                      <button type="button" disabled={busy} onClick={() => setConfirmingDelete(c.category_id)}>
+                      <button type="button" className="danger" disabled={busy} onClick={() => setConfirmingDelete(c.category_id)}>
                         {`Delete ${c.name}`}
                       </button>
                     )}
@@ -139,9 +143,10 @@ export function CategoriesPage({ api, read }: Props) {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
-      <form onSubmit={add}>
+      <form className="card" onSubmit={add}>
         <h3>New category</h3>
         <label htmlFor="new-category-name">Name</label>
         <input id="new-category-name" value={newName} onChange={(e) => setNewName(e.target.value)} />
