@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/ui/adaptive.dart';
 import '../../../app/theme/mfw_tokens.dart';
 import '../../../contracts/news.dart';
 import '../../../contracts/result.dart';
@@ -27,8 +28,13 @@ class ArticleScreen extends StatefulWidget {
     this.onBack,
     this.actions,
     this.fromDevice,
+    this.titled = true,
     super.key,
   });
+
+  /// Whether the bar names the screen. Beside the news list on a tablet
+  /// the list already does, so the bar holds only the actions.
+  final bool titled;
 
   /// Whether the post just read came from the device, not the site
   /// (MOD09-P2-T02). The screen then says it is offline and loads no
@@ -130,43 +136,45 @@ class _ArticleScreenState extends State<ArticleScreen> {
                 icon: const Icon(Icons.arrow_back),
                 onPressed: widget.onBack,
               ),
-        title: const Text(NewsText.title),
+        title: widget.titled ? const Text(NewsText.title) : null,
         actions: actions,
       ),
-      body: switch (post) {
-        null => const LoadingContent(label: NewsText.loadingArticle),
-        Err<NewsPost>(:final AppFailure failure) =>
-          failure.code == FailureCode.notFound
-              ? const EmptyState(
-                  icon: Icons.article_outlined,
-                  heading: NewsText.goneHeading,
-                  text: NewsText.goneText,
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(MfwSpace.lg),
-                  children: <Widget>[
-                    ContentNotice(
-                      _unreachable(failure)
-                          ? NewsText.unreachable
-                          : messageFor(failure),
-                      kind: _unreachable(failure)
-                          ? NoticeKind.offline
-                          : NoticeKind.error,
-                      action: TextButton(
-                        onPressed: () => unawaited(_load()),
-                        child: const Text(NewsText.retry),
+      body: ReadableWidth(
+        child: switch (post) {
+          null => const LoadingContent(label: NewsText.loadingArticle),
+          Err<NewsPost>(:final AppFailure failure) =>
+            failure.code == FailureCode.notFound
+                ? const EmptyState(
+                    icon: Icons.article_outlined,
+                    heading: NewsText.goneHeading,
+                    text: NewsText.goneText,
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(MfwSpace.lg),
+                    children: <Widget>[
+                      ContentNotice(
+                        _unreachable(failure)
+                            ? NewsText.unreachable
+                            : messageFor(failure),
+                        kind: _unreachable(failure)
+                            ? NoticeKind.offline
+                            : NoticeKind.error,
+                        action: TextButton(
+                          onPressed: () => unawaited(_load()),
+                          child: const Text(NewsText.retry),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-        Ok<NewsPost>(:final NewsPost value) => _Article(
-          post: value,
-          category: _category,
-          blocks: _blocks,
-          offline: _offline,
-          onOpenLink: (Uri uri) => unawaited(_open(uri)),
-        ),
-      },
+                    ],
+                  ),
+          Ok<NewsPost>(:final NewsPost value) => _Article(
+            post: value,
+            category: _category,
+            blocks: _blocks,
+            offline: _offline,
+            onOpenLink: (Uri uri) => unawaited(_open(uri)),
+          ),
+        },
+      ),
     );
   }
 }

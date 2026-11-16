@@ -150,7 +150,7 @@ class TokenSpecimen extends StatelessWidget {
           ),
           const SizedBox(height: MfwSpace.md),
           const SearchBar(
-            hintText: 'Search issues',
+            hintText: 'Search editions',
             leading: Icon(Icons.search),
           ),
           const SizedBox(height: MfwSpace.md),

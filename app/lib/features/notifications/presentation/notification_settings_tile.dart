@@ -7,14 +7,26 @@ import 'notification_text.dart';
 /// slot (MOD11-P2-T02).
 class NotificationSettingsTile extends StatelessWidget {
   /// Creates the entry.
-  const NotificationSettingsTile({super.key, required this.onOpen});
+  const NotificationSettingsTile({
+    super.key,
+    required this.onOpen,
+    this.selected = false,
+  });
+
+  /// Whether the choices are open beside the settings list on a tablet.
+  final bool selected;
 
   /// Opens the notification choices.
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
+    contentPadding: selected
+        ? const EdgeInsets.symmetric(horizontal: MfwSpace.sm)
+        : EdgeInsets.zero,
+    selected: selected,
+    selectedColor: MfwColours.heading,
+    selectedTileColor: MfwColours.inputFill,
     leading: const Icon(
       Icons.notifications_outlined,
       color: MfwColours.heading,

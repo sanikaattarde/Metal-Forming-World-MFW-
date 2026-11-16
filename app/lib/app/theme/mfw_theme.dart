@@ -168,6 +168,17 @@ ThemeData buildMfwTheme() {
         ),
       ),
     ),
+    // The tablet rail looks like the phone bar (PROPOSED for M2).
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: MfwColours.surface,
+      elevation: 0,
+      indicatorColor: MfwColours.inputFill,
+      indicatorShape: square,
+      selectedIconTheme: const IconThemeData(color: MfwColours.action),
+      unselectedIconTheme: const IconThemeData(color: MfwColours.body),
+      selectedLabelTextStyle: MfwType.small.copyWith(color: MfwColours.action),
+      unselectedLabelTextStyle: MfwType.small.copyWith(color: MfwColours.body),
+    ),
     tabBarTheme: TabBarThemeData(
       labelColor: MfwColours.action,
       unselectedLabelColor: MfwColours.body,

@@ -1,16 +1,17 @@
 /// User-facing text of the shell, kept together (`CODING_STANDARDS.md`
 /// section 9).
 ///
-/// PLACEHOLDER wording: the M2 designs set the real text.
+/// PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class ShellText {
   /// Title of SCR-A-10.
   static const String home = 'Home';
 
   /// Title of SCR-A-11.
-  static const String catalogue = 'Catalogue';
+  static const String catalogue = 'All editions';
 
   /// Title of SCR-A-12.
-  static const String issue = 'Issue';
+  static const String issue = 'Edition';
 
   /// Title of SCR-A-14.
   static const String reader = 'Reader';
@@ -64,7 +65,8 @@ abstract final class ShellText {
   static const String goHome = 'Go to home';
 
   /// Body of a screen whose design waits for M2.
-  static const String placeholderBody = 'Placeholder screen';
+  static const String placeholderBody =
+      'This part of the app is not available in this version.';
 
   /// Shown until the access state is known.
   static const String loading = 'Loading';

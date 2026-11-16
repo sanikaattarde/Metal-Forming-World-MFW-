@@ -43,6 +43,8 @@ The workflow also builds a debug Android APK (QG-05) and an iOS build without co
 
 The drawing tests (goldens) are skipped unless `--dart-define=MFW_GOLDENS=true` is given, because text is drawn differently on another machine. Each such test says how to run and redraw it.
 
+Widget tests run on a 390 by 844 point phone unless a test sets another size (`test/flutter_test_config.dart`), because the framework's default of 800 by 600 is wide enough for the tablet layouts.
+
 ## Running the app
 
 ```bash

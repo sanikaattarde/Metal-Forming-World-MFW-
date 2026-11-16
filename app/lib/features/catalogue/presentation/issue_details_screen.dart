@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mfw_app/contracts/contracts.dart';
 
 import '../../../app/theme/mfw_tokens.dart';
+import '../../../core/ui/adaptive.dart';
 import '../../../core/ui/content_widgets.dart';
 import '../../../core/ui/reloadable.dart';
 import 'catalogue_text.dart';
@@ -212,36 +213,76 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final IssueSummary issue = content.issue;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MfwSpace.lg),
-      children: <Widget>[
-        Center(
-          child: CoverImage(
-            url: issue.coverImageUrl,
-            semanticLabel: CatalogueText.coverOf(issue.title),
-            width: 180,
-            showLabel: true,
-          ),
+    final List<Widget> text = <Widget>[
+      Semantics(header: true, child: Text(issue.title, style: MfwType.h1)),
+      const SizedBox(height: MfwSpace.xs),
+      Text(
+        CatalogueText.detailMeta(
+          content.categoryName,
+          issue.publicationDate,
+          issue.fileSizeBytes,
         ),
+        style: MfwType.small,
+      ),
+      if (issue.description.isNotEmpty) ...<Widget>[
         const SizedBox(height: MfwSpace.lg),
-        Semantics(header: true, child: Text(issue.title, style: MfwType.h2)),
-        const SizedBox(height: MfwSpace.xs),
-        Text(
-          CatalogueText.detailMeta(
-            content.categoryName,
-            issue.publicationDate,
-            issue.fileSizeBytes,
-          ),
-          style: MfwType.small,
-        ),
-        if (issue.description.isNotEmpty) ...<Widget>[
-          const SizedBox(height: MfwSpace.lg),
-          Text(issue.description, style: MfwType.body),
-        ],
-        const SizedBox(height: MfwSpace.xl),
-        ..._actionsFor(issue),
+        Text(issue.description, style: MfwType.body),
       ],
+      const SizedBox(height: MfwSpace.xl),
+      ..._actionsFor(issue),
+    ];
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // A tablet: the cover large on the left, the rest beside it
+        // (PROPOSED for M2, 15 November 2026).
+        if (fitsTwoPanes(constraints)) {
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(MfwSpace.xxl),
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  CoverImage(
+                    url: issue.coverImageUrl,
+                    semanticLabel: CatalogueText.coverOf(issue.title),
+                    width: constraints.maxWidth >= 1000 ? 360 : 280,
+                    showLabel: true,
+                  ),
+                  const SizedBox(width: MfwSpace.xxl),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: MfwBreakpoints.readable,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: readablePadding(constraints.maxWidth),
+          children: <Widget>[
+            Center(
+              child: CoverImage(
+                url: issue.coverImageUrl,
+                semanticLabel: CatalogueText.coverOf(issue.title),
+                width: 200,
+                showLabel: true,
+              ),
+            ),
+            const SizedBox(height: MfwSpace.xl),
+            ...text,
+          ],
+        );
+      },
     );
   }
 

@@ -144,7 +144,10 @@ void main() {
     await tester.ensureVisible(find.text(AccountText.saveChanges));
     await tester.tap(find.text(AccountText.saveChanges));
     await tester.pumpAndSettle();
-    expect(find.text('The service is unavailable. Try again.'), findsOneWidget);
+    expect(
+      find.text('The service is unavailable at the moment. Please try again.'),
+      findsOneWidget,
+    );
     expect(find.text(AccountText.saveChanges), findsOneWidget);
   });
 

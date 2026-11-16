@@ -103,8 +103,8 @@ class _ReaderModeTileState extends State<ReaderModeTile> {
   }
 }
 
-/// User-facing text of the page-turning setting. PLACEHOLDER wording until
-/// M2.
+/// User-facing text of the page-turning setting. PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class ReaderModeText {
   /// The entry's title.
   static const String title = 'Turning pages';

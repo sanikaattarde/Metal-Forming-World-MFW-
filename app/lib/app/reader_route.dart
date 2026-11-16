@@ -309,23 +309,25 @@ class _NeedsDownload extends StatelessWidget {
   }
 }
 
-/// User-facing text of the reader route. PLACEHOLDER wording until M2.
+/// User-facing text of the reader route. PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class ReaderRouteText {
   /// Heading when the issue is not on the device.
-  static const String downloadFirstHeading = 'Read this issue';
+  static const String downloadFirstHeading = 'Read this edition';
 
   /// Line when the issue is not on the device: Read fetches a copy for this
   /// reading only (MOD06-P3-T01).
   static const String downloadFirstText =
       'Read now fetches a copy for this reading only. To read with no '
-      'connection, use Download on the issue page.';
+      'connection, use Download on the edition page.';
 
   /// Heading for an issue no longer published, with no copy here.
-  static const String goneHeading = 'This issue is no longer available';
+  static const String goneHeading = 'This edition is no longer available';
 
   /// Line under [goneHeading].
   static const String goneText =
-      'MFW has taken it out of the catalogue, so it cannot be downloaded.';
+      'Metal Forming World has withdrawn it from the archive, so it cannot '
+      'be downloaded.';
 
   /// Notice when the copy was damaged and removed.
   static const String damaged =

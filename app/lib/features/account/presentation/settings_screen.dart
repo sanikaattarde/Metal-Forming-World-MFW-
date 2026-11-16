@@ -6,6 +6,19 @@ import '../domain/link_opener.dart';
 import 'account_text.dart';
 import 'account_widgets.dart';
 
+/// The settings pages that open beside the list on a tablet (PROPOSED for
+/// M2, 15 November 2026).
+enum SettingsPage {
+  /// SCR-A-06.
+  profile,
+
+  /// SCR-A-21.
+  notifications,
+
+  /// SCR-A-08.
+  deleteAccount,
+}
+
 /// SCR-A-07, settings (MOD04-P2-T04): the reader's account (profile,
 /// sign-out, deletion) or, for a visitor, sign-in; and MFW's policy, terms
 /// and the open-source licences.
@@ -26,7 +39,11 @@ class SettingsScreen extends StatefulWidget {
     this.termsOfUse,
     this.notifications,
     this.readerMode,
+    this.selected,
   });
+
+  /// The page open beside the list on a tablet, marked in the list.
+  final SettingsPage? selected;
 
   /// MOD-03.
   final AuthService auth;
@@ -100,6 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AccountText.yourProfile,
                 icon: Icons.person_outline,
                 onTap: widget.onOpenProfile,
+                selected: widget.selected == SettingsPage.profile,
               ),
               _Tile(
                 AccountText.signOut,
@@ -110,6 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AccountText.deleteAccount,
                 icon: Icons.delete_outline,
                 onTap: widget.onDeleteAccount,
+                selected: widget.selected == SettingsPage.deleteAccount,
               ),
             ] else
               _Tile(
@@ -163,8 +182,14 @@ class _Section extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, {required this.icon, required this.onTap});
+  const _Tile(
+    this.label, {
+    required this.icon,
+    required this.onTap,
+    this.selected = false,
+  });
 
+  final bool selected;
   final String label;
   final IconData icon;
   final VoidCallback? onTap;
@@ -172,7 +197,12 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      contentPadding: selected
+          ? const EdgeInsets.symmetric(horizontal: MfwSpace.sm)
+          : EdgeInsets.zero,
+      selected: selected,
+      selectedColor: MfwColours.heading,
+      selectedTileColor: MfwColours.inputFill,
       enabled: onTap != null,
       leading: Icon(icon, color: MfwColours.heading),
       title: Text(label),

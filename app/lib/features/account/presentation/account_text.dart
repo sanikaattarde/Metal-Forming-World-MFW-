@@ -1,5 +1,6 @@
-/// The account screens' wording, from the MOD16-P1-T03 frames. PLACEHOLDER
-/// until the M2 designs set it (`ACCOUNT_SCREEN_DESIGNS.md` section 7).
+/// The account screens' wording, from the MOD16-P1-T03 frames
+/// (`ACCOUNT_SCREEN_DESIGNS.md` section 7). PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class AccountText {
   // Fields.
 
@@ -27,19 +28,22 @@ abstract final class AccountText {
   static const String signInTitle = 'Sign in';
 
   /// Why to sign in.
-  static const String signInBody = 'Sign in to read and download full issues.';
+  static const String signInBody =
+      'Sign in to read and download full editions of Metal Forming World.';
 
   /// The sign-in button.
   static const String signInButton = 'Sign in';
 
   /// One message for any wrong address or password (SEC-CHK-17).
-  static const String wrongCredentials = 'The email or password is not right.';
+  static const String wrongCredentials =
+      'The email address or password is incorrect.';
 
   /// The link to the password reset.
   static const String forgotPassword = 'Forgot your password?';
 
   /// The link to register.
-  static const String toRegister = 'New here? Create an account';
+  static const String toRegister =
+      'New to Metal Forming World? Create an account';
 
   // SCR-A-04.
 
@@ -143,7 +147,7 @@ abstract final class AccountText {
   /// What deleting removes.
   static const String deleteBody =
       'Deleting your account removes your profile, bookmarks, favourites, '
-      'notification choices and downloaded issues at once. It cannot be '
+      'notification choices and downloaded editions at once. It cannot be '
       'undone.';
 
   /// Keep the account: the safe, filled button.
@@ -195,7 +199,7 @@ abstract final class AccountText {
 
   /// Why the profile is asked for.
   static const String completeBody =
-      'MFW asks for these details before you read full issues.';
+      'Metal Forming World asks for these details before you read full editions.';
 
   /// The complete-profile button.
   static const String saveAndContinue = 'Save and continue';

@@ -104,7 +104,7 @@ void main() {
         Ok<PdfDocumentHandle>(FakeDocument(4)),
       );
       await pumpReader(tester, renderer);
-      expect(find.bySemanticsLabel('Opening the issue'), findsOneWidget);
+      expect(find.bySemanticsLabel('Opening the edition'), findsOneWidget);
       await tester.pumpAndSettle();
 
       expect(renderer.opened.single.path, file.path);
@@ -212,7 +212,7 @@ void main() {
         onDownloadAgain: () => again++,
       );
       await tester.pumpAndSettle();
-      expect(find.text('This issue could not be opened'), findsOneWidget);
+      expect(find.text('This edition could not be opened'), findsOneWidget);
       expect(find.byTooltip('Next page'), findsNothing);
       await tester.tap(find.text('Download again'));
       expect(again, 1);
@@ -230,7 +230,7 @@ void main() {
         onClose: () => closed++,
       );
       await tester.pumpAndSettle();
-      expect(find.text('This issue cannot be opened'), findsOneWidget);
+      expect(find.text('This edition cannot be opened'), findsOneWidget);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Close'));
       expect(closed, 1);
     });

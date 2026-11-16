@@ -1,22 +1,26 @@
-/// The notification screens' wording (SCR-A-20, SCR-A-21). PLACEHOLDER until
-/// the M2 designs set it; the categories themselves wait for OQ-18.
+/// The notification screens' wording (SCR-A-20, SCR-A-21).
+/// PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01). The
+/// categories themselves wait for OQ-18.
 abstract final class NotificationText {
   /// The settings entry and the page title.
   static const String title = 'Notifications';
 
   /// The settings entry's line.
-  static const String settingsLine = 'Choose what MFW tells you about';
+  static const String settingsLine = 'Choose the updates you receive';
 
   // SCR-A-20.
 
   /// The explanation's heading.
-  static const String explainHeading = 'Hear about new issues first';
+  static const String explainHeading =
+      'Be the first to know about new editions';
 
   /// What the app sends, before the system asks (FR-NOTIF-001).
   static const String explainBody =
-      'MFW can tell you when a new issue is out, about expo specials and '
-      'about major news. You choose which, and you can change it here at '
-      'any time. Your phone asks you to allow notifications next.';
+      'Metal Forming World can notify you when a new edition is published, '
+      'about expo specials and about major industry news. You choose which, '
+      'and you can change this here at any time. Your phone will then ask '
+      'you to allow notifications.';
 
   /// Allow, then the system prompt.
   static const String allow = 'Allow notifications';

@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mfw_app/app/theme/mfw_theme.dart';
 
 import '../app/theme/brand_fonts.dart';
+import 'frame_images.dart';
 import 'reader_frames.dart';
 
 const bool _drawImages = bool.fromEnvironment('MFW_DESIGN_FRAMES');
@@ -61,6 +62,7 @@ Future<void> _pumpFrame(
   );
   // Progress indicators never settle, so pump a fixed time.
   await tester.pump(const Duration(milliseconds: 300));
+  await precacheImages(tester);
 }
 
 void main() {

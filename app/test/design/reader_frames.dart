@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:mfw_app/app/theme/mfw_tokens.dart';
 import 'package:mfw_app/contracts/result.dart';
 import 'package:mfw_app/core/errors/failure_messages.dart';
+import 'package:mfw_app/core/ui/mfw_logo.dart';
 import 'package:mfw_app/features/downloads/presentation/downloads_text.dart';
 
 /// One frame: a file name and the screen it draws.
@@ -238,22 +239,13 @@ class _Page extends StatelessWidget {
   }
 }
 
-/// The logo stays a placeholder: MFW's file stays out of the repository
-/// (DEC-024), and the app shows it only from that file (BRAND_REFERENCE.md
-/// section 8).
+/// MFW's logo, from the app's copy of the supplied file (DEC-024
+/// exception of 14 November 2026). Until then the frames showed a box.
 class _LogoPlaceholder extends StatelessWidget {
   const _LogoPlaceholder();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 120,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: MfwColours.divider)),
-      child: Text('MFW logo', style: MfwType.small),
-    );
-  }
+  Widget build(BuildContext context) => const MfwLogo(height: 36);
 }
 
 /// A section heading in the website's style: a small capital label and a
@@ -290,7 +282,7 @@ class _Cover extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: width,
-      height: width * 4 / 3,
+      height: width * 1.414,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: MfwColours.inputFill,
@@ -558,20 +550,20 @@ class _Home extends StatelessWidget {
       tab: _Tab.home,
       titleWidget: const _LogoPlaceholder(),
       body: switch (state) {
-        _Load.loading => const _Loading(label: 'Loading the latest issues'),
+        _Load.loading => const _Loading(label: 'Loading the latest editions'),
         _Load.error => ListView(
           padding: const EdgeInsets.all(MfwSpace.lg),
           children: <Widget>[
             _Notice(_network(), action: const _Retry()),
             const _Empty(
               icon: Icons.cloud_off_outlined,
-              heading: 'The latest issues need a connection',
-              text: 'Issues you downloaded are still on this device.',
+              heading: 'The latest editions need a connection',
+              text: 'Editions you have downloaded remain available on this device.',
             ),
             Center(
               child: OutlinedButton(
                 onPressed: () {},
-                child: const Text('Open Downloads'),
+                child: const Text('Go to Downloads'),
               ),
             ),
           ],
@@ -579,32 +571,34 @@ class _Home extends StatelessWidget {
         _Load.data => ListView(
           padding: const EdgeInsets.symmetric(horizontal: MfwSpace.lg),
           children: <Widget>[
-            const _Section('Latest issue'),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const _Cover(width: 120, label: 'Cover'),
-                const SizedBox(width: MfwSpace.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text('Sample issue 12', style: MfwType.h3),
-                      const SizedBox(height: MfwSpace.xs),
-                      Text('Category A', style: MfwType.small),
-                      const SizedBox(height: MfwSpace.lg),
-                      FilledButton(
-                        onPressed: () {},
-                        child: const Text('View issue'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            const _Section('Current edition'),
+            Container(
+              color: MfwColours.inputFill,
+              padding: const EdgeInsets.symmetric(vertical: MfwSpace.xl),
+              alignment: Alignment.center,
+              child: const _Cover(width: 200, label: 'Cover'),
             ),
-            const _Section('Archive'),
+            const SizedBox(height: MfwSpace.lg),
+            Text('Sample edition 12', style: MfwType.h1),
+            const SizedBox(height: MfwSpace.xs),
+            Text('Category A · 1 April 2026', style: MfwType.small),
+            const SizedBox(height: MfwSpace.md),
+            Text(
+              'A short synthetic description of the edition and what it '
+              'holds.',
+              style: MfwType.body,
+            ),
+            const SizedBox(height: MfwSpace.lg),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: () {},
+                child: const Text('Open this edition'),
+              ),
+            ),
+            const _Section('Past editions'),
             SizedBox(
-              height: 168,
+              height: 190,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: <Widget>[
@@ -616,7 +610,7 @@ class _Home extends StatelessWidget {
                         children: <Widget>[
                           const _Cover(),
                           const SizedBox(height: MfwSpace.xs),
-                          Text('Sample issue $n', style: MfwType.small),
+                          Text('Sample edition $n', style: MfwType.small),
                         ],
                       ),
                     ),
@@ -627,10 +621,10 @@ class _Home extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () {},
-                child: const Text('See the catalogue'),
+                child: const Text('Browse all editions'),
               ),
             ),
-            const _Section('Latest news'),
+            const _Section('Industry news'),
             const _NewsRow(
               'Sample breaking article',
               '21 March 2026 · Category A',
@@ -655,7 +649,7 @@ class _Catalogue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Page(
-      title: 'Catalogue',
+      title: 'All editions',
       body: ListView(
         padding: const EdgeInsets.all(MfwSpace.lg),
         children: <Widget>[
@@ -667,7 +661,7 @@ class _Catalogue extends StatelessWidget {
               text: empty ? 'synthetic search' : null,
             ),
             decoration: const InputDecoration(
-              hintText: 'Search issues',
+              hintText: 'Search editions',
               prefixIcon: Icon(Icons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.all(
@@ -704,7 +698,7 @@ class _Catalogue extends StatelessWidget {
           if (empty)
             _Empty(
               icon: Icons.search_off,
-              heading: 'No issues match',
+              heading: 'No editions match your search',
               text: 'Try other words, or clear the filters.',
               action: OutlinedButton(
                 onPressed: () {},
@@ -712,7 +706,7 @@ class _Catalogue extends StatelessWidget {
               ),
             )
           else ...<Widget>[
-            Text('48 issues', style: MfwType.small),
+            Text('48 editions', style: MfwType.small),
             const SizedBox(height: MfwSpace.sm),
             for (final (String n, String c, int p) in <(String, String, int)>[
               ('12', 'A', 64),
@@ -720,7 +714,7 @@ class _Catalogue extends StatelessWidget {
               ('10', 'A', 56),
               ('09', 'A', 60),
             ])
-              _IssueRow('Sample issue $n', 'Category $c · $p pages'),
+              _IssueRow('Sample edition $n', 'Category $c · $p pages'),
           ],
         ],
       ),
@@ -738,7 +732,7 @@ class _IssueDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Page(
-      title: 'Sample issue 12',
+      title: 'Sample edition 12',
       actions: <Widget>[
         if (!visitor)
           IconButton(
@@ -757,7 +751,7 @@ class _IssueDetails extends StatelessWidget {
         children: <Widget>[
           const Center(child: _Cover(width: 180, label: 'Cover')),
           const SizedBox(height: MfwSpace.lg),
-          Text('Sample issue 12', style: MfwType.h2),
+          Text('Sample edition 12', style: MfwType.h2),
           const SizedBox(height: MfwSpace.xs),
           Text(
             'Category A · 64 pages · ${DownloadsText.sizeLabel(_issueBytes)}',
@@ -765,14 +759,14 @@ class _IssueDetails extends StatelessWidget {
           ),
           const SizedBox(height: MfwSpace.lg),
           Text(
-            'A short synthetic description of the issue and what it holds. '
+            'A short synthetic description of the edition and what it holds. '
             'Visitors see this public part only.',
             style: MfwType.body,
           ),
           const SizedBox(height: MfwSpace.xl),
           if (visitor) ...<Widget>[
             const _Notice(
-              'Sign in to read and download full issues.',
+              'Sign in to read and download full editions.',
               kind: _NoticeKind.info,
             ),
             FilledButton(onPressed: () {}, child: const Text('Sign in')),
@@ -843,7 +837,7 @@ class _DownloadSheet extends StatelessWidget {
     switch (sheet) {
       case _Sheet.choice:
         return <Widget>[
-          Text('Sample issue 12', style: MfwType.h3),
+          Text('Sample edition 12', style: MfwType.h3),
           const SizedBox(height: MfwSpace.xs),
           Text(DownloadsText.size(_issueBytes), style: MfwType.small),
           const SizedBox(height: MfwSpace.lg),
@@ -851,7 +845,7 @@ class _DownloadSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: MfwSpace.md),
             child: Text(
-              'Opens a temporary copy, removed when you leave the issue.',
+              'Opens a temporary copy, removed when you leave the edition.',
               style: MfwType.small,
             ),
           ),
@@ -883,7 +877,7 @@ class _DownloadSheet extends StatelessWidget {
         ];
       case _Sheet.progress:
         return <Widget>[
-          Text('Downloading Sample issue 12', style: MfwType.h4),
+          Text('Downloading Sample edition 12', style: MfwType.h4),
           const SizedBox(height: MfwSpace.lg),
           const LinearProgressIndicator(
             value: 0.42,
@@ -900,7 +894,7 @@ class _DownloadSheet extends StatelessWidget {
         ];
       case _Sheet.waiting:
         return <Widget>[
-          Text('Downloading Sample issue 12', style: MfwType.h4),
+          Text('Downloading Sample edition 12', style: MfwType.h4),
           const SizedBox(height: MfwSpace.lg),
           const LinearProgressIndicator(
             value: 0.42,
@@ -922,7 +916,7 @@ class _DownloadSheet extends StatelessWidget {
         ];
       case _Sheet.lowStorage:
         return <Widget>[
-          Text('Sample issue 12', style: MfwType.h3),
+          Text('Sample edition 12', style: MfwType.h3),
           const SizedBox(height: MfwSpace.xs),
           Text(DownloadsText.size(_issueBytes), style: MfwType.small),
           const SizedBox(height: MfwSpace.lg),
@@ -936,7 +930,7 @@ class _DownloadSheet extends StatelessWidget {
         ];
       case _Sheet.failed:
         return <Widget>[
-          Text('Sample issue 12', style: MfwType.h3),
+          Text('Sample edition 12', style: MfwType.h3),
           const SizedBox(height: MfwSpace.lg),
           const _Notice(DownloadsText.failedCorrupt),
           FilledButton(
@@ -963,11 +957,11 @@ class _Reader extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
-          tooltip: 'Close the issue',
+          tooltip: 'Close the edition',
           icon: const Icon(Icons.close),
           onPressed: () {},
         ),
-        title: const Text('Sample issue 12'),
+        title: const Text('Sample edition 12'),
         actions: <Widget>[
           if (!damaged)
             IconButton(
@@ -1084,19 +1078,19 @@ class _Downloads extends StatelessWidget {
           ? const _Empty(
               icon: Icons.download_outlined,
               heading: DownloadsText.empty,
-              text: 'Download an issue to read it without a connection.',
+              text: 'Download an edition to read it without a connection.',
             )
           : ListView(
               padding: const EdgeInsets.all(MfwSpace.lg),
               children: <Widget>[
                 Text(
-                  '3 issues · ${DownloadsText.sizeLabel(142600000)} on this device',
+                  '3 editions · ${DownloadsText.sizeLabel(142600000)} on this device',
                   style: MfwType.small,
                 ),
                 const SizedBox(height: MfwSpace.sm),
                 if (failed) ...<Widget>[
                   _IssueRow(
-                    'Sample issue 12',
+                    'Sample edition 12',
                     DownloadsText.failedNetwork,
                     trailing: TextButton(
                       onPressed: () {},
@@ -1106,17 +1100,17 @@ class _Downloads extends StatelessWidget {
                   const Divider(),
                 ],
                 _IssueRow(
-                  'Sample issue 11',
+                  'Sample edition 11',
                   DownloadsText.size(46100000),
                   trailing: delete(),
                 ),
                 _IssueRow(
-                  'Sample issue 10',
+                  'Sample edition 10',
                   DownloadsText.size(51300000),
                   trailing: delete(),
                 ),
                 _IssueRow(
-                  'Sample issue 09',
+                  'Sample edition 09',
                   DownloadsText.size(45200000),
                   trailing: delete(),
                 ),
@@ -1158,13 +1152,13 @@ class _Library extends StatelessWidget {
                 padding: const EdgeInsets.all(MfwSpace.lg),
                 children: tab == 0
                     ? const <Widget>[
-                        _IssueRow('Sample issue 12', 'Page 7'),
-                        _IssueRow('Sample issue 11', 'Page 12'),
-                        _IssueRow('Sample issue 09', 'Page 3'),
+                        _IssueRow('Sample edition 12', 'Page 7'),
+                        _IssueRow('Sample edition 11', 'Page 12'),
+                        _IssueRow('Sample edition 09', 'Page 3'),
                       ]
                     : const <Widget>[
-                        _IssueRow('Sample issue 10', 'Category A · 56 pages'),
-                        _IssueRow('Sample issue 08', 'Category B · 60 pages'),
+                        _IssueRow('Sample edition 10', 'Category A · 56 pages'),
+                        _IssueRow('Sample edition 08', 'Category B · 60 pages'),
                       ],
               ),
       ),
@@ -1207,16 +1201,16 @@ class _News extends StatelessWidget {
     ];
     return _TabPage(
       tab: _Tab.news,
-      title: 'News',
+      title: 'Industry news',
       body: switch (state) {
-        _NewsState.loading => const _Loading(label: 'Loading the news'),
+        _NewsState.loading => const _Loading(label: 'Loading industry news'),
         _NewsState.emptyCategory => ListView(
           padding: const EdgeInsets.all(MfwSpace.lg),
           children: <Widget>[
             chips,
             const _Empty(
               icon: Icons.article_outlined,
-              heading: 'No news in this category yet',
+              heading: 'No articles on this topic yet',
               text: 'Choose another category, or come back later.',
             ),
           ],
@@ -1258,10 +1252,10 @@ class _Article extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Page(
-      title: 'News',
+      title: 'Industry news',
       actions: <Widget>[
         IconButton(
-          tooltip: 'Save for reading offline',
+          tooltip: 'Save to read offline',
           icon: const Icon(Icons.bookmark_add_outlined),
           onPressed: () {},
         ),

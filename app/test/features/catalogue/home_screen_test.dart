@@ -80,18 +80,29 @@ void main() {
         FakeCatalogueRepository.fromFixtures(),
         calls.actions,
       );
-      expect(find.bySemanticsLabel('Loading the latest issues'), findsOne);
+      expect(find.bySemanticsLabel('Loading the latest editions'), findsOne);
       await tester.pumpAndSettle();
 
-      expect(find.text('LATEST ISSUE'), findsOneWidget);
+      expect(find.text('CURRENT EDITION'), findsOneWidget);
       expect(find.text('Test Issue 01'), findsOneWidget);
       expect(find.text('Test Category A · 1 October 2026'), findsOneWidget);
-      expect(find.text('ARCHIVE'), findsOneWidget);
+      expect(find.text('PAST EDITIONS'), findsOneWidget);
       expect(find.text('Test Issue 02'), findsOneWidget);
 
-      await tester.tap(find.text('View issue'));
-      await tester.tap(find.text('Test Issue 02'));
-      await tester.tap(find.text('See the catalogue'));
+      await tester.tap(find.text('Open this edition'));
+      final Finder archived = find.ancestor(
+        of: find.text('Test Issue 02'),
+        matching: find.byType(InkWell),
+      );
+      await tester.ensureVisible(archived);
+      await tester.pumpAndSettle();
+      await tester.tap(archived);
+      await tester.scrollUntilVisible(
+        find.text('Browse all editions'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Browse all editions'));
       expect(calls.log, <String>[
         'issue fx-iss-01',
         'issue fx-iss-02',
@@ -121,14 +132,17 @@ void main() {
             ..failure = const AppFailure(FailureCode.network, retryable: true);
       await pumpHome(tester, catalogue, calls.actions);
       await tester.pumpAndSettle();
-      expect(find.text('The latest issues need a connection'), findsOneWidget);
-      await tester.tap(find.text('Open Downloads'));
+      expect(
+        find.text('The latest editions need a connection'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Go to Downloads'));
       expect(calls.log, <String>['downloads']);
 
       catalogue.failure = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(find.text('LATEST ISSUE'), findsOneWidget);
+      expect(find.text('CURRENT EDITION'), findsOneWidget);
     });
 
     testWidgets('an empty catalogue shows the empty state and no archive', (
@@ -143,9 +157,9 @@ void main() {
         Calls().actions,
       );
       await tester.pumpAndSettle();
-      expect(find.text('No issues yet'), findsOneWidget);
-      expect(find.text('ARCHIVE'), findsNothing);
-      expect(find.text('See the catalogue'), findsNothing);
+      expect(find.text('No editions published yet'), findsOneWidget);
+      expect(find.text('PAST EDITIONS'), findsNothing);
+      expect(find.text('Browse all editions'), findsNothing);
     });
 
     testWidgets('shows up to three posts with the breaking label, each '
@@ -164,7 +178,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('See all news'),
+        find.text('All industry news'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -172,9 +186,9 @@ void main() {
       expect(find.text('Synthetic post 3'), findsOneWidget);
       expect(find.text('Synthetic post 4'), findsNothing);
       await tester.tap(find.text('Synthetic post 2'));
-      await tester.ensureVisible(find.text('See all news'));
+      await tester.ensureVisible(find.text('All industry news'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See all news'));
+      await tester.tap(find.text('All industry news'));
       expect(calls.log, <String>['post 2', 'news']);
     });
 
@@ -193,7 +207,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test Issue 01'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('The news cannot be loaded right now.'),
+        find.text('Industry news cannot be loaded at the moment.'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -208,7 +222,7 @@ void main() {
         Calls().actions,
       );
       await tester.pumpAndSettle();
-      expect(find.text('LATEST NEWS'), findsNothing);
+      expect(find.text('INDUSTRY NEWS'), findsNothing);
     });
 
     testWidgets('meets the tap-target and label guidelines', (

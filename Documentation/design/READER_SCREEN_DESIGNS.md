@@ -8,7 +8,7 @@
 | File | `Documentation/design/READER_SCREEN_DESIGNS.md` |
 | Phase | 2: Design. The designs of task MOD16-P1-T02 |
 | Version | 0.1 |
-| Status | Draft for review. Not reviewed. **Designs for the prototype, not the M2 designs.** The wording is PLACEHOLDER where the code does not set it, no MFW logo, cover, article or picture is shown, they have not been shown to MFW, and they approve nothing |
+| Status | Draft for review. Not reviewed. **Designs for the prototype, not the M2 designs.** The wording is PLACEHOLDER where the code does not set it, no MFW logo, cover, article or picture is shown, they have not been shown to MFW, and they approve nothing. **Redrawn on 15 November 2026** with the wording and the phone Home of `APP_DESIGN_PASS.md` (PROPOSED for M2), MFW's logo and A4 covers; the tablet frames are in `design/tablet/` |
 | Date | 9 November 2026 |
 | Prepared by | Yuvraj Gaykhe (WS-B), 9 November 2026 |
 | Approval required | Sanika Attarde reviews them (the "Done when" of MOD16-P1-T02). MFW approves the screens at M2 (MOD16-P2-T01) |

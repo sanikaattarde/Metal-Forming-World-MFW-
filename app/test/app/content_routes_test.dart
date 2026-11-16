@@ -215,7 +215,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(titled('Test Issue 02'), findsOneWidget);
       expect(
-        find.text('Sign in to read and download full issues.'),
+        find.text('Sign in to read and download full editions.'),
         findsOneWidget,
       );
 
@@ -263,7 +263,7 @@ void main() {
         FakeAuthService(FakeServer()),
         catalogue: FakeCatalogueRepository.fromFixtures(),
       );
-      expect(find.text('LATEST ISSUE'), findsOneWidget);
+      expect(find.text('CURRENT EDITION'), findsOneWidget);
 
       await tester.tap(
         find.descendant(
@@ -281,9 +281,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('LATEST ISSUE'), findsOneWidget);
+      expect(find.text('CURRENT EDITION'), findsOneWidget);
 
-      await tester.tap(find.text('View issue'));
+      await tester.tap(find.text('Open this edition'));
       await tester.pumpAndSettle();
       expect(titled('Test Issue 01'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);

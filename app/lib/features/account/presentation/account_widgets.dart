@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/mfw_tokens.dart';
+import '../../../core/ui/adaptive.dart';
 
 /// The parts the account screens share, as drawn in the MOD16-P1-T03
 /// frames (`Documentation/design/ACCOUNT_SCREEN_DESIGNS.md`).
@@ -38,10 +39,15 @@ class AccountPage extends StatelessWidget {
               ),
         title: Text(title),
       ),
+      // On a tablet the page keeps a readable column in the middle
+      // (PROPOSED for M2, 15 November 2026).
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(MfwSpace.lg),
-          children: children,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) =>
+              ListView(
+                padding: readablePadding(constraints.maxWidth),
+                children: children,
+              ),
         ),
       ),
     );

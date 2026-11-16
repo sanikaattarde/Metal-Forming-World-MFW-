@@ -88,11 +88,36 @@ RouteScreens withContentScreens(
                 context.push(AppRoutes.issue(issueId)),
           ),
         );
+  // SCR-A-19 for a post: its own page, or beside the list on a tablet.
+  Widget article(String postId, {VoidCallback? onBack, bool titled = true}) =>
+      ArticleScreen(
+        key: ValueKey<String>(postId),
+        titled: titled,
+        news: news!,
+        postId: postId,
+        onOpenLink: (Uri uri) async => await links?.open(uri) ?? false,
+        onBack: onBack,
+        fromDevice: offlineNews?.fromDevice,
+        actions: (NewsPost post) => <Widget>[
+          if (offlineNews != null)
+            SaveArticleButton(saved: offlineNews, post: post),
+          if (share != null)
+            ShareButton(
+              onShare: (Rect? origin) => AppShareService(
+                sheet: share,
+                links: storeLinks,
+                origin: origin,
+              ).shareArticle(post),
+            ),
+        ],
+      );
+
   final RouteScreens withNews = news == null
       ? withLibrary
       : withLibrary.withContent(
           news: (BuildContext context, GoRouterState state) => NewsScreen(
             news: news,
+            articlePane: (String postId) => article(postId, titled: false),
             onOpenPost: (String postId) =>
                 context.push(AppRoutes.newsPost(postId)),
             loadSaved: offlineNews == null
@@ -101,25 +126,9 @@ RouteScreens withContentScreens(
           ),
           newsArticle: (BuildContext context, GoRouterState state) {
             final String postId = state.pathParameters['postId'] ?? '';
-            return ArticleScreen(
-              key: ValueKey<String>(postId),
-              news: news,
-              postId: postId,
-              onOpenLink: (Uri uri) async => await links?.open(uri) ?? false,
+            return article(
+              postId,
               onBack: () => _backTo(context, AppRoutes.news),
-              fromDevice: offlineNews?.fromDevice,
-              actions: (NewsPost post) => <Widget>[
-                if (offlineNews != null)
-                  SaveArticleButton(saved: offlineNews, post: post),
-                if (share != null)
-                  ShareButton(
-                    onShare: (Rect? origin) => AppShareService(
-                      sheet: share,
-                      links: storeLinks,
-                      origin: origin,
-                    ).shareArticle(post),
-                  ),
-              ],
             );
           },
         );

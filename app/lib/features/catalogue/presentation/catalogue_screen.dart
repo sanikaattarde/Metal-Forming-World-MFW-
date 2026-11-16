@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mfw_app/contracts/contracts.dart';
 
 import '../../../app/theme/mfw_tokens.dart';
+import '../../../core/ui/adaptive.dart';
 import '../../../core/ui/content_widgets.dart';
 import '../../../core/ui/reloadable.dart';
 import '../domain/issue_search.dart';
@@ -79,43 +80,46 @@ class _CatalogueScreenState extends State<CatalogueScreen>
               ),
         title: const Text(CatalogueText.title),
       ),
-      body: switch (result) {
-        null => const LoadingContent(label: CatalogueText.loading),
-        Err<CatalogueContent>(:final AppFailure failure) => RefreshIndicator(
-          onRefresh: refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(MfwSpace.lg),
-            children: <Widget>[
-              ContentNotice(
-                CatalogueText.failure(failure),
-                kind: failure.code == FailureCode.network
-                    ? NoticeKind.offline
-                    : NoticeKind.error,
-                action: TextButton(
-                  onPressed: retry,
-                  child: const Text(CatalogueText.retry),
+      body: ReadableWidth(
+        maxWidth: 720,
+        child: switch (result) {
+          null => const LoadingContent(label: CatalogueText.loading),
+          Err<CatalogueContent>(:final AppFailure failure) => RefreshIndicator(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(MfwSpace.lg),
+              children: <Widget>[
+                ContentNotice(
+                  CatalogueText.failure(failure),
+                  kind: failure.code == FailureCode.network
+                      ? NoticeKind.offline
+                      : NoticeKind.error,
+                  action: TextButton(
+                    onPressed: retry,
+                    child: const Text(CatalogueText.retry),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        Ok<CatalogueContent>(:final CatalogueContent value) =>
-          withOfflineNotice(
-            widget.catalogue,
-            RefreshIndicator(
-              onRefresh: refresh,
-              child: _CatalogueList(
-                content: value,
-                search: _search,
-                query: _query,
-                onQuery: _setQuery,
-                onClear: _clear,
-                onOpen: widget.onOpenIssue,
-              ),
+              ],
             ),
           ),
-      },
+          Ok<CatalogueContent>(:final CatalogueContent value) =>
+            withOfflineNotice(
+              widget.catalogue,
+              RefreshIndicator(
+                onRefresh: refresh,
+                child: _CatalogueList(
+                  content: value,
+                  search: _search,
+                  query: _query,
+                  onQuery: _setQuery,
+                  onClear: _clear,
+                  onOpen: widget.onOpenIssue,
+                ),
+              ),
+            ),
+        },
+      ),
     );
   }
 }

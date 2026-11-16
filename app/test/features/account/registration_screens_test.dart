@@ -95,7 +95,7 @@ void main() {
       await pumpRegister(tester);
       await fillAndSubmit(tester, 'reader@example.test', 'long-enough-1');
       expect(
-        find.text('No connection. Check your connection.'),
+        find.text('You are offline. Check your connection and try again.'),
         findsOneWidget,
       );
     });
@@ -179,7 +179,7 @@ void main() {
       await tester.tap(find.text(AccountText.resend));
       await tester.pumpAndSettle();
       expect(
-        find.text('No connection. Check your connection.'),
+        find.text('You are offline. Check your connection and try again.'),
         findsOneWidget,
       );
     });
