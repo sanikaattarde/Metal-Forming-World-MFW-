@@ -36,6 +36,10 @@ final class FakeAuthService implements AuthService {
   /// reader cancels the flow.
   String? nextGoogleEmail;
 
+  /// The Apple ID the next [signInWithApple] uses; null means the reader
+  /// backs out of Apple's sheet.
+  String? nextAppleEmail;
+
   /// How many verification emails were requested.
   int verificationEmailsSent = 0;
 
@@ -166,6 +170,28 @@ final class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<Result<void>> signInWithApple() async {
+    final String? email = nextAppleEmail;
+    if (email == null) {
+      return const Err<void>(AppFailure(FailureCode.cancelled));
+    }
+    final FakeAccount? existing = _server.accountByEmail(email);
+    if (existing != null && existing.method != SignInMethod.apple) {
+      return const Err<void>(AppFailure(FailureCode.conflict));
+    }
+    // Apple reports every address, relay or not, as verified.
+    _signIn(
+      existing ??
+          _server.createAccount(
+            email: email,
+            method: SignInMethod.apple,
+            emailVerified: true,
+          ),
+    );
+    return const Ok<void>(null);
+  }
+
+  @override
   Future<Result<void>> resendVerificationEmail() async {
     if (currentSession == null) {
       return const Err<void>(AppFailure(FailureCode.unauthenticated));
@@ -236,6 +262,13 @@ final class FakeAuthService implements AuthService {
     final String? userId = currentUserId;
     if (userId == null) {
       return const Err<void>(AppFailure(FailureCode.unauthenticated));
+    }
+    if (currentSession?.method == SignInMethod.apple) {
+      // Apple is asked again first, which makes the sign-in recent.
+      if (nextAppleEmail == null) {
+        return const Err<void>(AppFailure(FailureCode.cancelled));
+      }
+      _recentSignIn = true;
     }
     if (!_recentSignIn) {
       // RECENT_SIGN_IN_REQUIRED maps to unauthenticated (section 4.2).

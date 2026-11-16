@@ -4,6 +4,7 @@ import '../../../contracts/contracts.dart';
 import '../../../core/errors/backend_failure.dart';
 import '../domain/backend_calls.dart';
 import '../domain/account_rules.dart';
+import '../domain/apple_accounts.dart';
 import '../domain/google_accounts.dart';
 import '../domain/identity_provider.dart';
 
@@ -11,7 +12,8 @@ import '../domain/identity_provider.dart';
 /// and email verification (MOD03-P2-T01); sign-in, password reset and
 /// sign-out (MOD03-P2-T02); the access state (MOD03-P2-T03); account
 /// deletion and re-authentication (MOD03-P4-T01); Google Sign-In
-/// (MOD03-P3-T02, PROVISIONAL: DEC-006, C-04).
+/// (MOD03-P3-T02, PROVISIONAL: DEC-006, C-04); Sign in with Apple on iOS
+/// (CHG-06, beyond the Statement of Work).
 ///
 /// Failures follow the contract: `invalidInput`, `conflict` for an address
 /// already in use, `unauthenticated`, `network` and `serviceUnavailable`.
@@ -24,20 +26,27 @@ final class AccountAuthService implements AuthService {
   /// [backend] carries OP-12; without it deletion is unavailable.
   ///
   /// `google` is where a Google ID token comes from; without it Google
-  /// Sign-In is unavailable, and the screens do not offer it.
+  /// Sign-In is unavailable, and the screens do not offer it. `apple` is
+  /// the same for Sign in with Apple.
   AccountAuthService(
     this._identity, {
     this._profileStatus,
     this._backend,
     this._google,
+    this._apple,
     String Function()? requestIds,
   }) : _requestIds = requestIds ?? newRequestId;
 
   final IdentityProvider _identity;
   final GoogleAccounts? _google;
+  final AppleAccounts? _apple;
 
   /// Whether Google Sign-In can be offered (CFG-09 set, or the emulators).
   bool get googleAvailable => _google != null;
+
+  /// Whether Sign in with Apple can be offered (turned on for an iOS
+  /// build, or the emulators).
+  bool get appleAvailable => _apple != null;
   final Stream<ProfileStatus> Function()? _profileStatus;
   final BackendCalls? _backend;
   final String Function() _requestIds;
@@ -202,6 +211,24 @@ final class AccountAuthService implements AuthService {
     }
   }
 
+  /// Signs in with the Apple ID the reader confirms (CHG-06). As for Google,
+  /// a new reader then goes on to the step still missing. An address the
+  /// reader hid with Apple is a private relay address, kept as it is.
+  /// Backing out of Apple's sheet is `cancelled`.
+  @override
+  Future<Result<void>> signInWithApple() async {
+    final AppleAccounts? apple = _apple;
+    if (apple == null) {
+      return _notYet;
+    }
+    try {
+      await apple.signIn();
+      return const Ok<void>(null);
+    } on IdentityError catch (error) {
+      return Err<void>(identityFailure(error));
+    }
+  }
+
   /// The same outcome whether or not an account uses [email] (FR-AUTH-004,
   /// SC-21): an unknown address is not reported.
   @override
@@ -277,6 +304,12 @@ final class AccountAuthService implements AuthService {
   /// immediate deletion; PROVISIONAL, OQ-24), then clears this device's data
   /// for it and signs out (FR-AUTH-009, FR-PRIV-004). The confirmation is
   /// the screen's (SCR-A-08), so the call carries `confirm: true`.
+  ///
+  /// An Apple account is confirmed with Apple again first, and the app's
+  /// Apple tokens are revoked with the fresh authorization code before
+  /// OP-12, as Apple requires (CHG-06). If the revocation fails nothing is
+  /// deleted. If OP-12 then fails, the account stays and the next Apple
+  /// sign-in grants the app access again.
   @override
   Future<Result<void>> deleteAccount() async {
     final IdentityUser? user = _identity.currentUser;
@@ -286,6 +319,12 @@ final class AccountAuthService implements AuthService {
     final BackendCalls? backend = _backend;
     if (backend == null) {
       return _notYet;
+    }
+    if (user.method == SignInMethod.apple) {
+      final Result<void> revoked = await _revokeApple();
+      if (revoked is Err<void>) {
+        return revoked;
+      }
     }
     try {
       await backend.call('requestAccountDeletion', <String, Object?>{
@@ -308,6 +347,22 @@ final class AccountAuthService implements AuthService {
     }
     await signOut();
     return const Ok<void>(null);
+  }
+
+  Future<Result<void>> _revokeApple() async {
+    final AppleAccounts? apple = _apple;
+    if (apple == null) {
+      return _notYet;
+    }
+    try {
+      final String? code = await apple.reauthenticate();
+      if (code != null) {
+        await apple.revoke(code);
+      }
+      return const Ok<void>(null);
+    } on IdentityError catch (error) {
+      return Err<void>(identityFailure(error));
+    }
   }
 
   Future<Result<void>> _signedIn(Future<void> Function() action) async {
@@ -352,20 +407,23 @@ final class AccountAuthService implements AuthService {
           retryable: true,
           detail: 'identity ${error.code}',
         ),
-        GoogleAccounts.cancelled => const AppFailure(
+        GoogleAccounts.cancelled || AppleAccounts.cancelled => AppFailure(
           FailureCode.cancelled,
-          detail: 'identity ${GoogleAccounts.cancelled}',
+          detail: 'identity ${error.code}',
         ),
         'account-exists-with-different-credential' ||
         'credential-already-in-use' => AppFailure(
           FailureCode.conflict,
           detail: 'identity ${error.code}',
         ),
-        GoogleAccounts.notConfigured || 'operation-not-allowed' => AppFailure(
+        GoogleAccounts.notConfigured ||
+        AppleAccounts.notConfigured ||
+        'operation-not-allowed' => AppFailure(
           FailureCode.serviceUnavailable,
           detail: 'identity ${error.code}',
         ),
         GoogleAccounts.failed ||
+        AppleAccounts.failed ||
         'too-many-requests' ||
         'quota-exceeded' ||
         'internal-error' => AppFailure(

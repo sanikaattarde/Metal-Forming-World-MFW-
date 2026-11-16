@@ -19,6 +19,7 @@ final class FirebaseServices {
     required this.backend,
     required this.firestore,
     required this.covers,
+    this.auth,
     this.emulatorHost,
   });
 
@@ -33,6 +34,10 @@ final class FirebaseServices {
 
   /// Where issue covers are loaded from (MOD05-P2-T01).
   final CoverUrls covers;
+
+  /// Firebase Authentication itself, for Sign in with Apple, whose sheet and
+  /// sign-in are one step on iOS (CHG-06). Null where it is not started.
+  final FirebaseAuth? auth;
 
   /// The emulators' host as the device sees it, in ENV-LOCAL only. Links
   /// to it may use plain HTTP (DEC-023).
@@ -100,6 +105,7 @@ Future<FirebaseServices> startFirebase(FirebaseSettings settings) async {
     backend: backend,
     firestore: firestore,
     covers: covers,
+    auth: auth,
     emulatorHost: emulatorTarget,
   );
 }

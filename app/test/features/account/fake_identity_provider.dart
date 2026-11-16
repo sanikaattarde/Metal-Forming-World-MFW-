@@ -20,6 +20,9 @@ final class FakeIdentityAccount {
 
   /// Whether the account can sign in with Google.
   bool google = false;
+
+  /// The Apple ID's subject, once the account signs in with Apple.
+  String? appleSubject;
 }
 
 /// A fake [IdentityProvider] that behaves like Firebase Authentication
@@ -29,6 +32,12 @@ final class FakeIdentityAccount {
 /// Google sign-ins take the emulator's test token (an address and whether
 /// Google verified it) and join accounts as the account-linking spike found
 /// on the Auth emulator (MOD03-P3-T01, G21, cases A, B, E and F).
+///
+/// Apple sign-ins take the emulator's `apple.com` test token too, through
+/// [signInWithAppleToken], which a fake Apple source calls as the real one
+/// signs in through Firebase itself (CHG-06). An address the account
+/// already uses with a password is refused, as Firebase does for a provider
+/// it does not trust to own the address.
 final class FakeIdentityProvider implements IdentityProvider {
   final Map<String, FakeIdentityAccount> accounts =
       <String, FakeIdentityAccount>{};
@@ -36,7 +45,7 @@ final class FakeIdentityProvider implements IdentityProvider {
       StreamController<IdentityUser?>.broadcast(sync: true);
   FakeIdentityAccount? _signedIn;
   bool _sessionVerified = false;
-  bool _viaGoogle = false;
+  SignInMethod _method = SignInMethod.email;
   int _nextUid = 1;
 
   /// The provider code the next call fails with, once.
@@ -81,7 +90,7 @@ final class FakeIdentityProvider implements IdentityProvider {
             uid: account.uid,
             email: account.email,
             emailVerified: _sessionVerified,
-            method: _viaGoogle ? SignInMethod.google : SignInMethod.email,
+            method: _method,
           );
   }
 
@@ -98,9 +107,12 @@ final class FakeIdentityProvider implements IdentityProvider {
     }
   }
 
-  void _setSignedIn(FakeIdentityAccount? account, {bool google = false}) {
+  void _setSignedIn(
+    FakeIdentityAccount? account, {
+    SignInMethod method = SignInMethod.email,
+  }) {
     _signedIn = account;
-    _viaGoogle = account != null && google;
+    _method = account == null ? SignInMethod.email : method;
     _sessionVerified = account?.verified ?? false;
     _changes.add(_user());
   }
@@ -184,7 +196,9 @@ final class FakeIdentityProvider implements IdentityProvider {
     }
   }
 
-  static ({String email, bool verified}) _readToken(String idToken) {
+  static ({String email, bool verified, String sub}) _readToken(
+    String idToken,
+  ) {
     final Object? json = jsonDecode(idToken);
     if (json is! Map<String, Object?> || json['email'] is! String) {
       throw const IdentityError('invalid-credential');
@@ -192,13 +206,56 @@ final class FakeIdentityProvider implements IdentityProvider {
     return (
       email: json['email']! as String,
       verified: json['email_verified'] == true,
+      sub: (json['sub'] as String?) ?? '',
     );
+  }
+
+  /// Signs in with the emulator's `apple.com` [idToken]. The same subject
+  /// is the same account, even when Apple relays the address.
+  Future<void> signInWithAppleToken(String idToken) async {
+    await _step('signInWithApple');
+    final ({String email, bool verified, String sub}) token = _readToken(
+      idToken,
+    );
+    FakeIdentityAccount? account;
+    for (final FakeIdentityAccount each in accounts.values) {
+      if (each.appleSubject == token.sub) {
+        account = each;
+      }
+    }
+    if (account == null) {
+      final FakeIdentityAccount? sameAddress = accounts[token.email];
+      if (sameAddress != null) {
+        throw const IdentityError('account-exists-with-different-credential');
+      }
+      account = addAccount(token.email, '', verified: token.verified)
+        ..appleSubject = token.sub;
+    }
+    if (account.disabled) {
+      throw const IdentityError('user-disabled');
+    }
+    _setSignedIn(account, method: SignInMethod.apple);
+  }
+
+  /// Confirms the signed-in Apple account with [idToken]. Throws
+  /// `user-mismatch` for another Apple ID.
+  Future<void> reauthenticateWithAppleToken(String idToken) async {
+    await _step('reauthenticateWithApple');
+    final FakeIdentityAccount? account = _signedIn;
+    if (account == null) {
+      throw const IdentityError('no-current-user');
+    }
+    if (_readToken(idToken).sub != account.appleSubject) {
+      throw const IdentityError('user-mismatch');
+    }
   }
 
   @override
   Future<void> signInWithGoogle(String idToken) async {
     await _step('signInWithGoogle');
-    final ({String email, bool verified}) token = _readToken(idToken);
+    final ({String email, bool verified, String sub}) token = _readToken(
+      idToken,
+    );
     final FakeIdentityAccount? existing = accounts[token.email];
     final FakeIdentityAccount account;
     if (existing == null) {
@@ -217,7 +274,7 @@ final class FakeIdentityProvider implements IdentityProvider {
       throw const IdentityError('user-disabled');
     }
     account.google = true;
-    _setSignedIn(account, google: true);
+    _setSignedIn(account, method: SignInMethod.google);
   }
 
   @override

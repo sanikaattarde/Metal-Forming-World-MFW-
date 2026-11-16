@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: CHG-06 Sign in with Apple on iOS, off until approved, 2026-11-16
+
+- **Scope:** Sign in with Apple is outside the Statement of Work (EXC-01). This is the code for change request CHG-06, which MFW has not approved. It stays off in every build until `MFW_APPLE_SIGN_IN_ENABLED=true` is set, after MFW's approval and MFW's Apple Developer setup (the capability, the entitlement and the Apple provider in Firebase).
+- **App:** "Continue with Apple" beside "Continue with Google" on SCR-A-01 and SCR-A-02, half the width each, through the `AppleAccounts` port: `firebase_auth`'s Apple provider on iOS, or, on the emulators, a test Apple ID with a "Hide my email" switch. No new package. The private relay address is kept, with a note on the profile screen. Deleting an Apple account (SCR-A-08) asks Apple again and revokes the app's Apple tokens before OP-12; backing out deletes nothing. `GoogleSignInSection` becomes `SocialSignInSection`, and `SignInMethod` gains `apple`.
+- **Docs:** `API_AND_MODULE_CONTRACTS.md` section 6.3 and the `AuthSession` row of section 5 name Apple and `signInWithApple`.
+- **Tests:** `apple_sign_in_test.dart` (23). App suite: 1022 passed, 52 skipped; `flutter analyze` clean. On an iPhone 18 Pro simulator against the emulators: `apple_sign_in_app_test.dart` (3) and the five Google integration tests passed.
+- **Not done:** a sign-in with real Apple on a phone, and token revocation against Apple (the emulators give no authorization code); a CFG item for the build setting; MFW's approval of CHG-06.
+
 ### Added: MOD03-P3-T02 Google Sign-In, PROVISIONAL, 2026-11-16
 
 - **App:** "Continue with Google" on SCR-A-01 and SCR-A-02 (`GoogleSignInSection`), through the `GoogleAccounts` port: the `google_sign_in` plugin (DEP-46) with MFW's OAuth clients (CFG-09), or, on the emulators, a test account and the Auth emulator's test token. The button shows only where a source exists, so a build without MFW's clients offers no Google button. Firebase joins the accounts as the linking spike found (G21). A new Google reader goes on to the verify step, or to the profile with the consent (OQ-03, OQ-04). SCR-A-08 confirms a Google account with Google before deletion. A taken address on SCR-A-02 now names both ways in, because Firebase no longer says how an address signs in.

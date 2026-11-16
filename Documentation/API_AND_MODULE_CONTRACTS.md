@@ -230,7 +230,7 @@ These are conceptual shapes for interfaces, not a database schema. `DATABASE_AND
 |---|---|---|---|---|
 | `IssueSummary` | `issueId`, `title`, `description`, `categoryId`, `industrySegmentIds` (a list), `publicationDate`, `year`, `edition`, `coverImage`, `fileSizeBytes` | RS DATA-001, FR-MAG-002 | CONFIRMED fields. Which fields are public is OQ-13. An issue can carry several segments (OQ-13 working position; `DATABASE_AND_DATA_MODEL.md` section 4.8), so this field is a list. | MOD-12 |
 | `IssueCategory` | `categoryId`, `name` | RS DATA-002 | CONFIRMED | MOD-12 |
-| `AuthSession` | `userId`, `method` (email or Google), `emailVerified` | RS DATA-003 | CONFIRMED (Google: PROVISIONAL) | MOD-03 |
+| `AuthSession` | `userId`, `method` (email, Google or Apple), `emailVerified` | RS DATA-003 | CONFIRMED (Google: PROVISIONAL; Apple: CHG-06, not approved) | MOD-03 |
 | `ReaderProfile` | `name`, `age`, `gender`, `occupation`, `domainOfWork`, further fields | RS DATA-004, §7.2 | PROVISIONAL. Field list OQ-01, age format OQ-02. | MOD-04 |
 | `ConsentRecord` | What was agreed, and when | RS DATA-012 | ASSUMPTION (OQ-27) | MOD-04 |
 | `Bookmark` | `bookmarkId`, `issueId`, `page`, `fileRevision` (the revision of the file the reader was reading), `createdAt` | RS DATA-005; `DATABASE_AND_DATA_MODEL.md` section 4.10 | RS DATA-005 names the reader, the issue and the page, so `issueId` and `page` are CONFIRMED. `bookmarkId` and `createdAt` come from the data model (section 4.10), whose entity is CONFIRMED, and the form of `bookmarkId` is PROPOSED (section 6.8, rule 1). `fileRevision` is PROPOSED: the revision comes from the data model (section 4.10), OP-07 and GS-Q16. See section 6.8, rules 1 to 4. | MOD-08 |
@@ -382,18 +382,18 @@ String messageFor(AppFailure failure);
 |---|---|
 | Purpose | Registration, sign-in, verification, password reset, sign-out and account deletion |
 | Owner | WS-A (Sanika Attarde), PROPOSED. Reviewer: WS-B. |
-| Responsibilities | Email and password (RS FR-AUTH-001 to 004); Google Sign-In (FR-AUTH-005, PROVISIONAL, C-04); sign-out (FR-AUTH-008); in-app account deletion (FR-AUTH-009); computing `AccessState` |
-| Excludes | Sign in with Apple (excluded); profile fields (MOD-04); admin sign-in (MOD-12) |
+| Responsibilities | Email and password (RS FR-AUTH-001 to 004); Google Sign-In (FR-AUTH-005, PROVISIONAL, C-04); Sign in with Apple on iOS (CHG-06, see Excludes); sign-out (FR-AUTH-008); in-app account deletion (FR-AUTH-009); computing `AccessState` |
+| Excludes | Sign in with Apple is outside the Statement of Work (EXC-01). The code for change request CHG-06 is in the app, iOS only, and stays off until a build sets `MFW_APPLE_SIGN_IN_ENABLED=true`. That waits for MFW's approval of CHG-06 and MFW's Apple Developer setup (the capability, the entitlement and the Apple provider in Firebase). Also excluded: profile fields (MOD-04); admin sign-in (MOD-12) |
 | Depends on | MOD-04 `watchStatus`; identity provider (DEC-003); OP-ACC-01 |
-| Errors | `invalidInput`, `conflict` (address already used, shown to the visitor by design; the rule for an address used with another sign-in method is OQ-05), `unauthenticated` (wrong credentials, with a message that does not say which part was wrong), `cancelled` (Google flow cancelled), `network`, `serviceUnavailable` |
-| Authorization | `deleteAccount` requires a signed-in session and a recent sign-in (OP-12; PROPOSED, R-4 d). The app calls `reauthenticateWithEmail` or `reauthenticateWithGoogle` first, so the refusal RECENT_SIGN_IN_REQUIRED is not met in normal use. If it comes, it maps to `unauthenticated` (section 4.2) and asks the reader to sign in again. The window is OQ-56. The two methods are in `auth.dart` and `FakeAuthService` since pull request #49. Each refuses a signed-out device or a session of the other method with `unauthenticated`, and the Google one also refuses another Google account. The fake treats a sign-in as recent until a test expires it, and then refuses `deleteAccount` with `unauthenticated` until the reader re-authenticates. PROPOSED: registration tells the visitor that an account exists for the address. Sign-in shows one message for any wrong email or password. Password reset shows the same message whether or not the address has an account. All three are rate limited. The identity provider's behaviour is NOT VERIFIED. |
+| Errors | `invalidInput`, `conflict` (address already used, shown to the visitor by design; the rule for an address used with another sign-in method is OQ-05), `unauthenticated` (wrong credentials, with a message that does not say which part was wrong), `cancelled` (Google or Apple flow cancelled), `network`, `serviceUnavailable` |
+| Authorization | `deleteAccount` requires a signed-in session and a recent sign-in (OP-12; PROPOSED, R-4 d). The app calls `reauthenticateWithEmail` or `reauthenticateWithGoogle` first, so the refusal RECENT_SIGN_IN_REQUIRED is not met in normal use. If it comes, it maps to `unauthenticated` (section 4.2) and asks the reader to sign in again. The window is OQ-56. The two methods are in `auth.dart` and `FakeAuthService` since pull request #49. Each refuses a signed-out device or a session of the other method with `unauthenticated`, and the Google one also refuses another Google account. The fake treats a sign-in as recent until a test expires it, and then refuses `deleteAccount` with `unauthenticated` until the reader re-authenticates. PROPOSED: registration tells the visitor that an account exists for the address. Sign-in shows one message for any wrong email or password. Password reset shows the same message whether or not the address has an account. All three are rate limited. The identity provider's behaviour is NOT VERIFIED. CHG-06, PROPOSED: an Apple session has no separate re-authentication method. `deleteAccount` asks Apple again, revokes the app's Apple tokens with the new authorization code, and only then calls OP-12; if the reader backs out it returns `cancelled`, and if revocation fails it returns the failure, and nothing is deleted. Apple's private relay address is kept as the account's address. Real Apple is NOT VERIFIED; the local emulators test the flow without revocation. |
 | Data owned | Reader account (RS DATA-003), held by the identity provider |
-| Blocked | OQ-04 (Google verification), OQ-05 (linking), OQ-06 (guideline 4.8) |
+| Blocked | OQ-04 (Google verification), OQ-05 (linking), OQ-06 (guideline 4.8); for Apple, MFW's approval of CHG-06 and MFW's Apple Developer setup |
 | Tests | Unit tests with a fake provider; widget tests of each form state; integration register → verify → full access (AC-3.1, AC-3.2); PAC-01; PAC-12 |
 | Integration acceptance | IC-01, IC-08 |
 
 ```dart
-enum SignInMethod { email, google }
+enum SignInMethod { email, google, apple } // apple: CHG-06, not approved
 
 final class AuthSession {
   const AuthSession({required this.userId, required this.method, required this.emailVerified});
@@ -408,13 +408,14 @@ abstract interface class AuthService {
   Future<Result<void>> registerWithEmail({required String email, required String password});
   Future<Result<void>> signInWithEmail({required String email, required String password});
   Future<Result<void>> signInWithGoogle(); // PROVISIONAL (C-04)
+  Future<Result<void>> signInWithApple();  // CHG-06, iOS only, off unless enabled
   Future<Result<void>> resendVerificationEmail();
   Future<Result<void>> reloadVerificationStatus();
   Future<Result<void>> sendPasswordReset(String email);
   Future<void> signOut();
   Future<Result<void>> reauthenticateWithEmail({required String password}); // before deleteAccount (PROPOSED)
   Future<Result<void>> reauthenticateWithGoogle(); // PROVISIONAL (C-04); before deleteAccount (PROPOSED)
-  Future<Result<void>> deleteAccount();    // calls OP-ACC-01
+  Future<Result<void>> deleteAccount();    // calls OP-ACC-01; an Apple session confirms with Apple and revokes first (CHG-06)
 }
 ```
 

@@ -39,6 +39,9 @@ final class ControlledAuthService implements AuthService {
   Future<Result<void>> signInWithGoogle() => throw UnimplementedError();
 
   @override
+  Future<Result<void>> signInWithApple() => throw UnimplementedError();
+
+  @override
   Future<Result<void>> resendVerificationEmail() => throw UnimplementedError();
 
   @override

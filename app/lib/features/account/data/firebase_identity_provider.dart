@@ -25,16 +25,25 @@ final class FirebaseIdentityProvider implements IdentityProvider {
     if (user == null) {
       return null;
     }
-    final bool google = user.providerData.any(
-      (UserInfo info) => info.providerId == 'google.com',
-    );
     return IdentityUser(
       uid: user.uid,
       email: user.email,
       emailVerified: user.emailVerified,
-      method: google ? SignInMethod.google : SignInMethod.email,
+      method: methodOf(<String>[
+        for (final UserInfo info in user.providerData) info.providerId,
+      ]),
     );
   }
+
+  /// How an account with [providerIds] signs in: Apple, then Google, then
+  /// email. A joined account (spike case A) is confirmed with the social
+  /// provider it has, since a password may never have been set.
+  static SignInMethod methodOf(List<String> providerIds) =>
+      providerIds.contains('apple.com')
+      ? SignInMethod.apple
+      : providerIds.contains('google.com')
+      ? SignInMethod.google
+      : SignInMethod.email;
 
   static Future<T> _guard<T>(Future<T> Function() action) async {
     try {
