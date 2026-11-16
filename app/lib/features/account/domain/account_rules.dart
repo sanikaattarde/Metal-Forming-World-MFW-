@@ -17,4 +17,14 @@ abstract final class AccountRules {
   /// Whether [password] is long enough.
   static bool isPasswordLongEnough(String password) =>
       password.length >= minPasswordLength;
+
+  /// The domain of Apple's private relay addresses (Hide My Email). A
+  /// reader who hides the address with Apple signs in with one of these;
+  /// it is accepted and kept as the account's address (CHG-06).
+  static const String appleRelayDomain = 'privaterelay.appleid.com';
+
+  /// Whether [email] is an Apple private relay address.
+  static bool isAppleRelay(String? email) =>
+      email != null &&
+      email.trim().toLowerCase().endsWith('@$appleRelayDomain');
 }

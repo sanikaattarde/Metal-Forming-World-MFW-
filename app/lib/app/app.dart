@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../contracts/contracts.dart';
 import '../core/config/app_config.dart';
+import '../core/config/apple_sign_in_settings.dart';
 import '../core/config/firebase_settings.dart';
 import '../core/config/google_sign_in_settings.dart';
 import '../core/logging/app_logger.dart';
@@ -215,7 +216,7 @@ final Provider<LinkOpener> linkOpenerProvider = Provider<LinkOpener>(
 );
 
 /// The root navigator's key, so a dialog can show over the routes from
-/// outside them (the emulators' test Google account).
+/// outside them (the emulators' test Google account and Apple ID).
 final Provider<GlobalKey<NavigatorState>> rootNavigatorKeyProvider =
     Provider<GlobalKey<NavigatorState>>(
       (Ref ref) => GlobalKey<NavigatorState>(debugLabel: 'root'),
@@ -250,6 +251,36 @@ googleAccountsProvider = Provider<GoogleAccounts?>((Ref ref) {
   );
 });
 
+/// Sign in with Apple, iOS only (CHG-06): on the local emulators a test
+/// Apple ID asked for in a dialog; elsewhere Apple's own sheet through
+/// Firebase, but only when the build setting turns it on
+/// (`AppleSignInSettings`), which waits for MFW's Apple Developer account
+/// and the change request. Null means Sign in with Apple is not offered.
+/// Tests override it with a fake.
+final Provider<AppleAccounts?> appleAccountsProvider = Provider<AppleAccounts?>(
+  (Ref ref) {
+    final FirebaseServices? firebase = ref.watch(firebaseServicesProvider);
+    if (firebase == null ||
+        firebase.auth == null ||
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return null;
+    }
+    if (firebase.emulatorHost != null) {
+      final GlobalKey<NavigatorState> root = ref.watch(
+        rootNavigatorKeyProvider,
+      );
+      return EmulatorAppleAccounts(firebase.auth!, () async {
+        final BuildContext? context = root.currentContext;
+        return context == null ? null : showEmulatorAppleDialog(context);
+      });
+    }
+    if (!AppleSignInSettings.fromEnvironment().isOnFor(ios: true)) {
+      return null;
+    }
+    return FirebaseAppleAccounts(firebase.auth!);
+  },
+);
+
 /// MOD-03's `AuthService` (MOD03-P2-T01 to T03): [AccountAuthService] over
 /// Firebase, with MOD-04's profile status, once Firebase has started, and
 /// [UnavailableAuthService] without it, so a test that sets neither runs as
@@ -271,6 +302,7 @@ final Provider<AuthService> authServiceProvider = Provider<AuthService>((
     profileStatus: profiles?.watchStatus,
     backend: firebase.backend,
     google: ref.watch(googleAccountsProvider),
+    apple: ref.watch(appleAccountsProvider),
   );
   // Account deletion removes the reader's kept copies (MOD06-P3-T02, IC-08,
   // OQ-11 working position).
@@ -338,9 +370,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             ref.read(firebaseServicesProvider)?.identity.currentUser?.email,
         notifications: ref.read(notificationServiceProvider),
         showGoogle: ref.read(googleAccountsProvider) != null,
-        googleSession: () =>
-            ref.read(firebaseServicesProvider)?.identity.currentUser?.method ==
-            SignInMethod.google,
+        showApple: ref.read(appleAccountsProvider) != null,
+        sessionMethod: () =>
+            ref.read(firebaseServicesProvider)?.identity.currentUser?.method,
         readerMode: ReaderModeTile(
           preferences: ref.read(readerPreferencesProvider),
         ),

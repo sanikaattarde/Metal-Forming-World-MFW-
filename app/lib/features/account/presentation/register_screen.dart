@@ -6,7 +6,7 @@ import '../../../core/errors/failure_messages.dart';
 import '../domain/account_rules.dart';
 import 'account_text.dart';
 import 'account_widgets.dart';
-import 'google_sign_in_section.dart';
+import 'social_sign_in_section.dart';
 
 /// SCR-A-02, register with an email address and a password
 /// (MOD03-P2-T01; FR-AUTH-001, FR-AUTH-002), accepting the privacy policy
@@ -29,11 +29,17 @@ class RegisterScreen extends StatefulWidget {
     this.policyLinks,
     this.onBack,
     this.showGoogle = false,
+    this.showApple = false,
   });
 
   /// Whether to offer Google Sign-In (MOD03-P3-T02). A Google reader
   /// accepts the policy and terms on SCR-A-05, with the profile.
   final bool showGoogle;
+
+  /// Whether to offer Sign in with Apple (CHG-06: turned on for an iOS
+  /// build, or the emulators). An Apple reader, too, accepts the policy and
+  /// terms on SCR-A-05.
+  final bool showApple;
 
   /// MOD-03.
   final AuthService auth;
@@ -164,8 +170,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: _submit,
           busy: _busy,
         ),
-        if (widget.showGoogle)
-          GoogleSignInSection(auth: widget.auth, enabled: !_busy),
+        if (widget.showGoogle || widget.showApple)
+          SocialSignInSection(
+            auth: widget.auth,
+            showGoogle: widget.showGoogle,
+            showApple: widget.showApple,
+            enabled: !_busy,
+          ),
         AccountLink(
           AccountText.toSignIn,
           onPressed: _busy ? null : widget.onSignIn,

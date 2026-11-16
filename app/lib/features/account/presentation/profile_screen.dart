@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/mfw_tokens.dart';
 import '../../../contracts/contracts.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../domain/account_rules.dart';
 import '../domain/profile_form.dart';
 import 'account_text.dart';
 import 'account_widgets.dart';
@@ -117,7 +118,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     return <Widget>[
-      if (widget.email != null) _Row(AccountText.email, widget.email!),
+      if (widget.email != null)
+        _Row(
+          AccountText.email,
+          widget.email!,
+          // An address hidden with Apple is kept as Apple gives it (CHG-06).
+          note: AccountRules.isAppleRelay(widget.email)
+              ? AccountText.appleRelayNote
+              : null,
+        ),
       for (final ProfileField field in spec.fields)
         switch (field) {
           ProfileField.fullName => _Row(
@@ -199,10 +208,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
+  const _Row(this.label, this.value, {this.note});
 
   final String label;
   final String value;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +227,10 @@ class _Row extends StatelessWidget {
           Text(label, style: MfwType.small),
           const SizedBox(height: MfwSpace.xs),
           Text(value, style: MfwType.body.copyWith(color: MfwColours.heading)),
+          if (note != null) ...<Widget>[
+            const SizedBox(height: MfwSpace.xs),
+            Text(note!, style: MfwType.small),
+          ],
         ],
       ),
     );

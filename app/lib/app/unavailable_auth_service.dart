@@ -36,6 +36,9 @@ final class UnavailableAuthService implements AuthService {
   Future<Result<void>> signInWithGoogle() async => _unavailable;
 
   @override
+  Future<Result<void>> signInWithApple() async => _unavailable;
+
+  @override
   Future<Result<void>> resendVerificationEmail() async => _unavailable;
 
   @override

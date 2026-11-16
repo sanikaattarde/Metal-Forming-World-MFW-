@@ -412,7 +412,11 @@ void main() {
       });
       await pumpScreen(
         tester,
-        DeleteAccountScreen(auth: recent, onKeep: () {}, googleSession: true),
+        DeleteAccountScreen(
+          auth: recent,
+          onKeep: () {},
+          sessionMethod: SignInMethod.google,
+        ),
       );
       await tester.tap(
         find.widgetWithText(OutlinedButton, AccountText.deleteMyAccount),

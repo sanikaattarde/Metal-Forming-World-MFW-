@@ -22,7 +22,8 @@ RouteScreens accountScreens({
   DeviceNotificationService? notifications,
   Widget? readerMode,
   bool showGoogle = false,
-  bool Function()? googleSession,
+  bool showApple = false,
+  SignInMethod? Function()? sessionMethod,
 }) {
   // CFG-07, shown where the reader accepts them (MOD04-P2-T02).
   final Widget? policyLinks = links == null
@@ -39,6 +40,7 @@ RouteScreens accountScreens({
       onForgotPassword: () =>
           context.go(keepFrom(AppRoutes.passwordReset, state)),
       showGoogle: showGoogle,
+      showApple: showApple,
     ),
     passwordReset: (BuildContext context, GoRouterState state) =>
         PasswordResetScreen(
@@ -51,6 +53,7 @@ RouteScreens accountScreens({
       policyLinks: policyLinks,
       onSignIn: () => context.go(keepFrom(AppRoutes.signIn, state)),
       showGoogle: showGoogle,
+      showApple: showApple,
     ),
     verifyEmail: (BuildContext context, GoRouterState state) =>
         VerifyEmailScreen(auth: auth),
@@ -89,7 +92,7 @@ RouteScreens accountScreens({
         DeleteAccountScreen(
           auth: auth,
           onKeep: () => context.go(AppRoutes.settings),
-          googleSession: googleSession?.call() ?? false,
+          sessionMethod: sessionMethod?.call() ?? SignInMethod.email,
         ),
     profile: profiles == null
         ? null

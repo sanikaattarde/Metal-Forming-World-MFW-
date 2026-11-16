@@ -8,6 +8,10 @@ enum SignInMethod {
 
   /// Google Sign-In (PROVISIONAL, C-04).
   google,
+
+  /// Sign in with Apple, iOS only (CHG-06, beyond the Statement of Work;
+  /// App Store guideline 4.8, R9).
+  apple,
 }
 
 /// The signed-in reader's session (RS DATA-003).
@@ -34,7 +38,8 @@ final class AuthSession {
 ///
 /// Failures: `invalidInput`, `conflict` (address already used),
 /// `unauthenticated` (wrong credentials, without saying which part),
-/// `cancelled` (Google flow cancelled), `network`, `serviceUnavailable`.
+/// `cancelled` (Google or Apple flow cancelled), `network`,
+/// `serviceUnavailable`.
 abstract interface class AuthService {
   /// Emits the session, or null when signed out.
   Stream<AuthSession?> watchSession();
@@ -56,6 +61,10 @@ abstract interface class AuthService {
 
   /// Signs in with Google (PROVISIONAL, C-04). Fails with `cancelled`.
   Future<Result<void>> signInWithGoogle();
+
+  /// Signs in with Apple, on iOS only (CHG-06). Fails with `cancelled`, or
+  /// with `serviceUnavailable` where this build does not offer it.
+  Future<Result<void>> signInWithApple();
 
   /// Sends the verification email again. Fails with `unauthenticated`.
   Future<Result<void>> resendVerificationEmail();
@@ -84,7 +93,10 @@ abstract interface class AuthService {
   /// another Google account is chosen.
   Future<Result<void>> reauthenticateWithGoogle();
 
-  /// Deletes the reader's account; calls OP-ACC-01. Fails with
+  /// Deletes the reader's account; calls OP-ACC-01. An Apple account is
+  /// first confirmed with Apple again and its Apple tokens revoked, as
+  /// Apple requires (CHG-06); backing out of Apple's sheet is `cancelled`
+  /// and deletes nothing. Fails with
   /// `unauthenticated` when signed out or when the sign-in is not recent
   /// (RECENT_SIGN_IN_REQUIRED), with `conflict` for the last admin
   /// (LAST_ADMIN) and with `forbidden` while a deletion is running

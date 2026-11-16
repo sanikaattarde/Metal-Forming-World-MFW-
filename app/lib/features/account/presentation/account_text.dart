@@ -170,6 +170,14 @@ abstract final class AccountText {
   static const String confirmWithGoogleAndDelete =
       'Confirm with Google and delete';
 
+  /// Deleting an Apple account confirms it with Apple first (CHG-06).
+  static const String reauthAppleNeeded =
+      'To delete this account, confirm with Apple.';
+
+  /// The control that confirms with Apple, then deletes.
+  static const String confirmWithAppleAndDelete =
+      'Confirm with Apple and delete';
+
   // Google Sign-In (MOD03-P3-T02). PLACEHOLDER wording until M2.
 
   /// The word between the email form and the Google button.
@@ -182,6 +190,28 @@ abstract final class AccountText {
   static const String googleUnavailable =
       'Google sign-in is not available right now. '
       'Use your email address instead.';
+
+  /// The Apple button (CHG-06). Apple's own wording.
+  static const String continueWithApple = 'Continue with Apple';
+
+  /// Sign in with Apple is not set up in this build.
+  static const String appleUnavailable =
+      'Apple sign-in is not available right now. '
+      'Sign in with your email address instead.';
+
+  /// The address is Apple's private relay (Hide My Email).
+  static const String appleRelayNote =
+      'Apple hides your address. Email from MFW reaches you through Apple.';
+
+  /// The emulator's test Apple ID dialog (ENV-LOCAL only).
+  static const String emulatorAppleTitle = 'Test Apple ID';
+
+  /// What the Apple dialog is.
+  static const String emulatorAppleBody =
+      'Local emulators only. No Apple service is used.';
+
+  /// Whether the test Apple ID hides its address behind a relay.
+  static const String emulatorAppleHideEmail = 'Hide my email';
 
   /// The emulator's test Google account dialog (ENV-LOCAL only).
   static const String emulatorGoogleTitle = 'Test Google account';
