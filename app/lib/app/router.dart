@@ -130,14 +130,18 @@ final class RouteScreens {
 /// A route shows its screen from [screens], or a placeholder until its
 /// feature task builds one. Issue details sit under home, so that back from
 /// an issue returns there, and the reader sits under the issue.
+///
+/// [navigatorKey] is the root navigator's key, when something outside the
+/// routes needs to show a dialog over them (the emulators' test Google
+/// account, MOD03-P3-T02).
 GoRouter buildRouter(
   ValueListenable<AccessState> accessState, {
   RouteScreens screens = const RouteScreens(),
+  GlobalKey<NavigatorState>? navigatorKey,
 }) {
   late final GoRouter router;
-  final GlobalKey<NavigatorState> root = GlobalKey<NavigatorState>(
-    debugLabel: 'root',
-  );
+  final GlobalKey<NavigatorState> root =
+      navigatorKey ?? GlobalKey<NavigatorState>(debugLabel: 'root');
   router = GoRouter(
     navigatorKey: root,
     refreshListenable: accessState,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:mfw_app/contracts/auth.dart';
 import 'package:mfw_app/features/account/account.dart';
@@ -16,11 +17,18 @@ final class FakeIdentityAccount {
   String password;
   bool verified = false;
   bool disabled = false;
+
+  /// Whether the account can sign in with Google.
+  bool google = false;
 }
 
 /// A fake [IdentityProvider] that behaves like Firebase Authentication
 /// without email-enumeration protection: an unknown address on a password
 /// reset is reported, so the tests show that the service hides it.
+///
+/// Google sign-ins take the emulator's test token (an address and whether
+/// Google verified it) and join accounts as the account-linking spike found
+/// on the Auth emulator (MOD03-P3-T01, G21, cases A, B, E and F).
 final class FakeIdentityProvider implements IdentityProvider {
   final Map<String, FakeIdentityAccount> accounts =
       <String, FakeIdentityAccount>{};
@@ -28,6 +36,7 @@ final class FakeIdentityProvider implements IdentityProvider {
       StreamController<IdentityUser?>.broadcast(sync: true);
   FakeIdentityAccount? _signedIn;
   bool _sessionVerified = false;
+  bool _viaGoogle = false;
   int _nextUid = 1;
 
   /// The provider code the next call fails with, once.
@@ -72,7 +81,7 @@ final class FakeIdentityProvider implements IdentityProvider {
             uid: account.uid,
             email: account.email,
             emailVerified: _sessionVerified,
-            method: SignInMethod.email,
+            method: _viaGoogle ? SignInMethod.google : SignInMethod.email,
           );
   }
 
@@ -89,8 +98,9 @@ final class FakeIdentityProvider implements IdentityProvider {
     }
   }
 
-  void _setSignedIn(FakeIdentityAccount? account) {
+  void _setSignedIn(FakeIdentityAccount? account, {bool google = false}) {
     _signedIn = account;
+    _viaGoogle = account != null && google;
     _sessionVerified = account?.verified ?? false;
     _changes.add(_user());
   }
@@ -171,6 +181,54 @@ final class FakeIdentityProvider implements IdentityProvider {
     }
     if (account.password != password) {
       throw const IdentityError('invalid-credential');
+    }
+  }
+
+  static ({String email, bool verified}) _readToken(String idToken) {
+    final Object? json = jsonDecode(idToken);
+    if (json is! Map<String, Object?> || json['email'] is! String) {
+      throw const IdentityError('invalid-credential');
+    }
+    return (
+      email: json['email']! as String,
+      verified: json['email_verified'] == true,
+    );
+  }
+
+  @override
+  Future<void> signInWithGoogle(String idToken) async {
+    await _step('signInWithGoogle');
+    final ({String email, bool verified}) token = _readToken(idToken);
+    final FakeIdentityAccount? existing = accounts[token.email];
+    final FakeIdentityAccount account;
+    if (existing == null) {
+      // E and F: a new account, verified as Google says.
+      account = addAccount(token.email, '', verified: token.verified);
+    } else if (existing.verified) {
+      // A: joined to the verified password account.
+      account = existing;
+    } else {
+      // B: Google takes the unverified account over; its password stops.
+      account = existing
+        ..password = ''
+        ..verified = token.verified;
+    }
+    if (account.disabled) {
+      throw const IdentityError('user-disabled');
+    }
+    account.google = true;
+    _setSignedIn(account, google: true);
+  }
+
+  @override
+  Future<void> reauthenticateWithGoogle(String idToken) async {
+    await _step('reauthenticateWithGoogle');
+    final FakeIdentityAccount? account = _signedIn;
+    if (account == null) {
+      throw const IdentityError('no-current-user');
+    }
+    if (_readToken(idToken).email != account.email) {
+      throw const IdentityError('user-mismatch');
     }
   }
 

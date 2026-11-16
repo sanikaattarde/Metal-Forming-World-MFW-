@@ -5,7 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import { onCall } from 'firebase-functions/v2/https';
-import { accountClosed, cannotVerify, invalidArgument, unauthenticated } from './errors.js';
+import { accountClosed, cannotVerify, emailNotVerified, invalidArgument, unauthenticated } from './errors.js';
 import { checkProfile, ConfigError, consentId, parsePublicConfig, versionsMatch } from './profile.js';
 import { enforceRate } from './rateLimits.js';
 import { logSecurityRefusals } from './safeLog.js';
@@ -41,6 +41,10 @@ export const saveProfile = onCall((request) =>
     return db.runTransaction(async (tx) => {
       const userSnap = await tx.get(userRef);
       if (userSnap.exists && userSnap.get('status') !== 'active') throw accountClosed();
+      // Only a verified address may store a profile (FR-AUTH-010, BR-002). Otherwise a profile stored on an
+      // unverified account would pass to whoever later signs in with Google at that address, because Google
+      // takes an unverified account over (MOD03-P3-T01 case B; MOD03-P3-T02). A closed account is reported first.
+      if (providerUser.emailVerified !== true) throw emailNotVerified();
 
       const configSnap = await tx.get(db.doc('config/public'));
       let config;

@@ -5,14 +5,15 @@ import '../../../core/errors/failure_messages.dart';
 import '../domain/account_rules.dart';
 import 'account_text.dart';
 import 'account_widgets.dart';
+import 'google_sign_in_section.dart';
 
 /// SCR-A-01, sign in with an email address and a password (MOD03-P2-T02;
 /// FR-AUTH-003, SEC-CHK-17).
 ///
 /// After a sign-in the access state changes and the router's guard moves
 /// on, to the step still missing or back to where the reader was going, so
-/// this screen does not navigate. Google Sign-In is not shown: it waits for
-/// DEC-006 (MOD03-P3-T02).
+/// this screen does not navigate. Google Sign-In shows when [showGoogle] is
+/// true (MOD03-P3-T02; PROVISIONAL, DEC-006).
 class SignInScreen extends StatefulWidget {
   /// Creates the screen.
   const SignInScreen({
@@ -21,7 +22,11 @@ class SignInScreen extends StatefulWidget {
     required this.onRegister,
     required this.onForgotPassword,
     this.onBack,
+    this.showGoogle = false,
   });
+
+  /// Whether to offer Google Sign-In (CFG-09 set, or the emulators).
+  final bool showGoogle;
 
   /// MOD-03.
   final AuthService auth;
@@ -125,6 +130,8 @@ class _SignInScreenState extends State<SignInScreen> {
           AccountText.forgotPassword,
           onPressed: _busy ? null : widget.onForgotPassword,
         ),
+        if (widget.showGoogle)
+          GoogleSignInSection(auth: widget.auth, enabled: !_busy),
         const AccountGap(),
         AccountLink(
           AccountText.toRegister,

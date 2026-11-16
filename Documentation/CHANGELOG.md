@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: MOD03-P3-T02 Google Sign-In, PROVISIONAL, 2026-11-16
+
+- **App:** "Continue with Google" on SCR-A-01 and SCR-A-02 (`GoogleSignInSection`), through the `GoogleAccounts` port: the `google_sign_in` plugin (DEP-46) with MFW's OAuth clients (CFG-09), or, on the emulators, a test account and the Auth emulator's test token. The button shows only where a source exists, so a build without MFW's clients offers no Google button. Firebase joins the accounts as the linking spike found (G21). A new Google reader goes on to the verify step, or to the profile with the consent (OQ-03, OQ-04). SCR-A-08 confirms a Google account with Google before deletion. A taken address on SCR-A-02 now names both ways in, because Firebase no longer says how an address signs in.
+- **Backend:** OP-10 refuses a caller whose address is not verified (`EMAIL_NOT_VERIFIED`), after the closed-account check, so a profile never sits on an account that Google could take over (spike case B).
+- **Tests:** `google_sign_in_test.dart` (22) and one G6 case. App suite: 999 passed, `flutter analyze` clean; backend: 1222 passed on the emulators; QG-10 and QG-12 clean. On an iPhone 18 Pro simulator against the emulators: `google_sign_in_access_test.dart` (3) and `google_sign_in_app_test.dart` (2, the whole app, including the test-account dialog) passed.
+- **Not done:** MFW's OAuth clients and the iOS URL scheme (OQ-42, CFG-09); a sign-in with real Google on a phone; Android; MFW's written scope (OQ-29) and the guideline 4.8 risk (OQ-06).
+
 ### Added: MFW's logo in the app, 2026-11-14
 
 - **App:** the home bar shows MFW's logo (`app/lib/core/ui/mfw_logo.dart`, `app/assets/brand/mfw_logo.png`) in place of the placeholder box. The picture is an RGB copy of the supplied logo file (DEP-02), not redrawn or recoloured. Tests: `test/core/ui/mfw_logo_test.dart` and one home screen test.

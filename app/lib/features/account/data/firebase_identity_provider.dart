@@ -119,5 +119,19 @@ final class FirebaseIdentityProvider implements IdentityProvider {
   });
 
   @override
+  Future<void> signInWithGoogle(String idToken) => _guard(
+    () => _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: idToken),
+    ),
+  );
+
+  @override
+  Future<void> reauthenticateWithGoogle(String idToken) => _guard(
+    () => _user().reauthenticateWithCredential(
+      GoogleAuthProvider.credential(idToken: idToken),
+    ),
+  );
+
+  @override
   Future<void> signOut() => _guard(_auth.signOut);
 }

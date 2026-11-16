@@ -6,6 +6,7 @@ import '../../../core/errors/failure_messages.dart';
 import '../domain/account_rules.dart';
 import 'account_text.dart';
 import 'account_widgets.dart';
+import 'google_sign_in_section.dart';
 
 /// SCR-A-02, register with an email address and a password
 /// (MOD03-P2-T01; FR-AUTH-001, FR-AUTH-002), accepting the privacy policy
@@ -27,7 +28,12 @@ class RegisterScreen extends StatefulWidget {
     this.profiles,
     this.policyLinks,
     this.onBack,
+    this.showGoogle = false,
   });
+
+  /// Whether to offer Google Sign-In (MOD03-P3-T02). A Google reader
+  /// accepts the policy and terms on SCR-A-05, with the profile.
+  final bool showGoogle;
 
   /// MOD-03.
   final AuthService auth;
@@ -158,6 +164,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: _submit,
           busy: _busy,
         ),
+        if (widget.showGoogle)
+          GoogleSignInSection(auth: widget.auth, enabled: !_busy),
         AccountLink(
           AccountText.toSignIn,
           onPressed: _busy ? null : widget.onSignIn,

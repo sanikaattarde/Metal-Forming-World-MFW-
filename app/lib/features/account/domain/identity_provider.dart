@@ -71,6 +71,15 @@ abstract interface class IdentityProvider {
   /// Confirms the signed-in email account's password again.
   Future<void> reauthenticate(String password);
 
+  /// Signs in with Google's [idToken] (MOD03-P3-T02). The provider joins
+  /// the Google sign-in to an account with the same address as the
+  /// account-linking spike found (MOD03-P3-T01): one account per address.
+  Future<void> signInWithGoogle(String idToken);
+
+  /// Confirms the signed-in Google account again with Google's [idToken].
+  /// Throws `user-mismatch` when the token is for another account.
+  Future<void> reauthenticateWithGoogle(String idToken);
+
   /// Signs out on this device.
   Future<void> signOut();
 }

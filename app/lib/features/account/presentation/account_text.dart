@@ -75,9 +75,12 @@ abstract final class AccountText {
   /// The link to sign in instead.
   static const String toSignIn = 'Already registered? Sign in';
 
-  /// An address already in use.
+  /// An address already in use. The app cannot tell whether that account
+  /// signs in with a password or with Google (Firebase hides it), so the
+  /// message names both ways (MOD03-P3-T02, linking spike case C).
   static const String addressInUse =
-      'An account with this email address exists. Sign in instead.';
+      'An account already uses this address. Sign in with its password, '
+      'or use Continue with Google if you made it with Google.';
 
   /// The field error for an address already in use.
   static const String addressInUseField = 'This address is in use.';
@@ -158,6 +161,40 @@ abstract final class AccountText {
   /// A recent sign-in is needed.
   static const String reauthNeeded =
       'For your safety, enter your password again.';
+
+  /// A recent sign-in is needed, for a Google account.
+  static const String reauthGoogleNeeded =
+      'For your safety, confirm with Google again.';
+
+  /// The control that confirms with Google, then deletes.
+  static const String confirmWithGoogleAndDelete =
+      'Confirm with Google and delete';
+
+  // Google Sign-In (MOD03-P3-T02). PLACEHOLDER wording until M2.
+
+  /// The word between the email form and the Google button.
+  static const String or = 'or';
+
+  /// The Google button.
+  static const String continueWithGoogle = 'Continue with Google';
+
+  /// Google Sign-In is not set up in this build.
+  static const String googleUnavailable =
+      'Google sign-in is not available right now. '
+      'Use your email address instead.';
+
+  /// The emulator's test Google account dialog (ENV-LOCAL only).
+  static const String emulatorGoogleTitle = 'Test Google account';
+
+  /// What the emulator dialog is for.
+  static const String emulatorGoogleBody =
+      'Local emulators only. No Google service is used.';
+
+  /// Whether the test account's address counts as verified by Google.
+  static const String emulatorGoogleVerified = 'Google verified this address';
+
+  /// Continues from the emulator dialog.
+  static const String continueLabel = 'Continue';
 
   /// The last admin cannot leave (LAST_ADMIN, INV-03).
   static const String lastAdmin =

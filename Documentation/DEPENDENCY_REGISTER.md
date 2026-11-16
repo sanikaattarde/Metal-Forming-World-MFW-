@@ -359,6 +359,14 @@ The lockfile pins the packages these bring in. Under the position on QG-10 (sect
 | DEP-66 | `html` (the Dart team) | Parses a WordPress post body into a tree, which the app draws itself without running anything (DEP-54, MOD09-P2-T01, SEC-CHK-15). The app never calls `htmlToCodeMarkup()`, the function fixed in 0.15.7 | 0.15.7 (`^0.15.7`) | MIT, as section 8.1 records (the attribution discrepancy there stays open) | None | CONFIRMED (runtime, app) |
 | DEP-52 | `share_plus` (Flutter Community) | The share sheet for an issue or an article, text only (MOD10-P1-T01, FR-SHR-001 to FR-SHR-006). It brings `share_plus_platform_interface` 7.2.0, `cross_file`, `mime`, `win32` and `ffi_leak_tracker` | 13.3.1 (`^13.3.1`) | BSD-3-Clause, "the Flutter project authors", read from the package's LICENSE file on 12 November 2026 | None | CONFIRMED (runtime, app) |
 
+### 8.7 Google Sign-In in the app (14 November 2026)
+
+`app/`. Added with `flutter pub add` on Yuvraj Gaykhe's approval of 14 November 2026 (MOD03-P3-T02) and locked in `app/pubspec.lock`. Google Sign-In stays PROVISIONAL (DEC-006, C-04). Licences read from each package's LICENSE file on 14 November 2026.
+
+| ID | Package | Purpose | Version | Licence | Cost | Status |
+|---|---|---|---|---|---|---|
+| DEP-46 | `google_sign_in` (the Flutter team) | The platform's Google account picker, whose ID token signs in to Firebase Authentication (FR-AUTH-005). It brings `google_sign_in_android` 7.2.19, `google_sign_in_ios` 6.4.0, `google_sign_in_platform_interface` 3.1.0, `google_sign_in_web` 1.1.3 and `google_identity_services_web` 0.3.31. It runs only with MFW's OAuth clients (DEP-18, CFG-09); iOS also needs the reversed client ID as a URL scheme | 7.2.0 (`^7.2.0`) | BSD-3-Clause, "The Flutter Authors" | None | CONFIRMED (runtime, app) |
+
 ## 9. Repository and CI Services
 
 | ID | Name | Category | Purpose | Owner | Licence and security | Cost | Status | Required action |

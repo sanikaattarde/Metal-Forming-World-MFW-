@@ -4,12 +4,14 @@ import '../../../contracts/contracts.dart';
 import '../../../core/errors/backend_failure.dart';
 import '../domain/backend_calls.dart';
 import '../domain/account_rules.dart';
+import '../domain/google_accounts.dart';
 import '../domain/identity_provider.dart';
 
 /// MOD-03's `AuthService` over an [IdentityProvider] (IC-01): registration
 /// and email verification (MOD03-P2-T01); sign-in, password reset and
 /// sign-out (MOD03-P2-T02); the access state (MOD03-P2-T03); account
-/// deletion and re-authentication (MOD03-P4-T01).
+/// deletion and re-authentication (MOD03-P4-T01); Google Sign-In
+/// (MOD03-P3-T02, PROVISIONAL: DEC-006, C-04).
 ///
 /// Failures follow the contract: `invalidInput`, `conflict` for an address
 /// already in use, `unauthenticated`, `network` and `serviceUnavailable`.
@@ -20,14 +22,22 @@ final class AccountAuthService implements AuthService {
   /// as `profileIncomplete`, so nothing opens that should not.
   ///
   /// [backend] carries OP-12; without it deletion is unavailable.
+  ///
+  /// `google` is where a Google ID token comes from; without it Google
+  /// Sign-In is unavailable, and the screens do not offer it.
   AccountAuthService(
     this._identity, {
     this._profileStatus,
     this._backend,
+    this._google,
     String Function()? requestIds,
   }) : _requestIds = requestIds ?? newRequestId;
 
   final IdentityProvider _identity;
+  final GoogleAccounts? _google;
+
+  /// Whether Google Sign-In can be offered (CFG-09 set, or the emulators).
+  bool get googleAvailable => _google != null;
   final Stream<ProfileStatus> Function()? _profileStatus;
   final BackendCalls? _backend;
   final String Function() _requestIds;
@@ -173,9 +183,24 @@ final class AccountAuthService implements AuthService {
     }
   }
 
-  /// Google Sign-In waits for DEC-006 (PROVISIONAL, C-04; MOD03-P3-T02).
+  /// Signs in with the Google account the reader chooses (FR-AUTH-005).
+  /// A new Google reader is then `profileIncomplete` (or `emailUnverified`
+  /// when Google has not verified the address, OQ-04), and the guard moves
+  /// on to the step still missing (OQ-03 working position). Backing out of
+  /// the choice is `cancelled`.
   @override
-  Future<Result<void>> signInWithGoogle() async => _notYet;
+  Future<Result<void>> signInWithGoogle() async {
+    final GoogleAccounts? google = _google;
+    if (google == null) {
+      return _notYet;
+    }
+    try {
+      await _identity.signInWithGoogle(await google.pickIdToken());
+      return const Ok<void>(null);
+    } on IdentityError catch (error) {
+      return Err<void>(identityFailure(error));
+    }
+  }
 
   /// The same outcome whether or not an account uses [email] (FR-AUTH-004,
   /// SC-21): an unknown address is not reported.
@@ -194,6 +219,8 @@ final class AccountAuthService implements AuthService {
     return const Ok<void>(null);
   }
 
+  /// Signs out of the account, and forgets the Google account chosen on
+  /// this device, so the next Google sign-in offers the choice again.
   @override
   Future<void> signOut() async {
     try {
@@ -201,6 +228,7 @@ final class AccountAuthService implements AuthService {
     } on IdentityError {
       // The plugin clears the local session even when it reports an error.
     }
+    await _google?.signOut();
   }
 
   /// Confirms the password of the signed-in email account, so that the
@@ -224,9 +252,26 @@ final class AccountAuthService implements AuthService {
     }
   }
 
-  /// Google Sign-In waits for DEC-006 (PROVISIONAL, C-04).
+  /// Confirms the signed-in Google account with Google again, so that the
+  /// sign-in is recent before [deleteAccount]. Choosing another Google
+  /// account is `unauthenticated`.
   @override
-  Future<Result<void>> reauthenticateWithGoogle() async => _notYet;
+  Future<Result<void>> reauthenticateWithGoogle() async {
+    final IdentityUser? user = _identity.currentUser;
+    if (user == null || user.method != SignInMethod.google) {
+      return const Err<void>(AppFailure(FailureCode.unauthenticated));
+    }
+    final GoogleAccounts? google = _google;
+    if (google == null) {
+      return _notYet;
+    }
+    try {
+      await _identity.reauthenticateWithGoogle(await google.pickIdToken());
+      return const Ok<void>(null);
+    } on IdentityError catch (error) {
+      return Err<void>(identityFailure(error));
+    }
+  }
 
   /// Deletes the reader's account through OP-12 at once (DEC-029,
   /// immediate deletion; PROVISIONAL, OQ-24), then clears this device's data
@@ -307,6 +352,20 @@ final class AccountAuthService implements AuthService {
           retryable: true,
           detail: 'identity ${error.code}',
         ),
+        GoogleAccounts.cancelled => const AppFailure(
+          FailureCode.cancelled,
+          detail: 'identity ${GoogleAccounts.cancelled}',
+        ),
+        'account-exists-with-different-credential' ||
+        'credential-already-in-use' => AppFailure(
+          FailureCode.conflict,
+          detail: 'identity ${error.code}',
+        ),
+        GoogleAccounts.notConfigured || 'operation-not-allowed' => AppFailure(
+          FailureCode.serviceUnavailable,
+          detail: 'identity ${error.code}',
+        ),
+        GoogleAccounts.failed ||
         'too-many-requests' ||
         'quota-exceeded' ||
         'internal-error' => AppFailure(
