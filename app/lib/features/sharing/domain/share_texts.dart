@@ -2,8 +2,9 @@ import '../../../contracts/catalogue.dart';
 import '../../../contracts/news.dart';
 import 'share_sheet.dart';
 
-/// The words shared for an issue or an article (MOD10-P1-T01). PLACEHOLDER
-/// wording until M2.
+/// The words shared for an issue or an article (MOD10-P1-T01).
+/// PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 ///
 /// - An issue: its title and both store links that are known, because the
 ///   recipient's phone may be either (FR-SHR-001, FR-SHR-002, OQ-15
@@ -21,7 +22,7 @@ abstract final class ShareTexts {
     }
     return <String>[
       issue.title,
-      'Read it in the MFW app.',
+      'Read it in the Metal Forming World app.',
       if (links.android != null) 'Android: ${links.android}',
       if (links.ios != null) 'iPhone and iPad: ${links.ios}',
     ].join('\n');

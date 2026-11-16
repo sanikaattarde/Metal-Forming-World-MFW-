@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:mfw_app/contracts/contracts.dart';
+import 'package:mfw_app/core/ui/adaptive.dart';
 import 'package:mfw_app/features/downloads/presentation/downloads_text.dart';
 
 /// The Downloads screen (SCR-A-15): the signed-in reader's kept copies, each
@@ -72,77 +73,82 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(DownloadsText.title)),
-      body: FutureBuilder<List<DownloadedIssue>>(
-        future: _copies,
-        builder:
-            (
-              BuildContext context,
-              AsyncSnapshot<List<DownloadedIssue>> snapshot,
-            ) {
-              if (snapshot.hasError) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+      body: ReadableWidth(
+        maxWidth: 720,
+        child: FutureBuilder<List<DownloadedIssue>>(
+          future: _copies,
+          builder:
+              (
+                BuildContext context,
+                AsyncSnapshot<List<DownloadedIssue>> snapshot,
+              ) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Text(DownloadsText.listFailed),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _reload,
+                          child: const Text(DownloadsText.retry),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final List<DownloadedIssue>? copies = snapshot.data;
+                if (copies == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (copies.isEmpty) {
+                  // Pull to refresh works here too.
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: LayoutBuilder(
+                      builder:
+                          (BuildContext context, BoxConstraints constraints) =>
+                              ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: <Widget>[
+                                  SizedBox(
+                                    height: constraints.maxHeight,
+                                    child: const Center(
+                                      child: Text(DownloadsText.empty),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
                     children: <Widget>[
-                      const Text(DownloadsText.listFailed),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _reload,
-                        child: const Text(DownloadsText.retry),
-                      ),
+                      for (final DownloadedIssue copy in copies)
+                        ListTile(
+                          key: ValueKey<String>(copy.issueId),
+                          title: Text(
+                            widget.titleOf?.call(copy.issueId) ?? copy.issueId,
+                          ),
+                          subtitle: Text(
+                            DownloadsText.sizeLabel(copy.sizeBytes),
+                          ),
+                          trailing: IconButton(
+                            tooltip: DownloadsText.deleteDownload,
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size.square(48),
+                            ),
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => unawaited(_delete(copy.issueId)),
+                          ),
+                        ),
                     ],
                   ),
                 );
-              }
-              final List<DownloadedIssue>? copies = snapshot.data;
-              if (copies == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (copies.isEmpty) {
-                // Pull to refresh works here too.
-                return RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: LayoutBuilder(
-                    builder:
-                        (BuildContext context, BoxConstraints constraints) =>
-                            ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: <Widget>[
-                                SizedBox(
-                                  height: constraints.maxHeight,
-                                  child: const Center(
-                                    child: Text(DownloadsText.empty),
-                                  ),
-                                ),
-                              ],
-                            ),
-                  ),
-                );
-              }
-              return RefreshIndicator(
-                onRefresh: _refresh,
-                child: ListView(
-                  children: <Widget>[
-                    for (final DownloadedIssue copy in copies)
-                      ListTile(
-                        key: ValueKey<String>(copy.issueId),
-                        title: Text(
-                          widget.titleOf?.call(copy.issueId) ?? copy.issueId,
-                        ),
-                        subtitle: Text(DownloadsText.sizeLabel(copy.sizeBytes)),
-                        trailing: IconButton(
-                          tooltip: DownloadsText.deleteDownload,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size.square(48),
-                          ),
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => unawaited(_delete(copy.issueId)),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
+              },
+        ),
       ),
     );
   }

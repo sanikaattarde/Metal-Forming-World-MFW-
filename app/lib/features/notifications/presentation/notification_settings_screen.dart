@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/mfw_tokens.dart';
+import '../../../core/ui/adaptive.dart';
 import '../../../contracts/contracts.dart';
 import '../../../core/ui/content_widgets.dart';
 import '../data/device_notification_service.dart';
@@ -20,14 +21,14 @@ class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({
     super.key,
     required this.notifications,
-    required this.onBack,
+    this.onBack,
   });
 
   /// MOD-11 on this device.
   final DeviceNotificationService notifications;
 
   /// Back to settings.
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
 
   @override
   State<NotificationSettingsScreen> createState() =>
@@ -137,14 +138,16 @@ class _NotificationSettingsScreenState
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: widget.onBack,
-        ),
+        leading: widget.onBack == null
+            ? null
+            : IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: widget.onBack,
+              ),
         title: const Text(NotificationText.title),
       ),
-      body: SafeArea(child: _body()),
+      body: SafeArea(child: ReadableWidth(child: _body())),
     );
   }
 

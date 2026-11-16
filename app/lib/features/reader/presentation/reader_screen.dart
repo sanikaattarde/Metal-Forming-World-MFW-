@@ -438,14 +438,14 @@ class _Unopened extends StatelessWidget {
   }
 }
 
-/// User-facing text of SCR-A-14. PLACEHOLDER wording from the reader frames
-/// until M2.
+/// User-facing text of SCR-A-14. PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class ReaderText {
   /// Closes the reader.
   static const String close = 'Close';
 
   /// Spoken while the issue opens.
-  static const String opening = 'Opening the issue';
+  static const String opening = 'Opening the edition';
 
   /// Turns back a page.
   static const String previous = 'Previous page';
@@ -454,14 +454,14 @@ abstract final class ReaderText {
   static const String next = 'Next page';
 
   /// Heading for a damaged file.
-  static const String damagedHeading = 'This issue could not be opened';
+  static const String damagedHeading = 'This edition could not be opened';
 
   /// Line for a damaged file.
   static const String damagedText =
       'The copy on this device is damaged. Download it again to read it.';
 
   /// Heading for any other failure to open.
-  static const String cannotOpen = 'This issue cannot be opened';
+  static const String cannotOpen = 'This edition cannot be opened';
 
   /// Downloads the issue again.
   static const String downloadAgain = 'Download again';

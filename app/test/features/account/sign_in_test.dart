@@ -174,7 +174,7 @@ void main() {
       await pumpSignIn(tester);
       await signIn(tester, 'reader@example.test', 'right-password');
       expect(
-        find.text('No connection. Check your connection.'),
+        find.text('You are offline. Check your connection and try again.'),
         findsOneWidget,
       );
       expect(find.text('Retry'), findsOneWidget);

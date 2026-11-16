@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: the app's wording and layouts for M2, with tablet layouts, 2026-11-15
+
+- **Decisions (PROPOSED for M2, Sanika Attarde's question session; MFW approves at MOD16-P2-T01):** a full pass on every app screen; an editorial voice ("Current edition", "Past editions", "Industry news"); the magazines are called editions on screen, and the edition filter is "Cover date" (OQ-13); on a phone, Home opens with the current edition's cover large; on tablets a side rail from 600 points and two panes on Home, edition details, News and Settings. The record is `Documentation/design/APP_DESIGN_PASS.md`.
+- **App:** `core/ui/adaptive.dart` (breakpoints, two panes, readable width); `tab_shell.dart` (rail); Home, edition details, News (article beside the list) and Settings (`SettingsRoute` in `account_routes.dart`) gain their tablet layouts; lists, articles and account pages keep a readable width; covers are drawn at A4; a notice's action sits under its message, which fixes a message squeezed to one word wide on phones; every text class is reworded and marked PROPOSED for M2.
+- **Frames:** the reader and account frames are redrawn with the new wording, the new Home, MFW's logo and A4 covers; five tablet frames in `Documentation/design/tablet/` are drawn from the real screens (`test/design/tablet_frames_test.dart`). `DESIGN_TOKENS.md` section 8b records the breakpoints.
+- **Tests:** widget tests now run on a phone-sized screen by default (`test/flutter_test_config.dart`); `test/app/tablet_layouts_test.dart` covers the rail and the two panes; `flutter test` in `app/`: 991 passed, 0 failed, 57 skipped (the drawing tests, which run with their define).
+- **Not done:** MFW's approval; Android tablets were not tried; the admin panel still says "issues".
+
 ### Changed: the admin panel carries MFW's brand and a new layout, 2026-11-15
 
 - **Decisions (PROVISIONAL, Sanika Attarde's question session; MFW approves the look at M2, OQ-63):** the same tokens as the app; the website's three fonts served with the panel, cut to Latin; filled red buttons with white labels as in the app (the OQ-25 contrast exception); the whole logo as the tab icon; a full redesign with a side menu that folds behind a Menu button below 1024 px, a dashboard home, cover cards with a table view, a two-column issue editor with a publish checklist, and red-outlined buttons in a separate card for actions that cannot be undone.

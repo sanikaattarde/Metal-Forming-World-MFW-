@@ -85,17 +85,25 @@ class ContentNotice extends StatelessWidget {
         border: Border(left: BorderSide(color: edge, width: 4)),
         color: MfwColours.inputFill,
       ),
+      // The action sits under the message, so a long button label never
+      // squeezes the message into a narrow column on a phone.
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(icon, color: MfwColours.heading, semanticLabel: label),
           const SizedBox(width: MfwSpace.md),
           Expanded(
-            child: Text(
-              text,
-              style: MfwType.body.copyWith(color: MfwColours.heading),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  text,
+                  style: MfwType.body.copyWith(color: MfwColours.heading),
+                ),
+                ?action,
+              ],
             ),
           ),
-          ?action,
         ],
       ),
     );
@@ -148,7 +156,8 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// An issue cover at [width], four to three tall. Shows a placeholder while
+/// An issue cover at [width], in the A4 shape that the cover check keeps
+/// (OQ-22 working position: within 10% of A4; PROPOSED for M2). Shows a placeholder while
 /// the image loads, when it fails, and when the issue has none.
 class CoverImage extends StatelessWidget {
   /// Creates the cover.
@@ -169,6 +178,9 @@ class CoverImage extends StatelessWidget {
   /// The width; the height follows.
   final double width;
 
+  /// A cover's height over its width: A4.
+  static const double coverAspect = 1.414;
+
   /// Whether the placeholder says "Cover" under its icon.
   final bool showLabel;
 
@@ -182,7 +194,7 @@ class CoverImage extends StatelessWidget {
       child: ExcludeSemantics(
         child: SizedBox(
           width: width,
-          height: width * 4 / 3,
+          height: width * coverAspect,
           child: address == null
               ? placeholder
               : Image.network(

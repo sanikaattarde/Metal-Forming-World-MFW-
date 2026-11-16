@@ -7,6 +7,7 @@ import '../../../contracts/news.dart';
 import '../../../contracts/result.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/format/display_format.dart';
+import '../../../core/ui/adaptive.dart';
 import '../../../core/ui/content_widgets.dart';
 import 'news_text.dart';
 
@@ -24,8 +25,14 @@ class NewsScreen extends StatefulWidget {
     required this.news,
     required this.onOpenPost,
     this.loadSaved,
+    this.articlePane,
     super.key,
   });
+
+  /// Builds an article beside the list when the screen is wide enough for
+  /// two panes (a tablet, PROPOSED for M2). Without it, or on a phone, a
+  /// tap calls [onOpenPost].
+  final Widget Function(String postId)? articlePane;
 
   /// The saved articles, with the admin's controls applied.
   final Future<Result<List<NewsPost>>> Function()? loadSaved;
@@ -44,6 +51,10 @@ class _NewsScreenState extends State<NewsScreen> {
   List<NewsCategory> _categories = const <NewsCategory>[];
   String? _category;
   bool _savedView = false;
+
+  /// The article shown beside the list on a tablet; the first post when
+  /// none was chosen.
+  String? _selected;
 
   /// The posts shown, in order, or null before the first page.
   List<NewsPost>? _posts;
@@ -190,6 +201,46 @@ class _NewsScreenState extends State<NewsScreen> {
   @override
   Widget build(BuildContext context) {
     final List<NewsPost>? posts = _posts;
+    final Widget Function(String postId)? pane = widget.articlePane;
+    return Scaffold(
+      appBar: AppBar(title: const Text(NewsText.title)),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          if (pane == null || !fitsTwoPanes(constraints)) {
+            return _list(selected: null, open: widget.onOpenPost);
+          }
+          final String? shown =
+              _selected != null &&
+                  (posts ?? const <NewsPost>[]).any(
+                    (NewsPost p) => p.postId == _selected,
+                  )
+              ? _selected
+              : (posts == null || posts.isEmpty ? null : posts.first.postId);
+          return TwoPane(
+            list: _list(
+              selected: shown,
+              open: (String id) => setState(() => _selected = id),
+            ),
+            detail: shown == null
+                ? const EmptyPane(
+                    icon: Icons.article_outlined,
+                    text: NewsText.choose,
+                  )
+                : KeyedSubtree(
+                    key: ValueKey<String>(shown),
+                    child: pane(shown),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _list({
+    required String? selected,
+    required ValueChanged<String> open,
+  }) {
+    final List<NewsPost>? posts = _posts;
     final AppFailure? failure = _failure;
     final Widget body;
     if (posts == null && failure == null) {
@@ -244,7 +295,8 @@ class _NewsScreenState extends State<NewsScreen> {
                 key: ValueKey<String>(post.postId),
                 post: post,
                 categoryName: _categoryName(post),
-                onOpen: () => widget.onOpenPost(post.postId),
+                selected: post.postId == selected,
+                onOpen: () => open(post.postId),
               ),
             if (_hasMore && posts != null && posts.isNotEmpty)
               Padding(
@@ -262,10 +314,7 @@ class _NewsScreenState extends State<NewsScreen> {
         ),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text(NewsText.title)),
-      body: body,
-    );
+    return body;
   }
 
   Widget _chips() {
@@ -319,8 +368,12 @@ class NewsRow extends StatelessWidget {
     required this.post,
     required this.onOpen,
     this.categoryName,
+    this.selected = false,
     super.key,
   });
+
+  /// Whether the row's article is the one shown beside the list.
+  final bool selected;
 
   /// The post.
   final NewsPost post;
@@ -342,10 +395,24 @@ class NewsRow extends StatelessWidget {
     final String meta = categoryName == null ? date : '$date · $categoryName';
     return Semantics(
       button: true,
+      selected: selected,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MfwSpace.sm),
+        child: Container(
+          // The chosen article on a tablet: a grey ground and a red edge,
+          // so the choice is not shown by colour alone.
+          decoration: selected
+              ? const BoxDecoration(
+                  color: MfwColours.inputFill,
+                  border: Border(
+                    left: BorderSide(color: MfwColours.action, width: 3),
+                  ),
+                )
+              : null,
+          padding: EdgeInsets.symmetric(
+            vertical: MfwSpace.sm,
+            horizontal: selected ? MfwSpace.sm : 0,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[

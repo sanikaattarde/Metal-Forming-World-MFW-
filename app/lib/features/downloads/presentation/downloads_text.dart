@@ -1,8 +1,10 @@
 import 'package:mfw_app/contracts/contracts.dart';
 
 /// User-facing text of the downloads feature, kept together
-/// (CODING_STANDARDS section 9). PLACEHOLDER wording: the M2 designs set
-/// the real text, and MOD-02 will own the failure messages.
+/// (CODING_STANDARDS section 9).
+/// PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01). MOD-02 will own
+/// the failure messages.
 abstract final class DownloadsText {
   /// Title of SCR-A-15.
   static const String title = 'Downloads';
@@ -24,7 +26,7 @@ abstract final class DownloadsText {
 
   /// Shown when the device has too little space (RS FR-STATE-004).
   static const String notEnoughSpace =
-      'There is not enough free space on this device for this issue.';
+      'There is not enough free space on this device for this edition.';
 
   /// Title of the mobile-data warning (RS FR-DL-004).
   static const String mobileDataTitle = 'Use mobile data?';
@@ -42,7 +44,7 @@ abstract final class DownloadsText {
   static const String listFailed = 'Your downloads could not be read.';
 
   /// Empty Downloads screen (RS FR-STATE-002).
-  static const String empty = 'No downloaded issues yet.';
+  static const String empty = 'You have not downloaded any editions yet.';
 
   /// Label of the delete control.
   static const String deleteDownload = 'Delete download';
@@ -64,7 +66,7 @@ abstract final class DownloadsText {
 
   /// Body of the mobile-data warning.
   static String mobileDataBody(int bytes) =>
-      'You are on mobile data. This issue is ${sizeLabel(bytes)}.';
+      'You are on mobile data. This edition is ${sizeLabel(bytes)}.';
 
   /// The size shown before a download (RS FR-DL-003).
   static String size(int bytes) => 'Size: ${sizeLabel(bytes)}';

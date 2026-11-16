@@ -64,10 +64,10 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpCatalogue(tester, FakeCatalogueRepository.fromFixtures());
-      expect(find.bySemanticsLabel('Loading the catalogue'), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading the editions'), findsOneWidget);
       await tester.pumpAndSettle();
 
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
       expect(find.text('Test Issue 08'), findsNothing);
       expect(find.text('Test Category A · 1 October 2026'), findsOneWidget);
       final double first = tester.getTopLeft(find.text('Test Issue 01')).dy;
@@ -100,7 +100,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No issues yet'), findsOneWidget);
+      expect(find.text('No editions published yet'), findsOneWidget);
     });
 
     testWidgets('shows a lost connection with Retry, which reads again '
@@ -111,7 +111,7 @@ void main() {
       await pumpCatalogue(tester, catalogue);
       await tester.pumpAndSettle();
       expect(
-        find.text('No connection. Check your connection.'),
+        find.text('You are offline. Check your connection and try again.'),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
       catalogue.failure = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
     });
 
     testWidgets('a long title wraps without overflow', (
@@ -146,12 +146,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'cafe');
       await tester.pump();
-      expect(find.text('1 issue'), findsOneWidget);
+      expect(find.text('1 edition'), findsOneWidget);
       expect(find.text('Test Issue 01'), findsNothing);
 
       await tester.tap(find.text('Clear the filters'));
       await tester.pump();
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
       expect(find.text('cafe'), findsNothing);
     });
 
@@ -162,12 +162,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pump();
-      expect(find.text('No issues match'), findsOneWidget);
+      expect(find.text('No editions match your search'), findsOneWidget);
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Clear the filters'),
       );
       await tester.pump();
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
     });
 
     testWidgets('the category and year filters combine [FR-SRCH-002, '
@@ -179,7 +179,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Test Category A'));
       await tester.pumpAndSettle();
-      expect(find.text('3 issues'), findsOneWidget);
+      expect(find.text('3 editions'), findsOneWidget);
       expect(
         find.widgetWithText(FilterChip, 'Test Category A'),
         findsOneWidget,
@@ -189,13 +189,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, '2025'));
       await tester.pumpAndSettle();
-      expect(find.text('2 issues'), findsOneWidget);
+      expect(find.text('2 editions'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilterChip, '2025'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Any year'));
       await tester.pumpAndSettle();
-      expect(find.text('3 issues'), findsOneWidget);
+      expect(find.text('3 editions'), findsOneWidget);
     });
 
     testWidgets('the segment filter uses the segment names [FR-SRCH-003, '
@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Segment Two'));
       await tester.pumpAndSettle();
-      expect(find.text('5 issues'), findsOneWidget);
+      expect(find.text('5 editions'), findsOneWidget);
     });
 
     testWidgets('every filter chip is a large enough tap target with a label', (
@@ -248,15 +248,15 @@ void main() {
           FakeCatalogueRepository.fromFixtures();
       await pumpCatalogue(tester, catalogue);
       await tester.pumpAndSettle();
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
 
       catalogue.publish('fx-iss-08');
       await pull(tester);
-      expect(find.text('10 issues'), findsOneWidget);
+      expect(find.text('10 editions'), findsOneWidget);
 
       catalogue.unpublish('fx-iss-08');
       await pull(tester);
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
     });
 
     testWidgets('a refresh that fails keeps the list and says why', (
@@ -271,11 +271,13 @@ void main() {
         retryable: true,
       );
       await pull(tester);
-      expect(find.text('9 issues'), findsOneWidget);
+      expect(find.text('9 editions'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(SnackBar),
-          matching: find.text('No connection. Check your connection.'),
+          matching: find.text(
+            'You are offline. Check your connection and try again.',
+          ),
         ),
         findsOneWidget,
       );
@@ -290,11 +292,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Test Issue 08');
       await tester.pump();
-      expect(find.text('No issues match'), findsOneWidget);
+      expect(find.text('No editions match your search'), findsOneWidget);
 
       catalogue.publish('fx-iss-08');
       await pull(tester);
-      expect(find.text('1 issue'), findsOneWidget);
+      expect(find.text('1 edition'), findsOneWidget);
     });
 
     testWidgets('an open issue that is unpublished shows as gone after a '
@@ -313,7 +315,7 @@ void main() {
 
       catalogue.unpublish('fx-iss-02');
       await pull(tester);
-      expect(find.text('This issue is no longer available'), findsOneWidget);
+      expect(find.text('This edition is no longer available'), findsOneWidget);
       expect(find.text('Read'), findsNothing);
     });
   });
@@ -370,7 +372,7 @@ void main() {
       expect(find.text('Read'), findsNothing);
       expect(find.text('Download'), findsNothing);
       expect(
-        find.text('Sign in to read and download full issues.'),
+        find.text('Sign in to read and download full editions.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Sign in'));
@@ -441,7 +443,7 @@ void main() {
         issueId: 'fx-iss-08',
       );
       await tester.pumpAndSettle();
-      expect(find.text('This issue is no longer available'), findsOneWidget);
+      expect(find.text('This edition is no longer available'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
       expect(find.text('Read'), findsNothing);
     });

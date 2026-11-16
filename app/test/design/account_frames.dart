@@ -22,7 +22,7 @@ final List<DesignFrame> accountFrames = <DesignFrame>[
   (
     name: 'a01_sign_in_error',
     title: 'SCR-A-01 Sign in: wrong email or password',
-    screen: const _SignIn(error: 'The email or password is not right.'),
+    screen: const _SignIn(error: 'The email address or password is incorrect.'),
   ),
   (
     name: 'a01_sign_in_no_network',
@@ -334,7 +334,9 @@ class _SignIn extends StatelessWidget {
     return _Page(
       title: 'Sign in',
       children: <Widget>[
-        const _Body('Sign in to read and download full issues.'),
+        const _Body(
+          'Sign in to read and download full editions of Metal Forming World.',
+        ),
         if (error != null) _Notice(error!, onRetry: retry ? () {} : null),
         const _Field('Email', value: 'reader@example.test'),
         const _Field('Password', value: 'password', obscure: true),
@@ -347,7 +349,7 @@ class _SignIn extends StatelessWidget {
           label: const Text('Continue with Google'),
         ),
         const _Gap(MfwSpace.xl),
-        const _Link('New here? Create an account'),
+        const _Link('New to Metal Forming World? Create an account'),
       ],
     );
   }
@@ -463,7 +465,9 @@ class _CompleteProfile extends StatelessWidget {
       title: 'Complete your profile',
       back: false,
       children: <Widget>[
-        const _Body('MFW asks for these details before you read full issues.'),
+        const _Body(
+          'Metal Forming World asks for these details before you read full editions.',
+        ),
         if (invalid)
           _Notice(messageFor(const AppFailure(FailureCode.invalidInput))),
         _Field(
@@ -634,7 +638,7 @@ class _CategorySwitches extends StatelessWidget {
     return Column(
       children: <Widget>[
         for (final (String name, bool on) in <(String, bool)>[
-          ('New issues', true),
+          ('New editions', true),
           ('Expo specials', false),
           ('Major news', true),
         ])
@@ -664,7 +668,7 @@ class _DeleteAccount extends StatelessWidget {
       children: <Widget>[
         const _Body(
           'Deleting your account removes your profile, bookmarks, favourites, '
-          'notification choices and downloaded issues at once. It cannot be '
+          'notification choices and downloaded editions at once. It cannot be '
           'undone.',
         ),
         if (reauth) ...<Widget>[
@@ -710,9 +714,9 @@ class _NotificationExplanation extends StatelessWidget {
         ),
         _Gap(MfwSpace.xl),
         _Body(
-          'MFW can tell you when a new issue is out, about expo specials and '
-          'about major news. You choose which, and you can change it in '
-          'Settings at any time.',
+          'Metal Forming World can notify you when a new edition is '
+          'published, about expo specials and about major industry news. '
+          'You choose which, and you can change this in Settings at any time.',
         ),
         _Body('Your phone asks next whether to allow notifications.'),
         _Primary('Continue'),
@@ -734,7 +738,7 @@ class _Categories extends StatelessWidget {
     return _Page(
       title: 'Notifications',
       children: <Widget>[
-        const _Body('Choose what MFW tells you about.'),
+        const _Body('Choose the updates you receive.'),
         if (error)
           _Notice(
             messageFor(const AppFailure(FailureCode.network, retryable: true)),

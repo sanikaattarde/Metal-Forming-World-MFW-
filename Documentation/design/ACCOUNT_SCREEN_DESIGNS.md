@@ -8,7 +8,7 @@
 | File | `Documentation/design/ACCOUNT_SCREEN_DESIGNS.md` |
 | Phase | 2: Design. The designs of task MOD16-P1-T03 |
 | Version | 0.1 |
-| Status | Draft for review. Not reviewed. **Designs for the prototype, not the M2 designs.** The wording is PLACEHOLDER, no MFW logo is shown, they have not been shown to MFW, and they approve nothing |
+| Status | Draft for review. Not reviewed. **Designs for the prototype, not the M2 designs.** The wording is PLACEHOLDER, no MFW logo is shown, they have not been shown to MFW, and they approve nothing. **Redrawn on 15 November 2026** with the wording of `APP_DESIGN_PASS.md` (PROPOSED for M2) |
 | Date | 9 November 2026 |
 | Prepared by | Sanika Attarde (WS-A), 9 November 2026 |
 | Approval required | Both developers. MFW approves the screens at M2 (MOD16-P2-T01) |

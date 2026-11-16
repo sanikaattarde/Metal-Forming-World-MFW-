@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mfw_app/contracts/contracts.dart';
 
+import '../../../core/ui/adaptive.dart';
 import '../../../app/theme/mfw_tokens.dart';
 import '../../../core/ui/content_widgets.dart';
 import '../domain/library_documents.dart';
@@ -66,7 +67,7 @@ class LibraryScreen extends StatelessWidget {
           automaticallyImplyLeading: false,
           title: const Text(LibraryText.bookmarks),
         ),
-        body: _withSync(bookmarks),
+        body: ReadableWidth(maxWidth: 720, child: _withSync(bookmarks)),
       );
     }
     return DefaultTabController(
@@ -82,16 +83,19 @@ class LibraryScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: _withSync(
-          TabBarView(
-            children: <Widget>[
-              bookmarks,
-              _Favourites(
-                library: library,
-                titleOf: titleOf,
-                onOpen: openIssue,
-              ),
-            ],
+        body: ReadableWidth(
+          maxWidth: 720,
+          child: _withSync(
+            TabBarView(
+              children: <Widget>[
+                bookmarks,
+                _Favourites(
+                  library: library,
+                  titleOf: titleOf,
+                  onOpen: openIssue,
+                ),
+              ],
+            ),
           ),
         ),
       ),

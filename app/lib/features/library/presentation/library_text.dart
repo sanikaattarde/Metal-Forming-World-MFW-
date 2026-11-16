@@ -3,8 +3,9 @@ import 'package:mfw_app/contracts/contracts.dart';
 import '../../../core/errors/failure_messages.dart';
 
 /// User-facing text of the library screens and actions, kept together
-/// (`CODING_STANDARDS.md` section 9). PLACEHOLDER wording from the reader
-/// frames until M2.
+/// (`CODING_STANDARDS.md` section 9).
+/// PROPOSED for M2: the editorial wording of
+/// 15 November 2026, which MFW approves with the screens (MOD16-P2-T01).
 abstract final class LibraryText {
   /// Title of SCR-A-16 and SCR-A-17.
   static const String title = 'Library';
@@ -23,14 +24,14 @@ abstract final class LibraryText {
 
   /// Line with no bookmarks.
   static const String noBookmarksText =
-      'Add one from the reader with the bookmark button.';
+      'Add one in the reader with the bookmark button.';
 
   /// Heading with no favourites.
   static const String noFavouritesHeading = 'No favourites yet';
 
   /// Line with no favourites.
   static const String noFavouritesText =
-      'Mark an issue with the star on its page.';
+      'Mark an edition with the star on its page.';
 
   /// Removes a bookmark.
   static const String removeBookmark = 'Remove the bookmark';

@@ -173,6 +173,19 @@ The admin panel uses the same tokens as CSS custom properties in `admin/src/styl
 
 The character ranges kept: U+0020 to U+007E, U+00A0 to U+00FF, U+0131, U+0152 and U+0153, U+02C6, U+02DA, U+02DC, U+2000 to U+206F, U+2074, U+20AC, U+2122, U+2190 to U+2193, U+2212 and U+2215. Every variable axis is kept.
 
+## 8b. Tablet Layouts (15 November 2026, PROPOSED for M2)
+
+The app changes its layout by width, in `app/lib/core/ui/adaptive.dart`. No colour, font or spacing token is added; the rail uses the tab bar's colours and its grey block for the selection.
+
+| Token | Value | Use |
+|---|---|---|
+| `MfwBreakpoints.rail` | 600 | Window width from which the tab bar becomes a side rail (Material's medium window class) |
+| `MfwBreakpoints.twoPane` | 720 | A screen's own width from which Home, edition details, News and Settings show two panes |
+| `MfwBreakpoints.listPane` | 360 | Width of the list pane |
+| `MfwBreakpoints.readable` | 600 | Widest column of text or of a form; lists keep 720 |
+
+A cover is drawn at A4, 1.414 times as tall as wide, the shape the cover check keeps (OQ-22 working position). `design/APP_DESIGN_PASS.md` has the screens.
+
 ## 9. Open Points
 
 | Point | Where it is tracked |
@@ -185,3 +198,4 @@ The character ranges kept: U+0020 to U+007E, U+00A0 to U+00FF, U+0131, U+0152 an
 | For M2: input text at 12, the website's value, is small for typing on a phone | OQ-25, M2 |
 | How the logo enters the app while the file stays out of the repository | DEC-024, DEP-02 |
 | The admin panel's look, including the dashboard and the tab icon, at M2 | OQ-63, MOD16-P1-T04 |
+| The tablet breakpoints and layouts of section 8b, at M2 | MOD16-P2-T01 |
