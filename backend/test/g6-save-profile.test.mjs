@@ -11,6 +11,7 @@ import {
   disableAccount,
   newTestEnv,
   signUp,
+  verifyEmail,
 } from './helpers.mjs';
 
 const VERSIONS = { privacy_policy: 'pp-test-1', terms_of_use: 'tou-test-1' };
@@ -91,6 +92,7 @@ beforeEach(async () => {
   await put('config/public', { profile_required_fields: FIVE, policy_versions: VERSIONS });
   await put('segments/s1', { segment_id: 's1', name: 'Segment one', display_order: 1, is_active: true });
   reader = await signUp('reader-a@example.test');
+  await verifyEmail(reader.uid);
 });
 
 // ---- Allowed ----
@@ -198,6 +200,15 @@ test('G6 a token that is not a token at all: refused, nothing written', async ()
   await assertNothingWritten(reader.uid);
 });
 
+test('G6 a caller whose address is not verified: refused, nothing written (MOD03-P3-T02)', async () => {
+  await verifyEmail(reader.uid, false);
+  const reply = await save(firstCall());
+  assert.equal(reply.status, 400, reply.raw);
+  assert.equal(reply.error.status, 'FAILED_PRECONDITION');
+  assert.equal(reply.error.details.reason, 'EMAIL_NOT_VERIFIED');
+  await assertNothingWritten(reader.uid);
+});
+
 test('G6 an account marked deleting: refused, and nothing changes', async () => {
   await save(firstCall());
   await put(`users/${reader.uid}`, { user_id: reader.uid, status: 'deleting' });
@@ -219,6 +230,7 @@ test('G6 an account the provider no longer has, with an old token: refused, noth
 
 test('G6 one reader cannot touch another reader, and records go under the caller only', async () => {
   const other = await signUp('reader-b@example.test');
+  await verifyEmail(other.uid);
   await save(firstCall());
 
   const refused = await save(

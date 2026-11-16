@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: MOD03-P3-T02 Google Sign-In, PROVISIONAL, 2026-11-16
+
+- **App:** "Continue with Google" on SCR-A-01 and SCR-A-02 (`GoogleSignInSection`), through the `GoogleAccounts` port: the `google_sign_in` plugin (DEP-46) with MFW's OAuth clients (CFG-09), or, on the emulators, a test account and the Auth emulator's test token. The button shows only where a source exists, so a build without MFW's clients offers no Google button. Firebase joins the accounts as the linking spike found (G21). A new Google reader goes on to the verify step, or to the profile with the consent (OQ-03, OQ-04). SCR-A-08 confirms a Google account with Google before deletion. A taken address on SCR-A-02 now names both ways in, because Firebase no longer says how an address signs in.
+- **Backend:** OP-10 refuses a caller whose address is not verified (`EMAIL_NOT_VERIFIED`), after the closed-account check, so a profile never sits on an account that Google could take over (spike case B).
+- **Tests:** `google_sign_in_test.dart` (22) and one G6 case. App suite: 999 passed, `flutter analyze` clean; backend: 1222 passed on the emulators; QG-10 and QG-12 clean. On an iPhone 18 Pro simulator against the emulators: `google_sign_in_access_test.dart` (3) and `google_sign_in_app_test.dart` (2, the whole app, including the test-account dialog) passed.
+- **Not done:** MFW's OAuth clients and the iOS URL scheme (OQ-42, CFG-09); a sign-in with real Google on a phone; Android; MFW's written scope (OQ-29) and the guideline 4.8 risk (OQ-06).
+
 ### Changed: the app's wording and layouts for M2, with tablet layouts, 2026-11-15
 
 - **Decisions (PROPOSED for M2, Sanika Attarde's question session; MFW approves at MOD16-P2-T01):** a full pass on every app screen; an editorial voice ("Current edition", "Past editions", "Industry news"); the magazines are called editions on screen, and the edition filter is "Cover date" (OQ-13); on a phone, Home opens with the current edition's cover large; on tablets a side rail from 600 points and two panes on Home, edition details, News and Settings. The record is `Documentation/design/APP_DESIGN_PASS.md`.

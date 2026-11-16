@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../contracts/contracts.dart';
 import '../core/config/app_config.dart';
 import '../core/config/firebase_settings.dart';
+import '../core/config/google_sign_in_settings.dart';
 import '../core/logging/app_logger.dart';
 import '../core/monitoring/crash_reporter.dart';
 import '../core/monitoring/monitoring_config.dart';
@@ -212,6 +214,42 @@ final Provider<LinkOpener> linkOpenerProvider = Provider<LinkOpener>(
   (Ref ref) => const UrlLauncherLinkOpener(),
 );
 
+/// The root navigator's key, so a dialog can show over the routes from
+/// outside them (the emulators' test Google account).
+final Provider<GlobalKey<NavigatorState>> rootNavigatorKeyProvider =
+    Provider<GlobalKey<NavigatorState>>(
+      (Ref ref) => GlobalKey<NavigatorState>(debugLabel: 'root'),
+    );
+
+/// Where Google ID tokens come from (MOD03-P3-T02; PROVISIONAL, DEC-006):
+/// on the local emulators a test account asked for in a dialog; elsewhere
+/// the platform's Google picker, but only when this build has MFW's client
+/// for the platform (CFG-09). Null means Google Sign-In is not offered.
+/// Tests override it with a fake.
+final Provider<GoogleAccounts?>
+googleAccountsProvider = Provider<GoogleAccounts?>((Ref ref) {
+  final FirebaseServices? firebase = ref.watch(firebaseServicesProvider);
+  if (firebase == null) {
+    return null;
+  }
+  if (firebase.emulatorHost != null) {
+    final GlobalKey<NavigatorState> root = ref.watch(rootNavigatorKeyProvider);
+    return EmulatorGoogleAccounts(() async {
+      final BuildContext? context = root.currentContext;
+      return context == null ? null : showEmulatorGoogleDialog(context);
+    });
+  }
+  final GoogleSignInSettings settings = GoogleSignInSettings.fromEnvironment();
+  final bool android = defaultTargetPlatform == TargetPlatform.android;
+  if (!settings.isSetFor(android: android)) {
+    return null;
+  }
+  return PluginGoogleAccounts(
+    iosClientId: android ? null : settings.iosClientId,
+    webClientId: settings.webClientId,
+  );
+});
+
 /// MOD-03's `AuthService` (MOD03-P2-T01 to T03): [AccountAuthService] over
 /// Firebase, with MOD-04's profile status, once Firebase has started, and
 /// [UnavailableAuthService] without it, so a test that sets neither runs as
@@ -232,6 +270,7 @@ final Provider<AuthService> authServiceProvider = Provider<AuthService>((
     firebase.identity,
     profileStatus: profiles?.watchStatus,
     backend: firebase.backend,
+    google: ref.watch(googleAccountsProvider),
   );
   // Account deletion removes the reader's kept copies (MOD06-P3-T02, IC-08,
   // OQ-11 working position).
@@ -288,6 +327,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
   }, fireImmediately: true);
   final GoRouter router = buildRouter(
     accessState,
+    navigatorKey: ref.read(rootNavigatorKeyProvider),
     screens: withContentScreens(
       accountScreens(
         auth: ref.read(authServiceProvider),
@@ -297,6 +337,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         email: () =>
             ref.read(firebaseServicesProvider)?.identity.currentUser?.email,
         notifications: ref.read(notificationServiceProvider),
+        showGoogle: ref.read(googleAccountsProvider) != null,
+        googleSession: () =>
+            ref.read(firebaseServicesProvider)?.identity.currentUser?.method ==
+            SignInMethod.google,
         readerMode: ReaderModeTile(
           preferences: ref.read(readerPreferencesProvider),
         ),
