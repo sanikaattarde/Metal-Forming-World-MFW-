@@ -58,8 +58,8 @@ void main() {
       'mobile',
       'other',
     ]);
-    // `apple` is CHG-06, beyond the Statement of Work; section 4 of
-    // API_AND_MODULE_CONTRACTS.md gains it with the change request.
+    // `apple` is CHG-06, beyond the Statement of Work and not approved;
+    // section 6.3 of API_AND_MODULE_CONTRACTS.md lists it.
     expect(namesOf(SignInMethod.values), <String>['email', 'google', 'apple']);
     expect(namesOf(ProfileStatus.values), <String>[
       'unknown',
