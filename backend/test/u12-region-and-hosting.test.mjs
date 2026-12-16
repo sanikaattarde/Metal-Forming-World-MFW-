@@ -2,7 +2,10 @@
 // emulator is needed: the checks read the built functions and the configuration files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stageAdmin } from '../scripts/stage-admin.mjs';
 
 const readJson = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
 
@@ -24,7 +27,13 @@ test('no project is the default, so every deploy names its project', () => {
 
 test('Hosting serves the admin panel build as a single-page app', () => {
   const { hosting } = readJson('firebase.json');
-  assert.equal(hosting.public, '../admin/dist');
+  assert.equal(hosting.public, 'admin-dist');
+  assert.deepEqual(hosting.predeploy, [
+    'npm --prefix "$PROJECT_DIR/../admin" run build',
+    'node "$PROJECT_DIR/scripts/stage-admin.mjs" "$PROJECT_DIR/../admin/dist" "$PROJECT_DIR/admin-dist" "$GCLOUD_PROJECT"',
+  ]);
+  const ignored = readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8').split('\n');
+  assert.ok(ignored.includes('/backend/admin-dist/'), 'the staged copy stays out of Git');
   assert.deepEqual(hosting.rewrites, [{ source: '**', destination: '/index.html' }]);
   const headersFor = (source) => Object.fromEntries(hosting.headers.find((rule) => rule.source === source).headers.map((h) => [h.key, h.value]));
   const all = headersFor('**');
@@ -44,5 +53,58 @@ test("the bucket's CORS setting lets the admin panel's two Hosting addresses run
   const headers = rule.responseHeader.map((name) => name.toLowerCase());
   for (const name of ['content-type', 'content-range', 'x-goog-resumable', 'location', 'range']) {
     assert.ok(headers.includes(name), name);
+  }
+});
+
+// A build folder as Vite writes it: index.html and a script that carries the build-time settings.
+const buildFor = (settings) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mfw-admin-build-'));
+  mkdirSync(join(dir, 'assets'));
+  writeFileSync(join(dir, 'index.html'), '<!doctype html><div id="root"></div>');
+  writeFileSync(join(dir, 'assets', 'index-abc.js'), `const env={BASE_URL:\`/\`${settings}};const local={projectId:\`demo-mfw\`};`);
+  return dir;
+};
+
+test('staging copies a build set for the project being deployed, and replaces the old copy', () => {
+  const build = buildFor(',VITE_FIREBASE_PROJECT_ID:`mfw-magazine-prod`');
+  const target = mkdtempSync(join(tmpdir(), 'mfw-admin-dist-'));
+  writeFileSync(join(target, 'stale.js'), 'old');
+  try {
+    stageAdmin(build, target, 'mfw-magazine-prod');
+    assert.ok(existsSync(join(target, 'index.html')));
+    assert.ok(existsSync(join(target, 'assets', 'index-abc.js')));
+    assert.ok(!existsSync(join(target, 'stale.js')), 'files of an earlier build are gone');
+  } finally {
+    rmSync(build, { recursive: true, force: true });
+    rmSync(target, { recursive: true, force: true });
+  }
+});
+
+test('staging refuses a build set for no project or another project, and leaves the Hosting folder alone', () => {
+  const target = mkdtempSync(join(tmpdir(), 'mfw-admin-dist-'));
+  writeFileSync(join(target, 'kept.js'), 'kept');
+  const emulatorBuild = buildFor('');
+  const otherBuild = buildFor(",VITE_FIREBASE_PROJECT_ID:'another-project'");
+  try {
+    assert.throws(() => stageAdmin(emulatorBuild, target, 'mfw-magazine-prod'), /set for no project, not for mfw-magazine-prod/);
+    assert.throws(() => stageAdmin(otherBuild, target, 'mfw-magazine-prod'), /set for another-project, not for mfw-magazine-prod/);
+    assert.throws(() => stageAdmin(target, target, 'mfw-magazine-prod'), /no admin panel build/);
+    assert.throws(() => stageAdmin(emulatorBuild, target, ''), /No project is named/);
+    assert.ok(existsSync(join(target, 'kept.js')));
+  } finally {
+    for (const dir of [target, emulatorBuild, otherBuild]) rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a demo project, which only the emulators serve, takes only a build with no project set', () => {
+  const emulatorBuild = buildFor('');
+  const prodBuild = buildFor(',VITE_FIREBASE_PROJECT_ID:"mfw-magazine-prod"');
+  const target = mkdtempSync(join(tmpdir(), 'mfw-admin-dist-'));
+  try {
+    stageAdmin(emulatorBuild, target, 'demo-mfw');
+    assert.ok(existsSync(join(target, 'index.html')));
+    assert.throws(() => stageAdmin(prodBuild, target, 'demo-mfw'), /set for mfw-magazine-prod, not for demo-mfw/);
+  } finally {
+    for (const dir of [target, emulatorBuild, prodBuild]) rmSync(dir, { recursive: true, force: true });
   }
 });
