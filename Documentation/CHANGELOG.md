@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: MFW's production project set up for the app, with testing there before launch (cloud set-up S-03, T-01.3), 2026-12-16
+
+- **No test project:** MFW declines a test project because of its cost (reported by Sanika Attarde, not filed). `DEPLOYMENT_PLAN.md` section 4.1 proposes testing in `mfw-magazine-prod` on synthetic data only, then a recorded wipe before MFW enters content. MFW is asked to agree it in writing; until then, deploys go ahead but no test account or test file is made. Recorded in DEC-023, DEC-024, OQ-40, R17 (MITIGATING), `TESTING_STRATEGY.md`, `TEST_DATA_AND_FIXTURES.md` and the release sequence of `DEPLOYMENT_PLAN.md` section 8.
+- **Console:** Email/Password sign-in is on, and the web app (the admin panel, with the default Hosting site), the Android app and the Apple app are registered (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.2). Their identifiers are kept outside Git.
+- **App identifiers:** `com.metalformingworld.app`, a working position chosen by Sanika Attarde (CFG-15, OQ-42), is the Android application ID and namespace, with `MainActivity` moved to the matching package. The Xcode project keeps its local test bundle ID until MFW's Apple Developer team exists. MFW confirms the identifier in writing before any store set-up.
+- **Bucket CORS:** `backend/storage-cors.json` lets the admin panel's two Hosting addresses run a resumable upload, checked by a new test in `backend/test/u12-region-and-hosting.test.mjs`. It is not set on the bucket yet.
+- **Owner call:** `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.2 lists the grants MFW makes on a shared screen for the first functions deploy (NOT VERIFIED).
+
 ### Changed: MFW's production project recorded, and the code set for it (cloud set-up S-01 and S-02, T-01.3), 2026-12-16
 
 - **Project check:** MFW's Firebase project `mfw-magazine-prod` was read in the consoles on 16 December 2026, with nothing changed: the Blaze plan, MFW's account as Owner and both developers as Editors, Firestore and the default bucket in asia-south1 with rules that deny everything, and nothing else started. No test project exists. Recorded in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.1, with the permissions the first deploy needs in section 4.1, and in `DEPLOYMENT_PLAN.md` (ENV-PROD, CFG-01, CFG-02, sections 7.1 and 7.5), DEC-031, DEP-05 (PARTLY RECEIVED), OQ-40, OQ-41 and OQ-53. MFW's written acceptance of the region and its answer on a test project are still needed.

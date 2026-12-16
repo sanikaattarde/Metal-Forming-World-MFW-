@@ -8,7 +8,7 @@
 | File | `Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md` |
 | Phase | 4: Testing, Release and Risk Management. The first steps of `DEPLOYMENT_PLAN.md` once MFW grants cloud access |
 | Version | 0.1 |
-| Status | Draft for review. Update of 16 December 2026: MFW's production project exists, and steps S-01 and S-02 are done (section 2.1). The other steps are PLANNED. The checklist itself creates no cloud resource, credential or billing plan. DEP-05 is PARTLY RECEIVED. DEC-003 is AGREED, and DEC-023 is AGREED as an internal position (`DECISION_LOG.md` sections 5.11 and 5.12). |
+| Status | Draft for review. Update of 16 December 2026: MFW's production project exists, and steps S-01 and S-02 are done (section 2.1). Second update of 16 December 2026: MFW declines a test project, sign-in and the apps are set up (section 2.2), and testing before launch follows `DEPLOYMENT_PLAN.md` section 4.1. The other steps are PLANNED. The checklist itself creates no cloud resource, credential or billing plan. DEP-05 is PARTLY RECEIVED. DEC-003 is AGREED, and DEC-023 is AGREED as an internal position (`DECISION_LOG.md` sections 5.11 and 5.12). |
 | Date | 8 November 2026 |
 | Prepared by | Yuvraj Gaykhe (WS-B), 8 November 2026 |
 | Approval required | Both developers. MFW for the provider, the projects, the region and the cost (DEC-003, DEC-023, OQ-40, OQ-41, OQ-53) |
@@ -39,13 +39,13 @@ Until access is granted, no cloud resource is created or configured in a persona
 
 ### 2.1 What the Project Shows on 16 December 2026
 
-Checked by Sanika Attarde (WS-A) on 16 December 2026 in the Firebase console and the Google Cloud console, signed in with their own account as an Editor. Nothing was changed. This records what the consoles showed, not MFW's written answers. The project was created on 15 December 2026 (the creation date of its bucket).
+Checked by Sanika Attarde (WS-A) on 16 December 2026 in the Firebase console and the Google Cloud console, signed in with their own account as an Editor. Nothing was changed. This records what the consoles showed, not MFW's written answers. Its default bucket was created on 15 December 2026 and its browser API key on 6 December 2026, so the project existed by 6 December 2026.
 
 | ID | What the consoles show | Still needed |
 |---|---|---|
 | CA-01 | Firebase on Google Cloud, as DEC-003 agrees | None |
-| CA-02 | One project, for production. No test project | MFW's answer on ENV-TEST (OQ-40), or a written agreement on how testing avoids production data (R17) |
-| CA-03 | `mfw-magazine-prod` | The test project's identifier |
+| CA-02 | One project, for production. No test project | MFW declines a test project because of its cost (reported by Sanika Attarde on 16 December 2026, not filed). MFW's written agreement to `DEPLOYMENT_PLAN.md` section 4.1 (OQ-40, R17) |
+| CA-03 | `mfw-magazine-prod` | None: there is no test project (OQ-40) |
 | CA-04 | The Blaze plan (pay as you go) | The billing account is not visible to an Editor. MFW confirms that it is MFW's |
 | CA-05 | MFW's Google account is the Owner. Sanika Attarde and Yuvraj Gaykhe are Editors, each through their own Google account | The extra permissions of section 4.1, for the first deploy |
 | CA-06 | The Firestore database `(default)` (Standard edition, Native mode) and the default bucket `mfw-magazine-prod.firebasestorage.app` (one region, not public, uniform access, soft delete) are both in asia-south1 (Mumbai). Their locations cannot be changed | MFW's written acceptance of the region (OQ-41, DEC-031) |
@@ -55,7 +55,23 @@ Checked by Sanika Attarde (WS-A) on 16 December 2026 in the Firebase console and
 
 The Firestore and Storage rules deny every read and write, as the console creates them. Authentication, Functions, Hosting and App Check are not started, and no app is registered.
 
-Step results: S-01 is done (CA-05). S-02 is done: the identifier and the region are in `DEPLOYMENT_PLAN.md` CFG-01 and CFG-02, and the code names the region (`backend/functions/src/region.ts`). S-03 waits for the Owner. Nothing is deployed to `mfw-magazine-prod` before the test environment passes S-07 (S-11).
+Step results: S-01 is done (CA-05). S-02 is done: the identifier and the region are in `DEPLOYMENT_PLAN.md` CFG-01 and CFG-02, and the code names the region (`backend/functions/src/region.ts`). S-03 waits for the Owner. Nothing is deployed to `mfw-magazine-prod` before the test environment passes S-07 (S-11). With no test project, `DEPLOYMENT_PLAN.md` section 4.1 replaces that condition.
+
+### 2.2 Changes Made on 16 December 2026
+
+Made by Sanika Attarde (WS-A), signed in as an Editor, in the Firebase console and the Google Cloud console. Each change was described before it was made.
+
+| Change | Result |
+|---|---|
+| Authentication started, and the Email/Password provider switched on | Email link (passwordless) sign-in stays off. Google Sign-In is not on yet (CFG-09, OQ-42) |
+| Web app "MFW admin panel" registered, with Firebase Hosting | The default Hosting site `mfw-magazine-prod` exists, with no deploy (CFG-12) |
+| Android app "MFW app (Android)" registered as `com.metalformingworld.app` (CFG-15) | No signing-certificate fingerprint yet (CFG-09) |
+| Apple app "MFW app (iOS)" registered as `com.metalformingworld.app` (CFG-15) | No App Store ID or team ID yet |
+| The IAM Service Account Credentials API turned on, in the Google Cloud console | Signed links need it (DEC-020). The signing role comes on the Owner call (section 4.2) |
+
+Firebase made an API key for each platform (Google Cloud console, APIs and Services, Credentials). The keys and the app IDs are public identifiers, not secrets (DEC-009). They are kept outside Git, in `config/prod.env` and `admin/.env.production` on the deploying developer's machine, in the shape of `config/config.example.env` and `admin/README.md`.
+
+The project sits in a Google Cloud organisation. Its policy "Disable Automatic IAM Grants for Default Service Accounts" is enforced, so Google's default service accounts start with no project role (section 4.1). Its domain restricted sharing allows all domains.
 
 ## 3. Ask MFW When Access Is Granted
 
@@ -94,15 +110,35 @@ PLANNED. Each step starts only when its gate is met, and each result is recorded
 
 If MFW provides one project only, the team and MFW agree in writing how testing avoids production data before S-06 (`DEPLOYMENT_PLAN.md` section 4; R17).
 
+Update of 16 December 2026: MFW provides one project only (OQ-40). S-06 to S-08 run in `mfw-magazine-prod` under `DEPLOYMENT_PLAN.md` section 4.1, and S-11 becomes the launch wipe of that section. Deploys that hold no data go first. Test accounts and test files wait for MFW's written agreement to section 4.1.
+
 ### 4.1 Permissions the First Deploy Needs
 
-NOT VERIFIED. Expected from Google Cloud's permission model on 16 December 2026, and confirmed at the first deploy to the test project. The Editor role cannot change IAM policies, and three first-time steps do:
+NOT VERIFIED. Expected from Google Cloud's permission model on 16 December 2026, and confirmed at the first deploy to `mfw-magazine-prod`. The Editor role cannot change IAM policies, and three first-time steps do:
 
 1. The callable functions are opened to the app: on the first deploy the Firebase command line tools set who may invoke each function.
 2. The Storage trigger `onUploadFinalized`: the first deploy grants roles to Google's service agents for Cloud Storage events.
 3. Signed download links (DEC-020): the functions' runtime service account needs the Service Account Token Creator role, and the IAM Service Account Credentials API must be on.
 
 MFW either grants the developer who deploys a role that can change IAM policies for the set-up, removed afterwards, or makes these grants on a shared screen. The holder of each grant is recorded (S-12).
+
+### 4.2 The Owner Call for the Functions
+
+NOT VERIFIED, as section 4.1. MFW chose on 16 December 2026 to make the grants itself, on a call with a shared screen. Before the call, the deploying developer tries the functions deploy once as an Editor: the Firebase command line tools stop when a project role is missing and name the grants they need. Their names replace the list below where the two differ.
+
+Before the call, the deploying developer:
+
+1. Deploys the access rules and the admin panel, which need no extra role.
+2. Turns on the IAM Service Account Credentials API, which signed links need (DEC-020). Done on 16 December 2026 (section 2.2).
+
+On the call, MFW's Owner account, in the Google Cloud console under IAM and Admin:
+
+1. Grants the deploying developer Project IAM Admin and Cloud Run Admin for the call only. With them the deploy opens the callable functions to the app and gives Google's service agents their roles for the upload trigger.
+2. Grants the default compute service account (`<project number>-compute@developer.gserviceaccount.com`) the roles that the build and the running functions need, because the organisation policy of section 2.2 gave it none: Cloud Build Service Account, Cloud Datastore User, Firebase Authentication Admin, Storage Object Admin, Firebase Cloud Messaging API Admin, Service Account Token Creator and Eventarc Event Receiver.
+3. Watches the developer deploy the functions with `--project prod`, and the check that the callable functions answer.
+4. Removes the two roles of step 1 from the developer. The roles of step 2 stay, and every holder is recorded (S-12).
+
+After the call, the developer writes the settings of `config/private` (CFG-05, CFG-06 and CFG-16) and sets the bucket's CORS setting from `backend/storage-cors.json`. CFG-06 is OPEN (OQ-37), so it needs a working value that both developers agree, recorded as PROVISIONAL.
 
 ## 5. What Can Be Written Now and Moved Later
 

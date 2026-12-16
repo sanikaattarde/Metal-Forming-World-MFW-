@@ -244,11 +244,11 @@ The shape follows `API_AND_MODULE_CONTRACTS.md` §6.11 (PROPOSED).
 | App integration (ENV-LOCAL) | Fakes, plus local files copied into the app's private storage for reader tests | Uninstall, or clear app data |
 | ENV-TEST | Seed scripts create the FX-CAT, FX-ISS, FX-USR and FX-LIB records and upload fixture files (blocked by DEC-003). Accounts get fresh passwords from the password manager. | Reset before each acceptance cycle: delete `fx-` records, re-seed, recreate FX-USR-07 |
 | Devices | Install the build under test; set notification preferences per AC-9.2 | Delete downloads; uninstall where needed |
-| ENV-PROD | Only FX-USR-12, with MFW's approval | Remains for store review, as MFW decides |
+| ENV-PROD | Before launch, the ENV-TEST set, because MFW declines a test project (`DEPLOYMENT_PLAN.md` section 4.1). After launch, only FX-USR-12, with MFW's approval | Before launch, the launch wipe of `DEPLOYMENT_PLAN.md` section 4.1 deletes every test record. FX-USR-12 remains for store review, as MFW decides |
 
 ## 14. Privacy Safeguards
 
-1. No production data in ENV-LOCAL or ENV-TEST (DEC-024).
+1. No production data in ENV-LOCAL or ENV-TEST (DEC-024). Before launch, `mfw-magazine-prod` holds synthetic data only, and none of it is left when MFW's content enters (`DEPLOYMENT_PLAN.md` section 4.1).
 2. Real personal data never appears in fixtures, screenshots, recordings or test reports.
 3. MFW sample PDFs are confidential (S1 Key terms). They are not attached to public issues or pull requests, not committed to Git, and not shared outside the team.
 4. Recorded WordPress responses are public posts, but are checked before being committed: no author email addresses, no comments, no personal data.

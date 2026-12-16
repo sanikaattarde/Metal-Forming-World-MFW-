@@ -122,7 +122,7 @@ Each entry also carries the evidence class used in RS §1.2: CONFIRMED, PROVISIO
 | DEC-020 | Protected issue-file delivery mechanism | AGREED (section 5.12): function-issued short-lived signed URLs (TD-09). The device resume proof is still owed | PROVISIONAL | Only if it adds cost |
 | DEC-021 | News retrieval path | OPEN | CONFIRMED (S2 Flow 2), OPEN alternative | Only if it adds cost |
 | DEC-022 | CI service | AGREED. Cost approved by the repository owner for the repository as it is now (section 5.9) | ASSUMPTION | Only if it adds cost to MFW |
-| DEC-023 | Environment model | AGREED as an internal position (section 5.11): three environments. MFW's approval still needed (OQ-40) | ASSUMPTION | Yes (cloud cost billed to MFW) |
+| DEC-023 | Environment model | AGREED as an internal position (section 5.11): three environments. MFW declines ENV-TEST (16 December 2026, not filed; OQ-40), so two are in use | ASSUMPTION | Yes (cloud cost billed to MFW) |
 | DEC-024 | Test data policy | AGREED (section 5.6) | ASSUMPTION | No |
 | DEC-025 | Server-side language and runtime | AGREED (section 5.8), depends on DEC-003 | ASSUMPTION | No |
 | DEC-026 | API style, operation catalogue and error scheme | AGREED (section 5.8), depends on DEC-003 | ASSUMPTION | No |
@@ -725,6 +725,7 @@ Sanika Attarde recorded this agreement of both developers on 10 November 2026. I
 | Position of 8 November 2026 | Yuvraj Gaykhe's written position: the three environments of the proposal (section 5.10). Sanika Attarde's is not filed, MFW's approval is still needed (OQ-40), and the status stays PROPOSED. |
 | Position of 9 November 2026 | Sanika Attarde's written position: the three environments of the proposal (section 5.11). With both developers' notes filed, the internal position is AGREED. With DEC-003 agreed, ENV-TEST and ENV-PROD are two Firebase projects. |
 | Approver and evidence | Requires agreement by both developers, and approval by MFW, because a second project may add cost billed to MFW |
+| Update of 16 December 2026 | MFW declines ENV-TEST because of its cost (reported by Sanika Attarde, not filed). ENV-LOCAL and ENV-PROD are in use, and ENV-PROD is tested before launch under `DEPLOYMENT_PLAN.md` section 4.1 (R17). Yuvraj Gaykhe's position on the change is not yet given. When MFW's answer is filed and both developers agree, the proposal becomes these two environments. |
 | Follow-up | OQ-40 |
 
 ### DEC-024 Test data policy
@@ -736,6 +737,7 @@ Sanika Attarde recorded this agreement of both developers on 10 November 2026. I
 | Proposal | All test identities and test data are synthetic. MFW's sample PDFs are treated as confidential [S1 Key terms: Confidentiality], are not committed to Git, and are kept only in a location MFW approves. Credentials for test accounts are never committed. Details are in `TEST_DATA_AND_FIXTURES.md`. |
 | Approver and evidence | Requires agreement by both developers. MFW confirms where its sample PDFs may be stored. |
 | Limit stated on 4 November 2026 | Public PDFs used for the reader comparison (T-02.3) are not MFW content only if the set leaves out PDFs taken from MFW's own website, which are MFW's (OQ-57). Until OQ-57 is answered, the comparison set leaves them out. Sanika Attarde's review of pull request #12 asked for this, and Yuvraj Gaykhe accepts it (in chat, 4 November 2026). It adds to section 5.5 and does not rewrite it. |
+| Update of 16 December 2026 | With no test project (DEC-023, OQ-40), the synthetic test data is kept in `mfw-magazine-prod` before launch and wiped before MFW enters content (`DEPLOYMENT_PLAN.md` section 4.1). The policy does not change: the data stays synthetic, and MFW's sample PDFs are not uploaded there. |
 | Exception recorded on 14 November 2026 | MFW's logo. MFW approved keeping its logo in the repository and showing it in the app (reported by YG on 14 November 2026, a WhatsApp message from MFW, not filed). A reference to the message, with its date and the sender's role, is added here once it is filed; until then the exception rests on YG's report. Only `app/assets/brand/mfw_logo.png` is kept: an RGB picture, 1200 by 264 pixels, made from the supplied `Metal Forming Logo-1.pdf` (DEP-02, `inputs/README.md`) without redrawing or recolouring it. The supplied PDF, the sample issues and any page image stay out of Git. Sanika Attarde has not yet given a position on the exception. |
 
 ### DEC-025 Server-side language and runtime

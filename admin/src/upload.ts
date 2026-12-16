@@ -5,8 +5,8 @@
 // credential and stays in memory. OP-40 then checks the file on the server.
 //
 // The protocol is the documented one for resumable uploads to Cloud Storage (a 308 reply with a Range header
-// while incomplete). It is NOT VERIFIED against a real bucket: the emulators cannot sign, and the bucket's CORS
-// setting, which must let the panel send Content-Range and read Location and Range, comes with ENV-TEST.
+// while incomplete). It is NOT VERIFIED against a real bucket: the emulators cannot sign. The bucket's CORS
+// setting, which must let the panel send Content-Range and read Location and Range, is backend/storage-cors.json.
 
 export interface UploadAddress {
   upload_url: string;

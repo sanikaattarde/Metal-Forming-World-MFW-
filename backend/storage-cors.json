@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://mfw-magazine-prod.web.app", "https://mfw-magazine-prod.firebaseapp.com"],
+    "method": ["POST", "PUT"],
+    "responseHeader": ["Content-Type", "Content-Range", "x-goog-resumable", "Location", "Range"],
+    "maxAgeSeconds": 3600
+  }
+]

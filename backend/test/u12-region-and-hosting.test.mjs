@@ -1,5 +1,5 @@
-// The deployment settings that the cloud project depends on (CFG-01, CFG-02, DEC-004, DEC-031). No emulator is
-// needed: the checks read the built functions and the configuration files.
+// The deployment settings that the cloud project depends on (CFG-01, CFG-02, CFG-12, DEC-004, DEC-031). No
+// emulator is needed: the checks read the built functions and the configuration files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,4 +33,16 @@ test('Hosting serves the admin panel build as a single-page app', () => {
   assert.equal(all['X-Frame-Options'], 'DENY');
   assert.equal(all['Referrer-Policy'], 'no-referrer');
   assert.equal(headersFor('/assets/**')['Cache-Control'], 'public, max-age=31536000, immutable');
+});
+
+test("the bucket's CORS setting lets the admin panel's two Hosting addresses run a resumable upload", () => {
+  const rules = readJson('storage-cors.json');
+  assert.equal(rules.length, 1);
+  const [rule] = rules;
+  assert.deepEqual(rule.origin, ['https://mfw-magazine-prod.web.app', 'https://mfw-magazine-prod.firebaseapp.com']);
+  assert.deepEqual(rule.method, ['POST', 'PUT']);
+  const headers = rule.responseHeader.map((name) => name.toLowerCase());
+  for (const name of ['content-type', 'content-range', 'x-goog-resumable', 'location', 'range']) {
+    assert.ok(headers.includes(name), name);
+  }
 });

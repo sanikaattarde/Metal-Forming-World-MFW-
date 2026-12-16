@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "invalid.placeholder.mfw_app"
+    namespace = "com.metalformingworld.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "invalid.placeholder.mfw_app"
+        // CFG-15: the Android app registered in MFW's Firebase project on 16 December 2026 (working
+        // position, OQ-42). Permanent once the app is in Google Play.
+        applicationId = "com.metalformingworld.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
