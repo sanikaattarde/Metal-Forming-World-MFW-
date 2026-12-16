@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: MFW's production project recorded, and the code set for it (cloud set-up S-01 and S-02, T-01.3), 2026-12-16
+
+- **Project check:** MFW's Firebase project `mfw-magazine-prod` was read in the consoles on 16 December 2026, with nothing changed: the Blaze plan, MFW's account as Owner and both developers as Editors, Firestore and the default bucket in asia-south1 with rules that deny everything, and nothing else started. No test project exists. Recorded in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.1, with the permissions the first deploy needs in section 4.1, and in `DEPLOYMENT_PLAN.md` (ENV-PROD, CFG-01, CFG-02, sections 7.1 and 7.5), DEC-031, DEP-05 (PARTLY RECEIVED), OQ-40, OQ-41 and OQ-53. MFW's written acceptance of the region and its answer on a test project are still needed.
+- **Region:** every function runs in asia-south1 (`backend/functions/src/region.ts`, loaded first by `index.ts`), the region of the database and the bucket, which a Storage trigger needs. The app (`FirebaseSettings.functionsRegion`), the iPhone emulator client, the admin panel (`FUNCTIONS_REGION`) and the backend test helper call that region.
+- **Deploy settings:** `backend/.firebaserc` names `mfw-magazine-prod` as `prod` with no default project. `backend/firebase.json` gains the Hosting entry for `admin/dist` (single-page app, `no-cache` page, a year's cache on `assets/`, `nosniff`, `DENY` framing, no referrer) and a Hosting emulator on port 5050. Nothing is deployed.
+- **Tests:** new `backend/test/u12-region-and-hosting.test.mjs` (3). Backend: 1301 passed. Admin: 171 passed. App: 1036 passed, 57 skipped; `flutter analyze` clean. The Hosting headers were checked on the Hosting emulator.
+
 ### Added: CHG-06 Sign in with Apple on iOS, off until approved, 2026-11-16
 
 - **Scope:** Sign in with Apple is outside the Statement of Work (EXC-01). This is the code for change request CHG-06, which MFW has not approved. It stays off in every build until `MFW_APPLE_SIGN_IN_ENABLED=true` is set, after MFW's approval and MFW's Apple Developer setup (the capability, the entitlement and the Apple provider in Firebase).

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { ref, uploadString } from 'firebase/storage';
+import { REGION } from '../functions/dist/region.js';
 import { seedDocuments } from '../seed/seed.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
@@ -124,7 +125,7 @@ export function forgedToken(uid, claims = {}) {
 export async function callFunction(name, data, idToken) {
   const headers = { ...JSON_HEADERS };
   if (idToken) headers.authorization = `Bearer ${idToken}`;
-  const reply = await fetch(`${FUNCTIONS_BASE}/${PROJECT_ID}/us-central1/${name}`, {
+  const reply = await fetch(`${FUNCTIONS_BASE}/${PROJECT_ID}/${REGION}/${name}`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ data }),

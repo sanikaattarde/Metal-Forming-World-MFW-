@@ -8,7 +8,7 @@
 | File | `Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md` |
 | Phase | 4: Testing, Release and Risk Management. The first steps of `DEPLOYMENT_PLAN.md` once MFW grants cloud access |
 | Version | 0.1 |
-| Status | Draft for review. **PLANNED. Nothing in it has been done.** Writing it creates no cloud project, account, bucket, database, credential or billing plan. DEP-05 stays NOT RECEIVED. DEC-003 is OPEN and DEC-023 is PROPOSED, and this checklist decides neither. |
+| Status | Draft for review. Update of 16 December 2026: MFW's production project exists, and steps S-01 and S-02 are done (section 2.1). The other steps are PLANNED. The checklist itself creates no cloud resource, credential or billing plan. DEP-05 is PARTLY RECEIVED. DEC-003 is AGREED, and DEC-023 is AGREED as an internal position (`DECISION_LOG.md` sections 5.11 and 5.12). |
 | Date | 8 November 2026 |
 | Prepared by | Yuvraj Gaykhe (WS-B), 8 November 2026 |
 | Approval required | Both developers. MFW for the provider, the projects, the region and the cost (DEC-003, DEC-023, OQ-40, OQ-41, OQ-53) |
@@ -36,6 +36,26 @@
 Reported by YG on 8 November 2026, not filed: MFW will provide cloud access next week, which read from 8 November 2026 is the week that starts on Monday 9 November 2026. That is MFW's statement as reported, not a filed commitment. MFW did not say which provider, how many projects, or what kind of access. Update of 8 November 2026: YG reports that none of the items of section 3 is provided yet: the provider, the project identifiers, the roles, the region, a test project and the cost ceiling. The Apple and Google store accounts are not provided either (DEP-06, DEP-07).
 
 Until access is granted, no cloud resource is created or configured in a personal account or in any other project (YG's instruction of 8 November 2026, and `DEVELOPMENT_ROADMAP.md` section 4.3). Cloud-dependent tasks stay blocked.
+
+### 2.1 What the Project Shows on 16 December 2026
+
+Checked by Sanika Attarde (WS-A) on 16 December 2026 in the Firebase console and the Google Cloud console, signed in with their own account as an Editor. Nothing was changed. This records what the consoles showed, not MFW's written answers. The project was created on 15 December 2026 (the creation date of its bucket).
+
+| ID | What the consoles show | Still needed |
+|---|---|---|
+| CA-01 | Firebase on Google Cloud, as DEC-003 agrees | None |
+| CA-02 | One project, for production. No test project | MFW's answer on ENV-TEST (OQ-40), or a written agreement on how testing avoids production data (R17) |
+| CA-03 | `mfw-magazine-prod` | The test project's identifier |
+| CA-04 | The Blaze plan (pay as you go) | The billing account is not visible to an Editor. MFW confirms that it is MFW's |
+| CA-05 | MFW's Google account is the Owner. Sanika Attarde and Yuvraj Gaykhe are Editors, each through their own Google account | The extra permissions of section 4.1, for the first deploy |
+| CA-06 | The Firestore database `(default)` (Standard edition, Native mode) and the default bucket `mfw-magazine-prod.firebasestorage.app` (one region, not public, uniform access, soft delete) are both in asia-south1 (Mumbai). Their locations cannot be changed | MFW's written acceptance of the region (OQ-41, DEC-031) |
+| CA-07 | Budget alerts are not visible to an Editor. No service spend cap is set | MFW's cost ceiling, budget alerts and their recipients (OQ-53) |
+| CA-08 | Not visible to an Editor | MFW's answer |
+| CA-09 | MFW's Google account is the only Owner | Who at MFW holds that account, with two-step verification and recovery details of MFW's own |
+
+The Firestore and Storage rules deny every read and write, as the console creates them. Authentication, Functions, Hosting and App Check are not started, and no app is registered.
+
+Step results: S-01 is done (CA-05). S-02 is done: the identifier and the region are in `DEPLOYMENT_PLAN.md` CFG-01 and CFG-02, and the code names the region (`backend/functions/src/region.ts`). S-03 waits for the Owner. Nothing is deployed to `mfw-magazine-prod` before the test environment passes S-07 (S-11).
 
 ## 3. Ask MFW When Access Is Granted
 
@@ -73,6 +93,16 @@ PLANNED. Each step starts only when its gate is met, and each result is recorded
 | S-12 | Record every credential holder by name and role, never the values | Each step that grants access | S2 Handover; `MAINTENANCE_AND_HANDOVER.md` |
 
 If MFW provides one project only, the team and MFW agree in writing how testing avoids production data before S-06 (`DEPLOYMENT_PLAN.md` section 4; R17).
+
+### 4.1 Permissions the First Deploy Needs
+
+NOT VERIFIED. Expected from Google Cloud's permission model on 16 December 2026, and confirmed at the first deploy to the test project. The Editor role cannot change IAM policies, and three first-time steps do:
+
+1. The callable functions are opened to the app: on the first deploy the Firebase command line tools set who may invoke each function.
+2. The Storage trigger `onUploadFinalized`: the first deploy grants roles to Google's service agents for Cloud Storage events.
+3. Signed download links (DEC-020): the functions' runtime service account needs the Service Account Token Creator role, and the IAM Service Account Credentials API must be on.
+
+MFW either grants the developer who deploys a role that can change IAM policies for the set-up, removed afterwards, or makes these grants on a shared screen. The holder of each grant is recorded (S-12).
 
 ## 5. What Can Be Written Now and Moved Later
 

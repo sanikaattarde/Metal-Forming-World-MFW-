@@ -76,8 +76,9 @@ void main() {
     await firebaseAuth.useAuthEmulator(emulatorHost, 9099);
     final FirebaseFirestore firestore = FirebaseFirestore.instance
       ..useFirestoreEmulator(emulatorHost, 8080);
-    final FirebaseFunctions functions = FirebaseFunctions.instance
-      ..useFunctionsEmulator(emulatorHost, 5001);
+    final FirebaseFunctions functions = FirebaseFunctions.instanceFor(
+      region: FirebaseSettings.functionsRegion,
+    )..useFunctionsEmulator(emulatorHost, 5001);
     identity = FirebaseIdentityProvider(firebaseAuth);
     final AccountProfileRepository profiles = AccountProfileRepository(
       identity,

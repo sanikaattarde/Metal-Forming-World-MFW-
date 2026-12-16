@@ -54,7 +54,7 @@ void main() {
         <String, Object?>{'request_id': 'r1'},
       );
       expect(reply, <String, Object?>{'ok': true});
-      expect(seen.single.$1, '/demo-mfw/us-central1/saveProfile');
+      expect(seen.single.$1, '/demo-mfw/asia-south1/saveProfile');
       expect(seen.single.$2, 'Bearer emulator-token');
       expect(seen.single.$3, <String, Object?>{
         'data': <String, Object?>{'request_id': 'r1'},

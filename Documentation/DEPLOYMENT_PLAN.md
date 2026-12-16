@@ -67,11 +67,13 @@ PROPOSED (DEC-023). Needs MFW's approval, because a second cloud project may add
 |---|---|---|---|---|
 | ENV-LOCAL | Development on the developers' machines, with emulators, simulators and fakes | Developers | Synthetic fixtures | PLANNED |
 | ENV-TEST | Integration, end-to-end and acceptance testing | MFW, as a separate non-production project | Synthetic fixtures only (DEC-024) | PROPOSED. Needs MFW's approval (OQ-40). |
-| ENV-PROD | The live service | MFW (S2 Responsibilities) | Real readers and content | PLANNED |
+| ENV-PROD | The live service | MFW (S2 Responsibilities) | Real readers and content | CREATED on 15 December 2026 as `mfw-magazine-prod` (CFG-01). Nothing is deployed, and nothing is deployed there before ENV-TEST passes (section 8) |
 
 If MFW provides only one project, the team and MFW must agree in writing how testing avoids production data before T-01.4. Risk R17 applies.
 
 Update of 8 November 2026: MFW says cloud access will be provided next week (reported by YG, not filed). No environment is created before then, and none in a personal account or another project. The questions to ask and the steps for that day are in `CLOUD_ACCESS_SETUP_CHECKLIST.md`.
+
+Update of 16 December 2026: MFW's production project `mfw-magazine-prod` exists, on the Blaze plan, with its database and bucket in asia-south1 and both developers as Editors (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.1). There is no ENV-TEST project yet (OQ-40).
 
 ## 5. Configuration and Secret Management
 
@@ -87,8 +89,8 @@ Update of 8 November 2026: MFW says cloud access will be provided next week (rep
 
 | ID | Item | Value | Status |
 |---|---|---|---|
-| CFG-01 | Backend project identifiers for ENV-TEST and ENV-PROD | — | OPEN (DEC-003, OQ-40) |
-| CFG-02 | Cloud region | — | OPEN (OQ-41) |
+| CFG-01 | Backend project identifiers for ENV-TEST and ENV-PROD | ENV-PROD: `mfw-magazine-prod` (16 December 2026). `backend/.firebaserc` names it as the alias `prod` and sets no default project, so every deploy names its project. ENV-TEST: none yet | OPEN for ENV-TEST (OQ-40) |
+| CFG-02 | Cloud region | asia-south1 (Mumbai). The database and the bucket of `mfw-magazine-prod` were created there and cannot move. The functions run there too, set in `backend/functions/src/region.ts`; the app and the admin panel call that region | Fixed by the created project. MFW's written acceptance is still needed (OQ-41) |
 | CFG-03 | WordPress site address | None recorded before 8 November 2026. Update of 8 November 2026: https://metalformingworld.com, the website MFW shared (reported by YG, not filed) | OPEN (OQ-39): not yet given in writing as the site the app reads |
 | CFG-04 | WordPress categories shown in the app | None recorded before 8 November 2026. Working position of 8 November 2026 (reported by YG, not filed): the nine sections of the website's News menu, the WordPress categories with IDs 7 and 11 to 18. Blog (ID 1) is not shown | OPEN (RS INT-WP-003; OQ-39): not given in writing |
 | CFG-05 | Upload size limit | 150 MB by default (RS FR-ADMIN-007). Set as `config/private.max_upload_bytes`; there is no default in code, so a missing value refuses every PDF upload. Working position of 14 November 2026 (PROVISIONAL): 157286400, which is 150 x 2²⁰ bytes, with a file of exactly the limit accepted | OPEN (OQ-30) |
@@ -129,6 +131,8 @@ Run after every deployment. The results are recorded as evidence (`DEFINITION_OF
 
 BLOCKED by DEC-003. PROPOSED principles: deploy from a release tag only; access rules and server logic are versioned in `backend/`; deploy to ENV-TEST first, then ENV-PROD; a backend release must keep the app version in the stores working (`API_AND_MODULE_CONTRACTS.md` §4.5).
 
+Update of 16 December 2026: every function runs in asia-south1 (CFG-02), and a backend test checks it. The first deploy to a project needs permissions that the Editor role does not have (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.1).
+
 ### 7.2 Database and file storage
 
 BLOCKED by DEC-003 and `DATABASE_AND_DATA_MODEL.md` (draft exists; planned as `DATABASE_DESIGN.md`). Fixed requirements:
@@ -154,7 +158,9 @@ The iOS push credential is created in MFW's Apple Developer account (RS INT-PUSH
 
 ### 7.5 Admin panel
 
-DEC-004 is AGREED: a React app on Firebase Hosting (`admin/`). Deployed from a release tag to MFW-owned hosting. A custom domain is optional and at MFW's cost (S1). The first admin accounts are created from MFW's admin list (CH §12; OQ-20). The first admin is a named step and not an implicit one: it is run from that list by one developer, verified by the other and recorded (PROPOSED).
+DEC-004 is AGREED: a React app on Firebase Hosting (`admin/`). Deployed from a release tag to MFW-owned hosting. A custom domain is optional and at MFW's cost (S1).
+
+The `hosting` entry of `backend/firebase.json` (16 December 2026) serves `admin/dist` as a single-page app: `no-cache` on the page, a year's cache on the hashed files in `assets/`, and the headers `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` on every response. A content security policy waits for OQ-60. Since October 2026 Firebase creates a new project's default Hosting site on demand, so the site may need creating before the first deploy. The bucket's CORS setting for uploads comes with ENV-TEST (`admin/README.md`). The first admin accounts are created from MFW's admin list (CH §12; OQ-20). The first admin is a named step and not an implicit one: it is run from that list by one developer, verified by the other and recorded (PROPOSED).
 
 **The first-admin step and recovery (OP-42, MOD12-P1-T02, SC-14).** `backend/scripts/bootstrap-admin.mjs`, never deployed, holding no key (SC-19):
 
