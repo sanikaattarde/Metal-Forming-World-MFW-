@@ -8,7 +8,7 @@
 | File | `Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md` |
 | Phase | 4: Testing, Release and Risk Management. The first steps of `DEPLOYMENT_PLAN.md` once MFW grants cloud access |
 | Version | 0.1 |
-| Status | Draft for review. Update of 16 December 2026: MFW's production project exists, and steps S-01 and S-02 are done (section 2.1). Second update of 16 December 2026: MFW declines a test project, sign-in and the apps are set up (section 2.2), and testing before launch follows `DEPLOYMENT_PLAN.md` section 4.1. The other steps are PLANNED. The checklist itself creates no cloud resource, credential or billing plan. DEP-05 is PARTLY RECEIVED. DEC-003 is AGREED, and DEC-023 is AGREED as an internal position (`DECISION_LOG.md` sections 5.11 and 5.12). |
+| Status | Draft for review. Update of 16 December 2026: MFW's production project exists, and steps S-01 and S-02 are done (section 2.1). Second update of 16 December 2026: MFW declines a test project, sign-in and the apps are set up (section 2.2), the access rules and the admin panel are deployed (section 2.3), and testing before launch follows `DEPLOYMENT_PLAN.md` section 4.1. The other steps are PLANNED. The checklist itself creates no cloud resource, credential or billing plan. DEP-05 is PARTLY RECEIVED. DEC-003 is AGREED, and DEC-023 is AGREED as an internal position (`DECISION_LOG.md` sections 5.11 and 5.12). |
 | Date | 8 November 2026 |
 | Prepared by | Yuvraj Gaykhe (WS-B), 8 November 2026 |
 | Approval required | Both developers. MFW for the provider, the projects, the region and the cost (DEC-003, DEC-023, OQ-40, OQ-41, OQ-53) |
@@ -73,6 +73,18 @@ Firebase made an API key for each platform (Google Cloud console, APIs and Servi
 
 The project sits in a Google Cloud organisation. Its policy "Disable Automatic IAM Grants for Default Service Accounts" is enforced, so Google's default service accounts start with no project role (section 4.1). Its domain restricted sharing allows all domains.
 
+### 2.3 Deploys of 16 December 2026
+
+Made by Sanika Attarde (WS-A) with the Firebase command line tools, signed in as an Editor, with `--project prod`. No test account or test file was made (`DEPLOYMENT_PLAN.md` section 4.1).
+
+| Deploy | From | Checked |
+|---|---|---|
+| Firestore rules and indexes, Storage rules | `main` at `ebf1b41`, after a dry run that compiled both rule files | Signed-out reads: `categories/<missing>` answers 404 (public read allowed), `config/private` and `users/<missing>` answer 403, and a file in `issues/` answers 403. The console's deny-all rules are replaced |
+| Admin panel on Hosting | Its source at `main` `ebf1b41`, deployed from `ec7b6c8`, which moves the Hosting folder inside `backend/` | https://mfw-magazine-prod.web.app and the `firebaseapp.com` address show the sign-in page, with no console error. The page has `no-cache`, `nosniff`, `DENY` and `no-referrer`, a hashed script has the year's cache, and any other path returns the page itself |
+
+The functions are not deployed: they wait for the Owner call (section 4.2). Until then the panel's sign-in reaches Firebase Authentication, but every call to a function fails.
+
+
 ## 3. Ask MFW When Access Is Granted
 
 Information to record, never secrets. No password, key or token goes into the repository, a pull request or a chat message (`CODING_STANDARDS.md` section 13; `DEPLOYMENT_PLAN.md` section 5.1).
@@ -128,7 +140,7 @@ NOT VERIFIED, as section 4.1. MFW chose on 16 December 2026 to make the grants i
 
 Before the call, the deploying developer:
 
-1. Deploys the access rules and the admin panel, which need no extra role.
+1. Deploys the access rules and the admin panel, which need no extra role. Done on 16 December 2026 (section 2.3).
 2. Turns on the IAM Service Account Credentials API, which signed links need (DEC-020). Done on 16 December 2026 (section 2.2).
 
 On the call, MFW's Owner account, in the Google Cloud console under IAM and Admin:
