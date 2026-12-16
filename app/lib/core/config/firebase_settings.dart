@@ -117,7 +117,7 @@ final class FirebaseSettings {
       'A-emulator-only-placeholder-not-a-key-0';
 
   /// CFG-02, the region of the backend's functions: asia-south1 (Mumbai),
-  /// where MFW's database and bucket were created on 15 December 2026. It is
+  /// where MFW's database and bucket are. It is
   /// the same in every environment, the emulators included, and matches
   /// `backend/functions/src/region.ts`. A call to another region finds no
   /// function.

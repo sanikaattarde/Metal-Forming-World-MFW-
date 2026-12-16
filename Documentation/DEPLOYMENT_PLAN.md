@@ -61,19 +61,33 @@ S2 states that Cloud Storage and Cloud Functions need Firebase's pay-as-you-go p
 
 ## 4. Environments
 
-PROPOSED (DEC-023). Needs MFW's approval, because a second cloud project may add cost billed to MFW.
+PROPOSED (DEC-023). Needs MFW's approval, because a second cloud project may add cost billed to MFW. Update of 16 December 2026: MFW declines a test project because of its cost (reported by Sanika Attarde, not filed; OQ-40). Two environments are used: ENV-LOCAL, and ENV-PROD, which is tested before launch under section 4.1.
 
 | Environment | Purpose | Owner of the account | Data | Status |
 |---|---|---|---|---|
 | ENV-LOCAL | Development on the developers' machines, with emulators, simulators and fakes | Developers | Synthetic fixtures | PLANNED |
-| ENV-TEST | Integration, end-to-end and acceptance testing | MFW, as a separate non-production project | Synthetic fixtures only (DEC-024) | PROPOSED. Needs MFW's approval (OQ-40). |
-| ENV-PROD | The live service | MFW (S2 Responsibilities) | Real readers and content | CREATED on 15 December 2026 as `mfw-magazine-prod` (CFG-01). Nothing is deployed, and nothing is deployed there before ENV-TEST passes (section 8) |
+| ENV-TEST | Integration, end-to-end and acceptance testing | MFW, as a separate non-production project | Synthetic fixtures only (DEC-024) | NOT CREATED. MFW declines it (OQ-40). Its checks run in ENV-PROD before launch (section 4.1) |
+| ENV-PROD | The live service | MFW (S2 Responsibilities) | Before launch, synthetic test data only, wiped before MFW enters content (section 4.1). Then real readers and content | CREATED as `mfw-magazine-prod` (CFG-01). Set up from 16 December 2026 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.2) |
 
 If MFW provides only one project, the team and MFW must agree in writing how testing avoids production data before T-01.4. Risk R17 applies.
 
 Update of 8 November 2026: MFW says cloud access will be provided next week (reported by YG, not filed). No environment is created before then, and none in a personal account or another project. The questions to ask and the steps for that day are in `CLOUD_ACCESS_SETUP_CHECKLIST.md`.
 
 Update of 16 December 2026: MFW's production project `mfw-magazine-prod` exists, on the Blaze plan, with its database and bucket in asia-south1 and both developers as Editors (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.1). There is no ENV-TEST project yet (OQ-40).
+
+Second update of 16 December 2026: MFW provides this one project only (OQ-40). Section 4.1 is the development team's proposal for testing in it, which MFW is asked to agree in writing (R17).
+
+### 4.1 Testing in the Production Project Before Launch
+
+PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17. MFW is asked to agree it in writing. Until MFW does, deploys go ahead, because the access rules, the admin panel and the functions hold no data, but no test account or test file is made.
+
+1. Before launch, `mfw-magazine-prod` holds test data only: no real reader, no MFW content and none of MFW's sample PDFs (DEC-024).
+2. The test data is the synthetic set of `TEST_DATA_AND_FIXTURES.md`: fixture accounts, fixture PDFs and fixture catalogue records.
+3. Each test account and each uploaded file is listed in the test evidence when it is made, by fixture ID, never with a password.
+4. The first test admin account is made by OP-42 and any other in the admin panel, and all are removed in step 6. MFW's first admin is then made by OP-42, on MFW's written request (CFG-14).
+5. The checks of the ENV-TEST column of section 6 run here before launch, and their results are recorded.
+6. The launch wipe, before MFW enters content (section 8, step 7): every test account is deleted from Authentication, and every Firestore document and Storage object made by the tests is deleted. The configuration of section 5.2 stays. The counts before and after are recorded, the other developer checks the project and signs the record, and MFW is told.
+7. After the wipe, tests in this project follow the ENV-PROD column of section 6 only.
 
 ## 5. Configuration and Secret Management
 
@@ -89,7 +103,7 @@ Update of 16 December 2026: MFW's production project `mfw-magazine-prod` exists,
 
 | ID | Item | Value | Status |
 |---|---|---|---|
-| CFG-01 | Backend project identifiers for ENV-TEST and ENV-PROD | ENV-PROD: `mfw-magazine-prod` (16 December 2026). `backend/.firebaserc` names it as the alias `prod` and sets no default project, so every deploy names its project. ENV-TEST: none yet | OPEN for ENV-TEST (OQ-40) |
+| CFG-01 | Backend project identifiers for ENV-TEST and ENV-PROD | ENV-PROD: `mfw-magazine-prod` (16 December 2026). `backend/.firebaserc` names it as the alias `prod` and sets no default project, so every deploy names its project. ENV-TEST: none, because MFW declines a test project (section 4.1) | Set for ENV-PROD. No ENV-TEST unless MFW changes its answer (OQ-40) |
 | CFG-02 | Cloud region | asia-south1 (Mumbai). The database and the bucket of `mfw-magazine-prod` were created there and cannot move. The functions run there too, set in `backend/functions/src/region.ts`; the app and the admin panel call that region | Fixed by the created project. MFW's written acceptance is still needed (OQ-41) |
 | CFG-03 | WordPress site address | None recorded before 8 November 2026. Update of 8 November 2026: https://metalformingworld.com, the website MFW shared (reported by YG, not filed) | OPEN (OQ-39): not yet given in writing as the site the app reads |
 | CFG-04 | WordPress categories shown in the app | None recorded before 8 November 2026. Working position of 8 November 2026 (reported by YG, not filed): the nine sections of the website's News menu, the WordPress categories with IDs 7 and 11 to 18. Blog (ID 1) is not shown | OPEN (RS INT-WP-003; OQ-39): not given in writing |
@@ -100,15 +114,15 @@ Update of 16 December 2026: MFW's production project `mfw-magazine-prod` exists,
 | CFG-09 | Google Sign-In client configuration (Android package name and signing-certificate fingerprints; iOS bundle ID and URL scheme) | — | OPEN (DEC-006, OQ-42) |
 | CFG-10 | iOS push credential in MFW's Apple Developer account | — | OPEN |
 | CFG-11 | Crash-reporting and usage-event configuration | — | OPEN (DEC-003, OQ-23) |
-| CFG-12 | Admin panel address; optional custom domain at MFW's cost [S1 Costs outside the fee] | — | OPEN |
+| CFG-12 | Admin panel address; optional custom domain at MFW's cost [S1 Costs outside the fee] | The default Hosting site `mfw-magazine-prod` (16 December 2026), at https://mfw-magazine-prod.web.app once the panel is deployed. No custom domain | OPEN for a custom domain, if MFW wants one |
 | CFG-13 | Notification categories | — | OPEN (OQ-18) |
 | CFG-14 | Admin accounts | — | MFW's admin list (CH §12); OQ-20 |
-| CFG-15 | App name and identifiers (Android application ID, iOS bundle ID) | — | OPEN (OQ-42) |
+| CFG-15 | App name and identifiers (Android application ID, iOS bundle ID) | Working position of 16 December 2026, chosen by Sanika Attarde: `com.metalformingworld.app` for both, registered as the Android and Apple apps of `mfw-magazine-prod`. The Android build uses it (`app/android/app/build.gradle.kts`). The Xcode project keeps its local test bundle ID until MFW's Apple Developer team exists, so the identifier is not claimed under a developer's own team. The app name is not decided | OPEN (OQ-42). MFW confirms it in writing before any Google Play or App Store set-up. Until then a change means registering the apps again |
 | CFG-16 | Cover image rules | Set as `config/private.cover_rules`; there is no default in code, so a missing or unusable value refuses every cover upload. Working position of 14 November 2026 (PROVISIONAL): `max_bytes` 5242880 (5 x 2²⁰), `min_width_px` 600, `min_height_ratio` 1.27, `max_height_ratio` 1.56, `stored_max_width_px` 1600 | OPEN (OQ-22) |
 
 ## 6. Verification and Smoke Tests
 
-Run after every deployment. The results are recorded as evidence (`DEFINITION_OF_DONE.md` §11).
+Run after every deployment. The results are recorded as evidence (`DEFINITION_OF_DONE.md` §11). With no ENV-TEST, the ENV-TEST column runs in ENV-PROD before the launch wipe (section 4.1).
 
 | ID | Check | ENV-TEST | ENV-PROD |
 |---|---|---|---|
@@ -205,6 +219,8 @@ PROPOSED order for the first production release:
 9. Signed app builds from the same tag, uploaded to the store testing tracks, then a final check on devices.
 10. MFW approves the listing text and the build. Submission (S2 M5).
 11. After the stores release the app: post-release smoke tests on the store builds (TS-13), and crash monitoring.
+
+Update of 16 December 2026: with no ENV-TEST (OQ-40), step 2 runs in ENV-PROD under section 4.1, MFW's acceptance testing in step 3 uses the synthetic data there, step 5 deploys the approved tag there again, and the launch wipe of section 4.1 comes between steps 6 and 7.
 
 ## 9. Rollback and Recovery
 

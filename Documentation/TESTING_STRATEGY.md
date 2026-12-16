@@ -85,11 +85,11 @@ This strategy describes how the app, backend and admin panel will be tested agai
 | Environment | Purpose | Data | Status |
 |---|---|---|---|
 | ENV-LOCAL | Developer machines, emulators, simulators | Fakes and local fixtures | PLANNED [SCAFFOLD] |
-| ENV-TEST | Non-production backend and admin panel in an MFW-owned project | Synthetic fixtures only (DEC-024) | PROPOSED (DEC-023). Blocked by DEC-003 and OQ-40. |
+| ENV-TEST | Non-production backend and admin panel in an MFW-owned project | Synthetic fixtures only (DEC-024) | PROPOSED (DEC-023). MFW declines it (OQ-40), as below. |
 | ENV-PROD | Production | Real reader data. Testing limited to smoke tests with a designated test account (OQ-43). | PLANNED |
 | WordPress | MFW's live site, read only | Real public posts | Site details: OQ-39. Never written to. |
 
-If MFW does not approve a separate ENV-TEST (OQ-40), the plan for testing without production data must be agreed before T-01.4. Risk R17 and DEC-023 apply.
+If MFW does not approve a separate ENV-TEST (OQ-40), the plan for testing without production data must be agreed before T-01.4. Risk R17 and DEC-023 apply. Update of 16 December 2026: MFW declines ENV-TEST (reported by Sanika Attarde, not filed). The plan is `DEPLOYMENT_PLAN.md` section 4.1: the ENV-TEST checks run in ENV-PROD on synthetic data before launch, and the project is wiped before MFW enters content. MFW is asked to agree it in writing.
 
 ## 6. Device and Platform Coverage
 

@@ -1,4 +1,4 @@
-package invalid.placeholder.mfw_app
+package com.metalformingworld.app
 
 import android.os.StatFs
 import io.flutter.embedding.android.FlutterActivity

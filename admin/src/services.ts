@@ -17,8 +17,8 @@ import type { SignInDeps } from './signIn';
 import { resumableUpload } from './upload';
 import type { UploadAddress } from './upload';
 
-// CFG-02: the functions run in asia-south1 (Mumbai), where MFW's database and bucket were created on
-// 15 December 2026, in every environment and on the emulators (backend/functions/src/region.ts). A call to
+// CFG-02: the functions run in asia-south1 (Mumbai), where MFW's database and bucket are, in every
+// environment and on the emulators (backend/functions/src/region.ts). A call to
 // another region finds no function.
 export const FUNCTIONS_REGION = 'asia-south1';
 

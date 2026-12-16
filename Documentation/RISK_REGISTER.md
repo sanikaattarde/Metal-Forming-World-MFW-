@@ -83,7 +83,7 @@ Owners follow the PROPOSED workstreams in `TASK_OWNERSHIP_MATRIX.md`: WS-A (prop
 | R14 | Unknown cloud operating costs | Cost | 3 | 3 | 9 | Medium | WS-A | OPEN |
 | R15 | Client inputs late or unavailable | Schedule and external | 4 | 4 | 16 | High | Sanika Attarde | OPEN |
 | R16 | Incomplete tests and release automation | Quality | 3 | 3 | 9 | Medium | WS-B | OPEN |
-| R17 | No separate test environment | Quality and privacy | 3 | 3 | 9 | Medium | WS-A | OPEN |
+| R17 | No separate test environment | Quality and privacy | 3 | 3 | 9 | Medium | WS-A | MITIGATING |
 | R18 | Store policy requirements beyond guideline 4.8 | Compliance | 3 | 3 | 9 | Medium | WS-A | OPEN |
 | R19 | Backup and recovery uncertainty | Operations | 2 | 4 | 8 | Medium | WS-A | OPEN |
 | R20 | PROVISIONAL requirements not confirmed | Scope | 2 | 4 | 8 | Medium | Sanika Attarde | OPEN |
@@ -268,7 +268,8 @@ Owners follow the PROPOSED workstreams in `TASK_OWNERSHIP_MATRIX.md`: WS-A (prop
 | Trigger | MFW declines ENV-TEST (OQ-40). |
 | Mitigation | Propose ENV-TEST with its cost to MFW (DEC-023). Use synthetic data only. |
 | Contingency | Agree in writing a controlled test approach inside the single project, before any production data exists |
-| Evidence and related | DEC-023; DEC-024; OQ-40 |
+| Update of 16 December 2026 | Triggered: MFW declines ENV-TEST (reported by Sanika Attarde, not filed). The contingency is in use: `DEPLOYMENT_PLAN.md` section 4.1 keeps the project to synthetic data before launch and wipes it before MFW enters content. MFW's written agreement to it is still needed. |
+| Evidence and related | DEC-023; DEC-024; OQ-40; `DEPLOYMENT_PLAN.md` section 4.1 |
 
 ### R18 Store policy requirements beyond guideline 4.8
 
