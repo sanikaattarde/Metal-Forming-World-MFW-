@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "MFW Cloud Functions (DEC-003, DEC-025 AGREED): the server operations of API_AND_BACKEND_CONTRACT.md. Tested on the local emulators; nothing is deployed until ENV-TEST exists (MOD14-P2-T03).",
+  "description": "MFW Cloud Functions (DEC-003, DEC-025 AGREED): the server operations of API_AND_BACKEND_CONTRACT.md. Tested on the local emulators, and deployed to mfw-magazine-prod once MFW gives the permissions of Documentation/OWNER_PERMISSIONS_GUIDE.md.",
   "main": "dist/index.js",
   "engines": {
     "node": "22"
