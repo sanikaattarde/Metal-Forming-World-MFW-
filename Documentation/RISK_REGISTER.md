@@ -268,7 +268,7 @@ Owners follow the PROPOSED workstreams in `TASK_OWNERSHIP_MATRIX.md`: WS-A (prop
 | Trigger | MFW declines ENV-TEST (OQ-40). |
 | Mitigation | Propose ENV-TEST with its cost to MFW (DEC-023). Use synthetic data only. |
 | Contingency | Agree in writing a controlled test approach inside the single project, before any production data exists |
-| Update of 16 December 2026 | Triggered: MFW declines ENV-TEST (reported by Sanika Attarde, not filed). The contingency is in use: `DEPLOYMENT_PLAN.md` section 4.1 keeps the project to synthetic data before launch and wipes it before MFW enters content. MFW's written agreement to it is still needed. |
+| Update of 16 December 2026 | Triggered: MFW declines ENV-TEST (reported by Sanika Attarde, not filed). The contingency is in use: `DEPLOYMENT_PLAN.md` section 4.1 keeps the project to synthetic data before launch and wipes it before MFW enters content. MFW's written agreement to it is still needed. Second update of 16 December 2026: MFW agrees to it (reported by Sanika Attarde on 16 December 2026, not filed). |
 | Evidence and related | DEC-023; DEC-024; OQ-40; `DEPLOYMENT_PLAN.md` section 4.1 |
 
 ### R18 Store policy requirements beyond guideline 4.8

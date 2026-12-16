@@ -79,7 +79,7 @@ Second update of 16 December 2026: MFW provides this one project only (OQ-40). S
 
 ### 4.1 Testing in the Production Project Before Launch
 
-PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17. MFW is asked to agree it in writing. Until MFW does, deploys go ahead, because the access rules, the admin panel and the functions hold no data, but no test account or test file is made.
+PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17. MFW is asked to agree it in writing. Until MFW does, deploys go ahead, because the access rules, the admin panel and the functions hold no data, but no test account or test file is made. Update of 16 December 2026: MFW and Yuvraj Gaykhe agree it (reported by Sanika Attarde on 16 December 2026, not filed), so test accounts and test files may be made under the steps below. A copy of MFW's agreement is filed when one exists.
 
 1. Before launch, `mfw-magazine-prod` holds test data only: no real reader, no MFW content and none of MFW's sample PDFs (DEC-024).
 2. The test data is the synthetic set of `TEST_DATA_AND_FIXTURES.md`: fixture accounts, fixture PDFs and fixture catalogue records.

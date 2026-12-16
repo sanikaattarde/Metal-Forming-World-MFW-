@@ -19,6 +19,12 @@ test('every function runs in asia-south1, the region of the database and the buc
   assert.ok(functions.onUploadFinalized.__endpoint.eventTrigger, 'the upload trigger is checked as well');
 });
 
+test('a functions deploy builds the code first, so the deployed code matches the source', () => {
+  const { functions } = readJson('firebase.json');
+  assert.equal(functions.source, 'functions');
+  assert.deepEqual(functions.predeploy, ['npm --prefix "$RESOURCE_DIR" run build']);
+});
+
 test('no project is the default, so every deploy names its project', () => {
   const rc = readJson('.firebaserc');
   assert.equal(rc.projects.default, undefined);

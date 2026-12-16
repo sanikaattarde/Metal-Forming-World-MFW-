@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: MFW's permissions guide for the first functions deploy, and the agreements of 16 December 2026 (cloud set-up S-03), 2026-12-16
+
+- **Agreements:** MFW agrees to the test plan of `DEPLOYMENT_PLAN.md` section 4.1, to Mumbai and to `com.metalformingworld.app`, and Yuvraj Gaykhe agrees to the two environments (reported by Sanika Attarde, not filed). Test accounts and test files may now be made. Recorded in DEC-023, DEC-031, OQ-40, OQ-41, OQ-42 and R17; the written copies are still to be filed.
+- **Guide:** MFW cannot hold a shared-screen call, so `OWNER_PERMISSIONS_GUIDE.md` gives MFW two steps: give Sanika Attarde Project IAM Admin and Cloud Run Admin for the deploy, then remove them and check the result. It lists every permission given to the service accounts, with the reason. `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.2 points to it.
+- **Trial deploy:** a functions deploy as an Editor stopped before creating any function, turned on the APIs functions need, and named four project grants. The default compute service account exists and has no role (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.3).
+- **Build hook:** `backend/firebase.json` builds the functions before each deploy, checked by a new test in `backend/test/u12-region-and-hosting.test.mjs`.
+
 ### Changed: the access rules and the admin panel deployed to MFW's production project (cloud set-up S-06, part), 2026-12-16
 
 - **Deployed:** the Firestore rules and indexes and the Storage rules from `main` at `ebf1b41`, and the admin panel to https://mfw-magazine-prod.web.app (CFG-12), with `--project prod`. The functions are not deployed; they wait for MFW's Owner call (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.2). No test account or test file was made.

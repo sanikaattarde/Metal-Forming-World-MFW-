@@ -82,7 +82,9 @@ Made by Sanika Attarde (WS-A) with the Firebase command line tools, signed in as
 | Firestore rules and indexes, Storage rules | `main` at `ebf1b41`, after a dry run that compiled both rule files | Signed-out reads: `categories/<missing>` answers 404 (public read allowed), `config/private` and `users/<missing>` answer 403, and a file in `issues/` answers 403. The console's deny-all rules are replaced |
 | Admin panel on Hosting | Its source at `main` `ebf1b41`, deployed from `ec7b6c8`, which moves the Hosting folder inside `backend/` | https://mfw-magazine-prod.web.app and the `firebaseapp.com` address show the sign-in page, with no console error. The page has `no-cache`, `nosniff`, `DENY` and `no-referrer`, a hashed script has the year's cache, and any other path returns the page itself |
 
-The functions are not deployed: they wait for the Owner call (section 4.2). Until then the panel's sign-in reaches Firebase Authentication, but every call to a function fails.
+A trial deploy of the functions, from `main` at `3993e64` with the build hook added in the next merge, stopped before creating any function. On the way it turned on the APIs that functions need (Cloud Functions, Cloud Build, Artifact Registry, Cloud Run, Eventarc and Firebase Extensions), and named four project grants an Editor cannot make: Pub/Sub Publisher for the Cloud Storage service agent, Service Account Token Creator for the Pub/Sub service agent, and Cloud Run Invoker and Eventarc Event Receiver for the default compute service account. The default compute service account exists and has no role. `OWNER_PERMISSIONS_GUIDE.md` section 4 lists these with the roles the build and the running functions need.
+
+The functions are not deployed: they wait for MFW's steps in `OWNER_PERMISSIONS_GUIDE.md` (section 4.2). Until then the panel's sign-in reaches Firebase Authentication, but every call to a function fails.
 
 
 ## 3. Ask MFW When Access Is Granted
@@ -135,6 +137,8 @@ NOT VERIFIED. Expected from Google Cloud's permission model on 16 December 2026,
 MFW either grants the developer who deploys a role that can change IAM policies for the set-up, removed afterwards, or makes these grants on a shared screen. The holder of each grant is recorded (S-12).
 
 ### 4.2 The Owner Call for the Functions
+
+Update of 16 December 2026: MFW cannot hold a shared-screen call and asked for a step-by-step guide instead (reported by Sanika Attarde, not filed). The guide is `OWNER_PERMISSIONS_GUIDE.md`, written after the trial deploy below named the missing grants. It replaces the call steps of this section: MFW gives Sanika Attarde Project IAM Admin and Cloud Run Admin for the deploy, Sanika Attarde makes the grants it lists and deploys, and MFW then removes the two roles.
 
 NOT VERIFIED, as section 4.1. MFW chose on 16 December 2026 to make the grants itself, on a call with a shared screen. Before the call, the deploying developer tries the functions deploy once as an Editor: the Firebase command line tools stop when a project role is missing and name the grants they need. Their names replace the list below where the two differ.
 
