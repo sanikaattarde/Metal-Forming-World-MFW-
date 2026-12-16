@@ -32,6 +32,12 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: the access rules and the admin panel deployed to MFW's production project (cloud set-up S-06, part), 2026-12-16
+
+- **Deployed:** the Firestore rules and indexes and the Storage rules from `main` at `ebf1b41`, and the admin panel to https://mfw-magazine-prod.web.app (CFG-12), with `--project prod`. The functions are not deployed; they wait for MFW's Owner call (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.2). No test account or test file was made.
+- **Hosting fix:** the Firebase command line tools refused `../admin/dist`, a folder outside `backend/`, which the Hosting emulator had accepted. The Hosting predeploy hook now builds the panel and `backend/scripts/stage-admin.mjs` copies it into `backend/admin-dist/` (ignored by Git), refusing a build whose project is not the one being deployed, so a panel built for the emulators is never published. Three new tests in `backend/test/u12-region-and-hosting.test.mjs`.
+- **Checked live:** the sign-in page loads with no console error, the headers match `firebase.json`, and signed-out reads show the repository's rules in force (a public path answers 404, private paths and issue files 403). Recorded in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.3, `DEPLOYMENT_PLAN.md` (ENV-PROD, CFG-12, section 7.5), `backend/README.md` and `admin/README.md`.
+
 ### Changed: MFW's production project set up for the app, with testing there before launch (cloud set-up S-03, T-01.3), 2026-12-16
 
 - **No test project:** MFW declines a test project because of its cost (reported by Sanika Attarde, not filed). `DEPLOYMENT_PLAN.md` section 4.1 proposes testing in `mfw-magazine-prod` on synthetic data only, then a recorded wipe before MFW enters content. MFW is asked to agree it in writing; until then, deploys go ahead but no test account or test file is made. Recorded in DEC-023, DEC-024, OQ-40, R17 (MITIGATING), `TESTING_STRATEGY.md`, `TEST_DATA_AND_FIXTURES.md` and the release sequence of `DEPLOYMENT_PLAN.md` section 8.

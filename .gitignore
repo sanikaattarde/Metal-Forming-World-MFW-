@@ -86,6 +86,8 @@ Thumbs.db
 *.log
 build/
 dist/
+# The admin panel build that the Hosting predeploy hook copies in (backend/scripts/stage-admin.mjs).
+/backend/admin-dist/
 coverage/
 
 # ---------------------------------------------------------------------------

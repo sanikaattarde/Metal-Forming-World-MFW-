@@ -10,7 +10,11 @@
     "source": "functions"
   },
   "hosting": {
-    "public": "../admin/dist",
+    "public": "admin-dist",
+    "predeploy": [
+      "npm --prefix \"$PROJECT_DIR/../admin\" run build",
+      "node \"$PROJECT_DIR/scripts/stage-admin.mjs\" \"$PROJECT_DIR/../admin/dist\" \"$PROJECT_DIR/admin-dist\" \"$GCLOUD_PROJECT\""
+    ],
     "ignore": ["**/.*"],
     "rewrites": [{ "source": "**", "destination": "/index.html" }],
     "headers": [
