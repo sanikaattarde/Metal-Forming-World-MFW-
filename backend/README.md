@@ -1,6 +1,6 @@
 # MFW backend
 
-The backend on Firebase (DEC-003, AGREED). This folder holds the Cloud Firestore and Cloud Storage access rules (MOD13-P1-T01 to T03), the Cloud Functions in `functions/` (TypeScript, DEC-025), and their tests on the local emulators. Nothing here is deployed: no cloud project exists yet (`Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md`), and ENV-TEST waits for MFW's answer to OQ-40.
+The backend on Firebase (DEC-003, AGREED). This folder holds the Cloud Firestore and Cloud Storage access rules (MOD13-P1-T01 to T03), the Cloud Functions in `functions/` (TypeScript, DEC-025), and their tests on the local emulators. Nothing here is deployed. MFW's production project `mfw-magazine-prod` exists since 15 December 2026, and nothing goes there before ENV-TEST passes; ENV-TEST waits for MFW's answer to OQ-40 (`Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md`). `.firebaserc` names that project as the alias `prod` and sets no default project, so a deploy must name its project. Every function runs in asia-south1, where the project's database and bucket are (`functions/src/region.ts`). `firebase.json` also holds the Hosting entry for the admin panel (`Documentation/DEPLOYMENT_PLAN.md` section 7.5).
 
 The functions were first built on the emulator spike, branch `spike/sa-backend-rules`. Its notes, `backend/spike/01-*.md` to `10-*.md` on that branch, hold the findings and the deliberate-break checks; a code comment that says "spike note 07" points there.
 

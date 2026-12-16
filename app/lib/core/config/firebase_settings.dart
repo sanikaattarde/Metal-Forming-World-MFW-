@@ -116,6 +116,13 @@ final class FirebaseSettings {
   static const String emulatorApiKey =
       'A-emulator-only-placeholder-not-a-key-0';
 
+  /// CFG-02, the region of the backend's functions: asia-south1 (Mumbai),
+  /// where MFW's database and bucket were created on 15 December 2026. It is
+  /// the same in every environment, the emulators included, and matches
+  /// `backend/functions/src/region.ts`. A call to another region finds no
+  /// function.
+  static const String functionsRegion = 'asia-south1';
+
   /// CFG-01, the Firebase project identifier.
   static const String projectIdKey = 'CFG_01_BACKEND_PROJECT_ID';
 

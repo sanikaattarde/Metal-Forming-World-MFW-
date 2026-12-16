@@ -62,7 +62,9 @@ Future<FirebaseServices> startFirebase(FirebaseSettings settings) async {
     ),
   );
   final FirebaseAuth auth = FirebaseAuth.instance;
-  final FirebaseFunctions functions = FirebaseFunctions.instance;
+  final FirebaseFunctions functions = FirebaseFunctions.instanceFor(
+    region: FirebaseSettings.functionsRegion,
+  );
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   // A project's default bucket: the newer name for a cloud project created

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../../core/config/firebase_settings.dart';
 import '../domain/backend_calls.dart';
 import 'firebase_backend_calls.dart';
 
@@ -39,7 +40,7 @@ final class EmulatorBackendCalls implements BackendCalls {
     Map<String, Object?> data,
   ) async {
     final Uri uri = _origin.replace(
-      path: '/$_projectId/us-central1/$operation',
+      path: '/$_projectId/${FirebaseSettings.functionsRegion}/$operation',
     );
     final String? token = await _idToken();
     Map<String, Object?> reply;

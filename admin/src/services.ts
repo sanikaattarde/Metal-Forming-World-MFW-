@@ -17,6 +17,11 @@ import type { SignInDeps } from './signIn';
 import { resumableUpload } from './upload';
 import type { UploadAddress } from './upload';
 
+// CFG-02: the functions run in asia-south1 (Mumbai), where MFW's database and bucket were created on
+// 15 December 2026, in every environment and on the emulators (backend/functions/src/region.ts). A call to
+// another region finds no function.
+export const FUNCTIONS_REGION = 'asia-south1';
+
 export const EMULATOR = {
   projectId: 'demo-mfw',
   apiKey: 'fake-api-key',
@@ -105,17 +110,17 @@ export function emulatorBackend(authUrl: string = EMULATOR.authUrl, name?: strin
   const app = initializeApp({ apiKey: EMULATOR.apiKey, projectId: EMULATOR.projectId }, name);
   const auth = initializeAuth(app, AUTH_OPTIONS);
   connectAuthEmulator(auth, authUrl, { disableWarnings: true });
-  const functions = getFunctions(app);
+  const functions = getFunctions(app, FUNCTIONS_REGION);
   connectFunctionsEmulator(functions, EMULATOR.functionsHost, functionsPort);
   const firestore = getFirestore(app);
   connectFirestoreEmulator(firestore, EMULATOR.firestoreHost, EMULATOR.firestorePort);
   return { auth, functions, firestore };
 }
 
-// A real project. The functions' region is the default until DEC-031 sets one (OQ-41).
+// A real project, with its functions in FUNCTIONS_REGION.
 export function projectBackend(config: ProjectConfig, name?: string): Backend {
   const app = initializeApp(config, name);
-  return { auth: initializeAuth(app, AUTH_OPTIONS), functions: getFunctions(app), firestore: getFirestore(app) };
+  return { auth: initializeAuth(app, AUTH_OPTIONS), functions: getFunctions(app, FUNCTIONS_REGION), firestore: getFirestore(app) };
 }
 
 export function readsThrough(firestore: Firestore): Reads {
