@@ -32,6 +32,12 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: function sizing for the project's CPU quota and large uploads (cloud set-up S-08), 2026-12-18
+
+- **CPU:** every function now takes the CPU share of its memory (`cpu: 'gcf_gen1'`, about 0.17 vCPU at 256 MiB) instead of a whole vCPU (`backend/functions/src/region.ts`). With a whole vCPU each, the 26 functions could not all run inside the project's Cloud Run quota of 20 vCPU in asia-south1: during the smoke checks five of them were refused with "exceeded its quota limit for run.googleapis.com/cpu_allocation".
+- **Upload check:** `onUploadFinalized` reads the whole file into memory, so it now has 1 GiB, a whole vCPU and 300 seconds. The default 256 MiB could not hold a PDF at the 150 MB limit; the emulators set no memory limit, so no test had caught it.
+- **Tests:** two checks in group U12; the backend suite passes 1312 of 1312.
+
 ### Added: the settings step and the pre-launch settings of mfw-magazine-prod (cloud set-up S-07), 2026-12-18
 
 - **Script:** `backend/scripts/write-settings.mjs` writes `config/public` and `config/private` from `backend/scripts/settings.prelaunch.json`. It checks every value with the functions' own checks before writing, reads the result back the way the functions read it, and has the same target guards as OP-42. Tests in group G24.

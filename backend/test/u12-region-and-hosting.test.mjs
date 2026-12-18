@@ -19,6 +19,23 @@ test('every function runs in asia-south1, the region of the database and the buc
   assert.ok(functions.onUploadFinalized.__endpoint.eventTrigger, 'the upload trigger is checked as well');
 });
 
+test('every callable takes the CPU share of its memory, so 26 functions fit the 20 vCPU quota', async () => {
+  const functions = await import('../functions/dist/index.js');
+  for (const [name, fn] of Object.entries(functions)) {
+    if (name === 'onUploadFinalized') continue;
+    assert.equal(fn.__endpoint?.cpu, 'gcf_gen1', name);
+  }
+});
+
+test('the upload check has the memory, CPU and time for a PDF at the upload limit', async () => {
+  const { onUploadFinalized } = await import('../functions/dist/index.js');
+  const endpoint = onUploadFinalized.__endpoint;
+  assert.equal(endpoint.availableMemoryMb, 1024);
+  assert.equal(endpoint.cpu, 1);
+  assert.equal(endpoint.timeoutSeconds, 300);
+  assert.ok(endpoint.availableMemoryMb * 1024 * 1024 > 157286400 * 2, 'room for the file and a copy of it');
+});
+
 test('a functions deploy builds the code first, so the deployed code matches the source', () => {
   const { functions } = readJson('firebase.json');
   assert.equal(functions.source, 'functions');
