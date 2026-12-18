@@ -37,6 +37,12 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/default_notification_channel_id" />
+        <!-- CFG-11: Crashlytics sends nothing until the app switches it on
+             at startup, which it does only when the build's crash-reporting
+             switch is true (DEC-028). -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

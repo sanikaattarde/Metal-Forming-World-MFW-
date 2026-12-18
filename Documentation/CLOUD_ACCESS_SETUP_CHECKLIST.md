@@ -174,6 +174,16 @@ The two gaps of section 2.6, closed from MFW's website on Sanika Attarde's instr
 | The notification categories | New editions (`new-editions`), Event Coverage (`event-coverage`) and Industry News (`industry-news`): the three fixed categories of the working position (OQ-18: new issues, expo specials, major news), the last two named as the website's News sections |
 | The test records FX-SEG-01 and FX-NCAT-01 deleted | Nothing referred to the segment: no reader and no issue. The send record of "FX-NOT-01 Smoke test" keeps the old category identifier and goes at the launch wipe |
 
+### 2.8 Crash Reporting and SM-10, 19 December 2026
+
+Sanika Attarde chose Firebase Crashlytics for OQ-23's crash part, as TD-16 proposes (CFG-11, PROVISIONAL). The app sends reports through `CrashlyticsSink` (DEP-104) on the branch `feat/sa-crashlytics`.
+
+| ID | Result | Evidence |
+|---|---|---|
+| SM-10 | PASS | A debug build of that branch with `MFW_ENV=test` and `CFG_11_CRASH_REPORTING_ENABLED=true`, on the Android 16 emulator. Crashlytics 21.0.1 started with collection off from the manifest, and the app switched it on at start-up. A crash forced with `adb shell am crash` was sent on the next start, and at 18:52 UTC the console showed one crash from one user: `RemoteServiceException$CrashedByAdbException`, "shell-induced crash", version 0.1.0 |
+
+Not covered: iOS, which needs a build on a device or simulator with the Apple push and signing set-up (CFG-10), and a crash from Dart code on a device, which the unit tests of the adapter cover instead. The test crash is test data: its Crashlytics issue is closed at the launch wipe (`DEPLOYMENT_PLAN.md` section 4.1).
+
 ## 3. Ask MFW When Access Is Granted
 
 Information to record, never secrets. No password, key or token goes into the repository, a pull request or a chat message (`CODING_STANDARDS.md` section 13; `DEPLOYMENT_PLAN.md` section 5.1).

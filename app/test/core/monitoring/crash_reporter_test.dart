@@ -1,7 +1,7 @@
 // MOD02-P2-T01: crash reports with no reader identity (NFR-OBS-001,
 // DATA-014), redacted, off unless CFG-11 switches them on, and never
-// throwing. No crash service is connected (DEC-028, C-07), so the forced
-// crash on Android and iOS waits for it.
+// throwing. The Crashlytics adapter has its own tests, and the forced crash
+// on a device is SM-10 (DEPLOYMENT_PLAN.md section 6).
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';

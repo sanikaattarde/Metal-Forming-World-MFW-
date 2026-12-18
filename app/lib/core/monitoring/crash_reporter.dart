@@ -36,15 +36,15 @@ final class CrashReport {
   final bool fatal;
 }
 
-/// Where reports go: MFW's crash service, which DEC-028 and C-07 leave to
-/// confirm. It has no way to name a reader: no user identifier can be set
-/// (NFR-OBS-001). None is connected, so [NoCrashSink] is the only one.
+/// Where reports go: Firebase Crashlytics in the app (`CrashlyticsSink`,
+/// DEC-028). It has no way to name a reader: no user identifier can be set
+/// (NFR-OBS-001).
 abstract interface class CrashSink {
   /// Sends [report].
   Future<void> send(CrashReport report);
 }
 
-/// Sends nothing: no crash service is connected yet.
+/// Sends nothing: for a build with crash reporting off, and for tests.
 final class NoCrashSink implements CrashSink {
   /// Creates the sink.
   const NoCrashSink();
