@@ -16,7 +16,9 @@ dependencies:
   crypto: ^3.0.7
   firebase_auth: ^7.0.1
   firebase_core: ^5.1.0
-  firebase_crashlytics: ^6.2.0
+  # Exact: each FlutterFire plugin pins one iOS Firebase SDK version, and 6.0.1 is the
+  # release that matches firebase_messaging 17.0.1 (13.1.1). Move them together (DEP-104).
+  firebase_crashlytics: 6.0.1
   firebase_messaging: ^17.0.1
   flutter:
     sdk: flutter

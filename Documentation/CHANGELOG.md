@@ -32,6 +32,12 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: the iOS build after Crashlytics was added (QG-06), 2026-12-19
+
+- **Problem:** `firebase_crashlytics` 6.2.0 needs the iOS Firebase SDK 13.3, and `firebase_messaging` 17.0.1 pins 13.1.1, so Xcode could not resolve the packages and QG-06 failed on `main`. The local check before the merge missed it, because its exit code was hidden.
+- **Fix:** `firebase_crashlytics` pinned at 6.0.1, the release that matches the other FlutterFire packages (13.1.1), with a note in `app/pubspec.yaml` and DEP-104 to move them together.
+- **Checks:** `flutter build ios --no-codesign` exits 0, `flutter analyze` finds no issues, `flutter test` passes, and on the Android emulator Crashlytics 21.0.1 still starts and is switched on by CFG-11.
+
 ### Changed: MFW's logo as the app icon, in place of Flutter's default, 2026-12-19
 
 - **Icons:** the Android launcher icon and every iOS app icon in `AppIcon.appiconset`, the 1024 pixel store icon included, show MFW's whole logo scaled into a white square, with no transparency on iOS. Android 8 and later gets an adaptive icon, `mipmap-anydpi-v26/ic_launcher.xml`, with the logo inside the 66 dp safe zone on a white background, which the Android 12 splash screen also shows.
