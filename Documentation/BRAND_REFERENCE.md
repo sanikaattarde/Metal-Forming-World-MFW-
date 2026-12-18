@@ -19,6 +19,7 @@
 |---|---|---|
 | 0.1 | 8 November 2026 | First record: MFW's direction as reported on 8 November 2026, the colours, fonts, type scale and page patterns read from the public website and its web logo, the contrast of the colour pairs, what the supplied logo file and the three issues show (section 7, read once YG allowed tools to open them), and what was not inspected. It also records YG's report of the same day that the website's colours and fonts are used in the app as they are, as the working position of section 4.3. Revised on 9 November 2026 after the review of pull request #56: section 7 says which tool read the four files, what left YG's Mac, and that a reference to MFW's permission is added once it is filed. |
 | 0.2 | 15 November 2026 | Section 8 item 2: the admin panel now carries the logo, the fonts and the colours, with the whole logo as its tab icon (PROVISIONAL until M2). |
+| 0.3 | 19 December 2026 | Section 8 item 3: the app's launcher and app icons are the whole logo in a white square, in place of Flutter's default icon (PROVISIONAL until M2). |
 
 ### 1.1 Related documents
 
@@ -239,7 +240,7 @@ The magazine fonts Frutiger LT Std, Helvetica LT Std, Arial and Acumin are not p
 
 1. MOD16-P1-T01 draws its tokens from sections 4.3 and 5 only, on the working position that the website's values are used as they are. It adds no other colour or font. A role with no website value (error, success, warning) is the team's proposal, preferring colours the website's kit already defines, and MFW sees it at M2.
 2. The admin panel uses the same tokens (`DESIGN_TOKENS.md` section 8a, 15 November 2026, PROVISIONAL): the logo on the sign-in page and at the top of the side menu, the website's fonts and colours, square corners, and the short red rule under page headings (section 6). The browser tab icon is the whole logo scaled into a white square, not cropped or redrawn. Its screens are WS-A work, and MFW approves the look with the screens at M2.
-3. The logo is used only from the file MFW supplied, never redrawn. The app shows `app/assets/brand/mfw_logo.png`, an RGB picture of that file at 1200 by 264 pixels, made with PyMuPDF on 14 November 2026 and kept in Git with MFW's approval (reported by YG, a WhatsApp message from MFW, not filed; the DEC-024 exception in `DECISION_LOG.md`). The widget `MfwLogo` sets only its height.
+3. The logo is used only from the file MFW supplied, never redrawn. The app shows `app/assets/brand/mfw_logo.png`, an RGB picture of that file at 1200 by 264 pixels, made with PyMuPDF on 14 November 2026 and kept in Git with MFW's approval (reported by YG, a WhatsApp message from MFW, not filed; the DEC-024 exception in `DECISION_LOG.md`). The widget `MfwLogo` sets only its height. The app's Android and iOS icons are the same whole logo scaled into a white square, as the admin tab icon is, made from that file by `app/tool/make_app_icons.py` (19 December 2026, PROVISIONAL until M2).
 4. The low-fi prototype of T-02.1 (pull request #53) stays greyscale. This reference does not change it.
 5. MFW approves the look when it approves the screens at M2. This document approves nothing.
 
