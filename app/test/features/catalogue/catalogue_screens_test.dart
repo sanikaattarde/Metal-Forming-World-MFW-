@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +36,8 @@ final class Recorded {
     onSignIn: () => calls.add('sign in'),
     onRegister: () => calls.add('register'),
     onContinueSignUp: () => calls.add('continue'),
+    onDeleteDownload: (IssueSummary issue) =>
+        calls.add('delete ${issue.issueId}'),
   );
 }
 
@@ -43,6 +47,7 @@ Future<void> pumpDetails(
   ValueListenable<AccessState> state,
   IssueDetailsActions actions, {
   String issueId = 'fx-iss-01',
+  Stream<bool> Function(String issueId)? keptCopy,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -52,6 +57,7 @@ Future<void> pumpDetails(
         catalogue: catalogue,
         accessState: state,
         actions: actions,
+        keptCopy: keptCopy,
       ),
     ),
   );
@@ -417,6 +423,55 @@ void main() {
       state.value = AccessState.fullAccess;
       await tester.pump();
       expect(find.text('Read'), findsOneWidget);
+    });
+
+    testWidgets('a kept copy shows Downloaded and Delete download in place of '
+        'Download, and Download returns when the copy goes [FR-DL-008, '
+        'FR-DL-009]', (WidgetTester tester) async {
+      final Recorded recorded = Recorded();
+      final StreamController<bool> kept = StreamController<bool>();
+      addTearDown(kept.close);
+      final List<String> watched = <String>[];
+      await pumpDetails(
+        tester,
+        FakeCatalogueRepository.fromFixtures(),
+        ValueNotifier<AccessState>(AccessState.fullAccess),
+        recorded.actions(),
+        keptCopy: (String issueId) {
+          watched.add(issueId);
+          return kept.stream;
+        },
+      );
+      kept.add(true);
+      await tester.pumpAndSettle();
+
+      expect(watched, <String>['fx-iss-01']);
+      expect(find.text('Read'), findsOneWidget);
+      expect(find.text('Downloaded'), findsOneWidget);
+      expect(find.text('Download'), findsNothing);
+      await tester.tap(find.text('Delete download'));
+      expect(recorded.calls, <String>['delete fx-iss-01']);
+
+      kept.add(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Downloaded'), findsNothing);
+      expect(find.text('Delete download'), findsNothing);
+      expect(find.text('Download'), findsOneWidget);
+    });
+
+    testWidgets('Download shows until the device says whether a copy is kept', (
+      WidgetTester tester,
+    ) async {
+      await pumpDetails(
+        tester,
+        FakeCatalogueRepository.fromFixtures(),
+        ValueNotifier<AccessState>(AccessState.fullAccess),
+        Recorded().actions(),
+        keptCopy: (String _) => const Stream<bool>.empty(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Download'), findsOneWidget);
+      expect(find.text('Downloaded'), findsNothing);
     });
 
     testWidgets('without downloads only Read is shown', (

@@ -6,12 +6,17 @@ import 'package:mfw_app/features/downloads/downloads.dart';
 
 import 'download_test_support.dart';
 
-Future<void> pumpScreen(WidgetTester tester, DownloadRig rig) async {
+Future<void> pumpScreen(
+  WidgetTester tester,
+  DownloadRig rig, {
+  ValueChanged<String>? onOpen,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: DownloadsScreen(
         downloads: rig.manager,
         titleOf: (String issueId) => 'Title of $issueId',
+        onOpen: onOpen,
       ),
     ),
   );
@@ -80,6 +85,24 @@ void main() {
       );
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('tapping a copy opens it, and the delete control does not '
+        '[FR-DL-007]', (WidgetTester tester) async {
+      final DownloadRig rig = DownloadRig();
+      await rig.manager.start('fx-iss-01', mobileDataAccepted: false);
+      await rig.manager.start('fx-iss-02', mobileDataAccepted: false);
+      final List<String> opened = <String>[];
+      await pumpScreen(tester, rig, onOpen: opened.add);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Title of fx-iss-02'));
+      await tester.pumpAndSettle();
+      expect(opened, <String>['fx-iss-02']);
+
+      await tester.tap(find.byTooltip(DownloadsText.deleteDownload).first);
+      await tester.pumpAndSettle();
+      expect(opened, <String>['fx-iss-02']);
     });
   });
 }
