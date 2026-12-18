@@ -413,6 +413,82 @@ void main() {
       expect(find.text('Read'), findsOneWidget);
     });
 
+    testWidgets('a copy in the Downloads tab opens in the reader with no '
+        'connection, and Close returns to the list [FR-DL-007, NFR-OFF-001]', (
+      WidgetTester tester,
+    ) async {
+      final FakeAuthService auth = FakeAuthService(
+        FakeServer(),
+        signedInAs: fxUsr01,
+      );
+      final _SwitchableFiles files = _SwitchableFiles(
+        FakeIssueFileService(auth, files: fxIssueFiles),
+      );
+      final FakeDownloadManager downloads = FakeDownloadManager(auth, files);
+      await downloads.start('fx-iss-01', mobileDataAccepted: true);
+      final FakeCatalogueRepository catalogue =
+          FakeCatalogueRepository.fromFixtures();
+      final GoRouter router = await pumpAppWithContent(
+        tester,
+        auth,
+        catalogue: catalogue,
+        downloads: downloads,
+        renderer: FakeRenderer(Ok<PdfDocumentHandle>(FakeDocument(4))),
+      );
+      // The device goes offline: the catalogue and the file grants fail.
+      catalogue.failure = const AppFailure(
+        FailureCode.network,
+        retryable: true,
+      );
+      files.offline = true;
+
+      router.go('/downloads');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('fx-iss-01'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(find.text('1 / 4'), findsOneWidget);
+      expect(files.requestsWhileOffline, 0);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DownloadsScreen), findsOneWidget);
+    });
+
+    testWidgets('issue details show a kept copy as Downloaded, and Delete '
+        'download removes it and offers Download again [FR-DL-008, '
+        'FR-DL-009]', (WidgetTester tester) async {
+      final FakeAuthService auth = FakeAuthService(
+        FakeServer(),
+        signedInAs: fxUsr01,
+      );
+      final FakeDownloadManager downloads = FakeDownloadManager(
+        auth,
+        FakeIssueFileService(auth, files: fxIssueFiles),
+      );
+      await downloads.start('fx-iss-01', mobileDataAccepted: true);
+      final GoRouter router = await pumpAppWithContent(
+        tester,
+        auth,
+        catalogue: FakeCatalogueRepository.fromFixtures(),
+        downloads: downloads,
+      );
+      router.go('/issues/fx-iss-01');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Read'), findsOneWidget);
+      expect(find.text('Downloaded'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Download'), findsNothing);
+
+      await tester.tap(find.text('Delete download'));
+      await tester.pumpAndSettle();
+
+      expect(await downloads.listDownloaded(), isEmpty);
+      expect(find.text('Downloaded'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Download'), findsOneWidget);
+    });
+
     testWidgets('the Library tab lists bookmarks, and one opens the reader '
         'at its page with the bookmark shown [MOD08-P2-T01, FR-BKM-006]', (
       WidgetTester tester,
@@ -524,4 +600,29 @@ void main() {
       );
     });
   });
+}
+
+/// OP-FILE-01 that answers until [offline] is set, then fails as a device
+/// with no connection does, counting the requests it refused.
+final class _SwitchableFiles implements IssueFileService {
+  _SwitchableFiles(this._online);
+
+  final IssueFileService _online;
+
+  /// Whether the device has no connection.
+  bool offline = false;
+
+  /// Requests made while [offline].
+  int requestsWhileOffline = 0;
+
+  @override
+  Future<Result<IssueFileGrant>> requestIssueFile(String issueId) async {
+    if (!offline) {
+      return _online.requestIssueFile(issueId);
+    }
+    requestsWhileOffline++;
+    return const Err<IssueFileGrant>(
+      AppFailure(FailureCode.network, retryable: true),
+    );
+  }
 }

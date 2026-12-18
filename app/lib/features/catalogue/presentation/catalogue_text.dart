@@ -90,6 +90,12 @@ abstract final class CatalogueText {
   /// Downloads a full issue (SCR-A-13).
   static const String download = DownloadsText.download;
 
+  /// Shown in place of Download when a copy is kept on the device.
+  static const String downloaded = DownloadsText.downloaded;
+
+  /// Deletes the kept copy, as on the Downloads screen (FR-DL-009).
+  static const String deleteDownload = DownloadsText.deleteDownload;
+
   /// Shown to a visitor on SCR-A-12.
   static const String visitorNotice =
       'Sign in to read and download full editions.';

@@ -20,6 +20,7 @@ final class IssueDetailsActions {
     required this.onRegister,
     required this.onContinueSignUp,
     this.onDownload,
+    this.onDeleteDownload,
     this.onBack,
   });
 
@@ -28,6 +29,9 @@ final class IssueDetailsActions {
 
   /// Opens the download sheet (SCR-A-13), when downloads are available.
   final ValueChanged<IssueSummary>? onDownload;
+
+  /// Deletes the kept copy of the issue (RS FR-DL-009).
+  final ValueChanged<IssueSummary>? onDeleteDownload;
 
   /// Goes to sign in (SCR-A-01).
   final VoidCallback onSignIn;
@@ -57,8 +61,13 @@ class IssueDetailsScreen extends StatefulWidget {
     required this.accessState,
     required this.actions,
     this.appBarActions,
+    this.keptCopy,
     super.key,
   });
+
+  /// Whether a copy of an issue is kept on the device, as it changes. While
+  /// one is, the page shows it in place of Download (RS FR-DL-008).
+  final Stream<bool> Function(String issueId)? keptCopy;
 
   /// The issue shown.
   final String issueId;
@@ -134,6 +143,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen>
                 content: value,
                 state: state,
                 actions: widget.actions,
+                keptCopy: widget.keptCopy,
               ),
             ),
           ),
@@ -204,11 +214,13 @@ class _Details extends StatelessWidget {
     required this.content,
     required this.state,
     required this.actions,
+    this.keptCopy,
   });
 
   final IssueContent content;
   final AccessState state;
   final IssueDetailsActions actions;
+  final Stream<bool> Function(String issueId)? keptCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -295,9 +307,11 @@ class _Details extends StatelessWidget {
       if (actions.onDownload
           case final ValueChanged<IssueSummary> download) ...<Widget>[
         const SizedBox(height: MfwSpace.sm),
-        OutlinedButton(
-          onPressed: () => download(issue),
-          child: const Text(CatalogueText.download),
+        _DownloadAction(
+          issue: issue,
+          onDownload: download,
+          onDelete: actions.onDeleteDownload,
+          keptCopy: keptCopy,
         ),
       ],
     ],
@@ -328,6 +342,76 @@ class _Details extends StatelessWidget {
       ),
     ],
   };
+}
+
+/// Download for an issue with no kept copy; for a kept one, "Downloaded"
+/// with its delete action. Until the device answers, Download shows.
+class _DownloadAction extends StatefulWidget {
+  const _DownloadAction({
+    required this.issue,
+    required this.onDownload,
+    this.onDelete,
+    this.keptCopy,
+  });
+
+  final IssueSummary issue;
+  final ValueChanged<IssueSummary> onDownload;
+  final ValueChanged<IssueSummary>? onDelete;
+  final Stream<bool> Function(String issueId)? keptCopy;
+
+  @override
+  State<_DownloadAction> createState() => _DownloadActionState();
+}
+
+class _DownloadActionState extends State<_DownloadAction> {
+  Stream<bool>? _kept;
+
+  @override
+  void initState() {
+    super.initState();
+    _kept = widget.keptCopy?.call(widget.issue.issueId);
+  }
+
+  @override
+  void didUpdateWidget(_DownloadAction oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The shell passes a new function on each build, so only another issue
+    // is watched afresh.
+    if (oldWidget.issue.issueId != widget.issue.issueId) {
+      _kept = widget.keptCopy?.call(widget.issue.issueId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<bool>(
+      stream: _kept,
+      builder: (BuildContext context, AsyncSnapshot<bool> kept) {
+        if (kept.data != true) {
+          return OutlinedButton(
+            onPressed: () => widget.onDownload(widget.issue),
+            child: const Text(CatalogueText.download),
+          );
+        }
+        final ValueChanged<IssueSummary>? delete = widget.onDelete;
+        return Row(
+          children: <Widget>[
+            const Icon(Icons.download_done),
+            const SizedBox(width: MfwSpace.sm),
+            const Expanded(
+              child: Text(CatalogueText.downloaded, style: MfwType.body),
+            ),
+            if (delete != null)
+              TextButton.icon(
+                onPressed: () => delete(widget.issue),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text(CatalogueText.deleteDownload),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// A published issue with its category's name.

@@ -39,7 +39,16 @@ RouteScreens withContentScreens(
       ? base
       : base.withContent(
           downloads: (BuildContext context, GoRouterState state) =>
-              _DownloadsTab(downloads: downloads, titles: titles),
+              _DownloadsTab(
+                downloads: downloads,
+                titles: titles,
+                // The reader opens the kept copy with no network
+                // (FR-DL-007), the same route as Read on the issue page.
+                onOpen: renderer == null
+                    ? null
+                    : (String issueId) =>
+                          unawaited(context.push(AppRoutes.reader(issueId))),
+              ),
           reader: renderer == null
               ? null
               : (BuildContext context, GoRouterState state) {
@@ -176,6 +185,9 @@ RouteScreens withContentScreens(
           if (library != null && state == AccessState.fullAccess)
             FavouriteButton(library: library, issueId: issue.issueId),
         ],
+        keptCopy: downloads == null
+            ? null
+            : (String id) => _keptCopy(downloads, id),
         actions: IssueDetailsActions(
           onRead: (IssueSummary issue) {
             // Read downloads first (OQ-08 working position), so the title
@@ -189,6 +201,10 @@ RouteScreens withContentScreens(
                   _keepTitle(titles, issue);
                   unawaited(showDownloadSheet(context, downloads, issue));
                 },
+          onDeleteDownload: downloads == null
+              ? null
+              : (IssueSummary issue) =>
+                    unawaited(_deleteDownload(context, downloads, issue)),
           onSignIn: () => context.go(returningTo(AppRoutes.signIn, here)),
           onRegister: () => context.go(returningTo(AppRoutes.register, here)),
           onContinueSignUp: () {
@@ -243,6 +259,35 @@ Future<void> showDownloadSheet(
   ),
 );
 
+/// Whether a copy of [issueId] is kept on the device. A temporary copy made
+/// by Read goes when the reader closes, so it does not count
+/// (MOD06-P3-T01).
+Stream<bool> _keptCopy(DownloadManager downloads, String issueId) => downloads
+    .watch(issueId)
+    .map(
+      (DownloadStatus status) =>
+          status is Downloaded &&
+          !(downloads is TemporaryCopies &&
+              (downloads as TemporaryCopies).isTemporary(issueId)),
+    )
+    .distinct();
+
+/// Deletes the kept copy of [issue], as on the Downloads screen, and says
+/// so when that fails.
+Future<void> _deleteDownload(
+  BuildContext context,
+  DownloadManager downloads,
+  IssueSummary issue,
+) async {
+  final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+  final Result<void> result = await downloads.delete(issue.issueId);
+  if (result case Err<void>(:final AppFailure failure)) {
+    messenger?.showSnackBar(
+      SnackBar(content: Text(DownloadsText.failure(failure))),
+    );
+  }
+}
+
 /// Keeps [issue]'s title beside the files, for the offline lists. A title
 /// that cannot be written leaves the identifier shown instead.
 void _keepTitle(IssueTitles? titles, IssueSummary issue) {
@@ -255,10 +300,11 @@ void _keepTitle(IssueTitles? titles, IssueSummary issue) {
 /// with no network (NFR-OFF-001). The titles are read once; one kept later
 /// is found in memory, so a copy finished since shows its title.
 class _DownloadsTab extends StatefulWidget {
-  const _DownloadsTab({required this.downloads, this.titles});
+  const _DownloadsTab({required this.downloads, this.titles, this.onOpen});
 
   final DownloadManager downloads;
   final IssueTitles? titles;
+  final ValueChanged<String>? onOpen;
 
   @override
   State<_DownloadsTab> createState() => _DownloadsTabState();
@@ -273,7 +319,10 @@ class _DownloadsTabState extends State<_DownloadsTab> {
   Widget build(BuildContext context) {
     final IssueTitles? store = widget.titles;
     if (store == null) {
-      return DownloadsScreen(downloads: widget.downloads);
+      return DownloadsScreen(
+        downloads: widget.downloads,
+        onOpen: widget.onOpen,
+      );
     }
     return FutureBuilder<void>(
       future: _loaded,
@@ -286,6 +335,7 @@ class _DownloadsTabState extends State<_DownloadsTab> {
         return DownloadsScreen(
           downloads: widget.downloads,
           titleOf: (String issueId) => store.titleOf(issueId) ?? issueId,
+          onOpen: widget.onOpen,
         );
       },
     );

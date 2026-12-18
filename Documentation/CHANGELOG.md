@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: the four app findings of the smoke checks (cloud set-up S-07), 2026-12-18
+
+- **App name:** the Android launcher and the notification permission prompt say "Metal Forming World", not "mfw_app" (`AndroidManifest.xml`), and the iOS display name matches (`Info.plist`).
+- **Notification channel:** `MainActivity` creates the app's own channel, "Notifications", at startup, and the manifest names it as FCM's default, so a notification no longer arrives on Firebase's fallback channel (`res/values/strings.xml`).
+- **Downloads:** tapping a kept copy on SCR-A-15 opens it in the reader, by the same route as Read on the issue page, and it opens with no connection (FR-DL-007).
+- **Issue page:** SCR-A-12 shows "Downloaded" with "Delete download" in place of Download while a copy is kept, and Download again once it is deleted (FR-DL-008, FR-DL-009). A temporary copy made by Read does not count as kept.
+- **Tests:** widget tests for both screens and through the app's routes, one with the device offline, and a configuration test for the name and channel. `flutter analyze` finds no issues and `flutter test` passes.
+
 ### Changed: the smoke checks run in MFW's production project before launch (cloud set-up S-07), 2026-12-18
 
 - **Results:** the ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6 ran in `mfw-magazine-prod` under section 4.1, with a debug build of the app on an Android emulator and the deployed admin panel. SM-01 to SM-09, SM-11 and SM-12 pass; SM-10 is BLOCKED until a crash reporting service is chosen (OQ-23).
