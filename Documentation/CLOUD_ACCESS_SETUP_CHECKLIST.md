@@ -100,6 +100,24 @@ Checked: `firebase functions:list` shows 26 functions in asia-south1, 25 callabl
 
 **For MFW:** 20 vCPU at once is enough for testing, but could limit the live app at busy times. MFW can ask Google for more on the console's Quotas page (Cloud Run Admin API, Total CPU allocation, asia-south1) at no cost for the request itself.
 
+### 2.5 Settings, Bucket CORS and the First Test Admin, 18 December 2026
+
+From Sanika Attarde's account, in Cloud Shell, on a fresh clone of `main` at `956cfe4`:
+
+| Change | Result |
+|---|---|
+| `node scripts/write-settings.mjs --project mfw-magazine-prod --confirm mfw-magazine-prod` | `config/public` and `config/private` written from `backend/scripts/settings.prelaunch.json` (DEPLOYMENT_PLAN section 5.2) and read back through the functions' own checks: the upload limit 157286400, the cover rules usable |
+| `gcloud storage buckets update gs://mfw-magazine-prod.firebasestorage.app --cors-file=storage-cors.json` | Read back with `gcloud storage buckets describe`: POST and PUT from the two admin panel addresses, the five response headers, an hour's cache |
+| A test admin account (FX-USR-08, uid `8M4PbKlRo1eynsMnL7Nzn32Lruo1`) made with Email and Password through Firebase Authentication, and its address verified through Firebase's own email | The account's email address is a developer's own and is not recorded here. The password was typed by its holder only |
+| OP-42 for that account, with the reference "Pre-launch test admin FX-USR-08, DEPLOYMENT_PLAN 4.1 step 4, removed at the launch wipe" | Answered `active_admin_count` 1. The check step (`--verify`) shows the role active, `granted_by` the step's marker, the guard count 1 and one change record |
+
+The account was made by a short script outside the repository rather than in the app, because no app build points at the project yet; it is an ordinary Email and Password account all the same. OP-42 asks the other developer to run the check step: Yuvraj Gaykhe runs `--verify` and signs below. Under DEPLOYMENT_PLAN section 4.1 this account is deleted at the launch wipe, and MFW's first admin is then made by OP-42 on MFW's written request.
+
+| Check | By | Date |
+|---|---|---|
+| OP-42 run and checked | Sanika Attarde | 18 December 2026 |
+| OP-42 checked by the other developer | Yuvraj Gaykhe | |
+
 
 ## 3. Ask MFW When Access Is Granted
 
@@ -168,7 +186,7 @@ On the call, MFW's Owner account, in the Google Cloud console under IAM and Admi
 3. Watches the developer deploy the functions with `--project prod`, and the check that the callable functions answer.
 4. Removes the two roles of step 1 from the developer. The roles of step 2 stay, and every holder is recorded (S-12).
 
-After the call, the developer writes the settings of `config/private` (CFG-05, CFG-06 and CFG-16) and sets the bucket's CORS setting from `backend/storage-cors.json`. CFG-06 is OPEN (OQ-37), so it needs a working value that both developers agree, recorded as PROVISIONAL.
+After the call (done on 18 December 2026, section 2.5), the developer writes the settings of `config/private` (CFG-05, CFG-06 and CFG-16) and sets the bucket's CORS setting from `backend/storage-cors.json`. CFG-06 is OPEN (OQ-37), so it needs a working value that both developers agree, recorded as PROVISIONAL.
 
 ## 5. What Can Be Written Now and Moved Later
 

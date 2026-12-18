@@ -36,6 +36,7 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 - **Script:** `backend/scripts/write-settings.mjs` writes `config/public` and `config/private` from `backend/scripts/settings.prelaunch.json`. It checks every value with the functions' own checks before writing, reads the result back the way the functions read it, and has the same target guards as OP-42. Tests in group G24.
 - **Values:** CFG-05 and CFG-16 at their working positions; CFG-06 at 900 seconds, chosen by Sanika Attarde on 18 December 2026 (PROVISIONAL, OQ-37 stays OPEN); CFG-03 at https://metalformingworld.com/ as a working position (OQ-39 stays OPEN); the profile gate on (BR-003); adding admins in the panel off until MFW answers OQ-58 (DEC-027); policy versions `pre-launch-1` until the real documents exist (CFG-07).
+- **Applied:** written to `mfw-magazine-prod` from Cloud Shell on `main` at `956cfe4`, together with the bucket's CORS setting from `backend/storage-cors.json`. The first test admin, FX-USR-08, was made by OP-42 and checked with `--verify`; Yuvraj Gaykhe's check is still to come. Recorded in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5 and `DEPLOYMENT_PLAN.md` section 4.1.
 
 ### Changed: the functions deployed to MFW's production project (cloud set-up S-06), 2026-12-18
 

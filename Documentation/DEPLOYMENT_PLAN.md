@@ -89,6 +89,8 @@ PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17
 6. The launch wipe, before MFW enters content (section 8, step 7): every test account is deleted from Authentication, and every Firestore document and Storage object made by the tests is deleted. The configuration of section 5.2 stays. The counts before and after are recorded, the other developer checks the project and signs the record, and MFW is told.
 7. After the wipe, tests in this project follow the ENV-PROD column of section 6 only.
 
+Test accounts made so far (step 3): FX-USR-08, the first test admin, on 18 December 2026 by OP-42 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5). The settings written for testing are in `backend/scripts/settings.prelaunch.json`. Two of them change before launch: `policy_versions` gets the versions of MFW's real documents (CFG-07), and `admin_management_enabled` follows MFW's answer to OQ-58.
+
 ## 5. Configuration and Secret Management
 
 ### 5.1 Rules
@@ -105,10 +107,10 @@ PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17
 |---|---|---|---|
 | CFG-01 | Backend project identifiers for ENV-TEST and ENV-PROD | ENV-PROD: `mfw-magazine-prod` (16 December 2026). `backend/.firebaserc` names it as the alias `prod` and sets no default project, so every deploy names its project. ENV-TEST: none, because MFW declines a test project (section 4.1) | Set for ENV-PROD. No ENV-TEST unless MFW changes its answer (OQ-40) |
 | CFG-02 | Cloud region | asia-south1 (Mumbai). The database and the bucket of `mfw-magazine-prod` were created there and cannot move. The functions run there too, set in `backend/functions/src/region.ts`; the app and the admin panel call that region | Fixed by the created project. MFW's written acceptance is still needed (OQ-41) |
-| CFG-03 | WordPress site address | None recorded before 8 November 2026. Update of 8 November 2026: https://metalformingworld.com, the website MFW shared (reported by YG, not filed) | OPEN (OQ-39): not yet given in writing as the site the app reads |
+| CFG-03 | WordPress site address | None recorded before 8 November 2026. Update of 8 November 2026: https://metalformingworld.com, the website MFW shared (reported by YG, not filed). Written to ENV-PROD as `config/private.wordpress_base_url` on 18 December 2026, as a working position, so that SM-02 can run | OPEN (OQ-39): not yet given in writing as the site the app reads |
 | CFG-04 | WordPress categories shown in the app | None recorded before 8 November 2026. Working position of 8 November 2026 (reported by YG, not filed): the nine sections of the website's News menu, the WordPress categories with IDs 7 and 11 to 18. Blog (ID 1) is not shown | OPEN (RS INT-WP-003; OQ-39): not given in writing |
-| CFG-05 | Upload size limit | 150 MB by default (RS FR-ADMIN-007). Set as `config/private.max_upload_bytes`; there is no default in code, so a missing value refuses every PDF upload. Working position of 14 November 2026 (PROVISIONAL): 157286400, which is 150 x 2²⁰ bytes, with a file of exactly the limit accepted | OPEN (OQ-30) |
-| CFG-06 | Issue-file grant lifetime | — | OPEN (OQ-37) |
+| CFG-05 | Upload size limit | 150 MB by default (RS FR-ADMIN-007). Set as `config/private.max_upload_bytes`; there is no default in code, so a missing value refuses every PDF upload. Working position of 14 November 2026 (PROVISIONAL): 157286400, which is 150 x 2²⁰ bytes, with a file of exactly the limit accepted. Written to ENV-PROD on 18 December 2026 | OPEN (OQ-30) |
+| CFG-06 | Issue-file grant lifetime | Set as `config/private.signed_url_lifetime`, in seconds, at most 3600 in code. Working position of 18 December 2026, chosen by Sanika Attarde (PROVISIONAL, Yuvraj Gaykhe's agreement not yet recorded): 900, so a link works for 15 minutes. Written to ENV-PROD by `backend/scripts/write-settings.mjs` | OPEN (OQ-37) |
 | CFG-07 | Privacy policy and terms-of-use addresses | — | MFW input (CH §12) |
 | CFG-08 | Store links used for sharing | — | OPEN (OQ-15) |
 | CFG-09 | Google Sign-In client configuration (Android package name and signing-certificate fingerprints; iOS bundle ID and URL scheme) | — | OPEN (DEC-006, OQ-42) |
@@ -118,7 +120,7 @@ PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17
 | CFG-13 | Notification categories | — | OPEN (OQ-18) |
 | CFG-14 | Admin accounts | — | MFW's admin list (CH §12); OQ-20 |
 | CFG-15 | App name and identifiers (Android application ID, iOS bundle ID) | Working position of 16 December 2026, chosen by Sanika Attarde: `com.metalformingworld.app` for both, registered as the Android and Apple apps of `mfw-magazine-prod`. The Android build uses it (`app/android/app/build.gradle.kts`). The Xcode project keeps its local test bundle ID until MFW's Apple Developer team exists, so the identifier is not claimed under a developer's own team. The app name is not decided | OPEN (OQ-42). MFW confirms it in writing before any Google Play or App Store set-up. Until then a change means registering the apps again |
-| CFG-16 | Cover image rules | Set as `config/private.cover_rules`; there is no default in code, so a missing or unusable value refuses every cover upload. Working position of 14 November 2026 (PROVISIONAL): `max_bytes` 5242880 (5 x 2²⁰), `min_width_px` 600, `min_height_ratio` 1.27, `max_height_ratio` 1.56, `stored_max_width_px` 1600 | OPEN (OQ-22) |
+| CFG-16 | Cover image rules | Set as `config/private.cover_rules`; there is no default in code, so a missing or unusable value refuses every cover upload. Working position of 14 November 2026 (PROVISIONAL): `max_bytes` 5242880 (5 x 2²⁰), `min_width_px` 600, `min_height_ratio` 1.27, `max_height_ratio` 1.56, `stored_max_width_px` 1600. Written to ENV-PROD on 18 December 2026 | OPEN (OQ-22) |
 
 ## 6. Verification and Smoke Tests
 
