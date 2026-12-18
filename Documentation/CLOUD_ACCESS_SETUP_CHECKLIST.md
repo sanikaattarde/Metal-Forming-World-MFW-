@@ -116,7 +116,9 @@ The account was made by a short script outside the repository rather than in the
 | Check | By | Date |
 |---|---|---|
 | OP-42 run and checked | Sanika Attarde | 18 December 2026 |
-| OP-42 checked by the other developer | Yuvraj Gaykhe | |
+| OP-42 checked by the other developer | Yuvraj Gaykhe | 19 December 2026 |
+
+Yuvraj Gaykhe ran the check step from their own Google account in Cloud Shell, on a fresh clone of `main` at `3219463`, using Sanika Attarde's computer with Sanika Attarde present: `role_active` true, `granted_by` the step's marker, the guard count 1 and one change record, exit code 0. This matches the result of 18 December 2026.
 
 ### 2.6 Smoke Checks of 18 December 2026
 
@@ -157,7 +159,9 @@ The ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6, run in `mfw-magazine-prod
 | Check | By | Date |
 |---|---|---|
 | Smoke checks run | Sanika Attarde | 18 December 2026 |
-| Smoke record checked by the other developer | Yuvraj Gaykhe | |
+| Smoke record checked by the other developer | Yuvraj Gaykhe | 18 December 2026 |
+
+Yuvraj Gaykhe read this section on Sanika Attarde's computer, with Sanika Attarde present, and confirmed it in person (relayed by Sanika Attarde, not filed).
 
 
 ## 3. Ask MFW When Access Is Granted
