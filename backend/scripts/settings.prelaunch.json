@@ -1,0 +1,20 @@
+{
+  "public": {
+    "profile_required_fields": ["full_name", "age_value", "gender", "job_title", "industry_segment_id"],
+    "policy_versions": { "privacy_policy": "pre-launch-1", "terms_of_use": "pre-launch-1" }
+  },
+  "private": {
+    "profile_gate_enabled": true,
+    "signed_url_lifetime": 900,
+    "max_upload_bytes": 157286400,
+    "cover_rules": {
+      "max_bytes": 5242880,
+      "min_width_px": 600,
+      "min_height_ratio": 1.27,
+      "max_height_ratio": 1.56,
+      "stored_max_width_px": 1600
+    },
+    "wordpress_base_url": "https://metalformingworld.com/",
+    "admin_management_enabled": false
+  }
+}
