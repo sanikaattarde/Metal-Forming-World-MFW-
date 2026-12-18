@@ -118,6 +118,47 @@ The account was made by a short script outside the repository rather than in the
 | OP-42 run and checked | Sanika Attarde | 18 December 2026 |
 | OP-42 checked by the other developer | Yuvraj Gaykhe | |
 
+### 2.6 Smoke Checks of 18 December 2026
+
+The ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6, run in `mfw-magazine-prod` under section 4.1 by Sanika Attarde (WS-A). The app was a debug build of `main` (the app code is unchanged since `2b42c99`) with `MFW_ENV=test` against this project, on an Android emulator (Android 16, Google Play image). The admin panel was the deployed one at https://mfw-magazine-prod.web.app. Every password was typed by its holder only.
+
+| ID | Result | Evidence |
+|---|---|---|
+| SM-01 | PASS | Signed out, the app showed "No editions published yet", and after SM-08 published FX-ISS-01 it showed that issue as the current edition with its cover, category and date |
+| SM-02 | PASS | The WordPress posts of the categories in CFG-04 answer 200, and the app's news list and an article load |
+| SM-03 | PASS | FX-USR-01 signed up in the app, verified its address through Firebase's email, and was signed in |
+| SM-04 | PASS | FX-USR-01, with a complete profile, downloaded FX-ISS-01 (file revision 1), and with the emulator in airplane mode the reader opened the kept copy at page 1 of 4 |
+| SM-05 | PASS | Signed out, `getIssueFile` answers 401 and a listing of `issues/` in the bucket answers 403. In the app a signed-out reader sees "Sign in to read and download full editions" and no download |
+| SM-06 | PASS | A bookmark on page 2 and a favourite of FX-ISS-01 were written under the reader's `users` document, and after the app was stopped and started the Library listed the bookmark |
+| SM-07 | PASS | The test admin FX-USR-08 signs in to the panel and sees the dashboard. FX-USR-01 signed in through Firebase at 17:38 UTC and its role check ran (its `rate_limits` counter), and the panel refused it with its sign-in message, which does not say whether the account exists |
+| SM-08 | PASS | In the panel: FX-CAT-01 created, FX-ISS-01 created with a synthetic cover and FX-PDF-01, the upload check accepted the PDF as file revision 1, then published and unpublished. After unpublishing, a signed-out read of the issue answers 403 |
+| SM-09 | PASS | The emulator chose the test category FX-NCAT-01 and allowed notifications. The panel's "Send a notification" sent a synthetic notification titled "FX-NOT-01 Smoke test" with no link target (no fixture of `TEST_DATA_AND_FIXTURES.md` section 11 matches a send with no target), the push service accepted it, and it showed in the emulator's notification tray |
+| SM-10 | BLOCKED | No crash reporting service is chosen (OQ-23) |
+| SM-11 | PASS | The live Firestore and Storage rules equal `backend/firestore.rules` and `backend/storage.rules` at `main` `72c3508`. The six composite indexes are live, READY and equal to `backend/firestore.indexes.json`. `firebase functions:list` shows 26 functions. The functions were deployed from `15323a0`, the indexes from `72c3508` and the panel from `ec7b6c8`, and `main` has no change in those areas since |
+| SM-12 | PASS | FX-USR-01 deleted its account in the app, confirming with its password. Afterwards Authentication has no such account, its `users` document and every collection under it are gone, no `rate_limits` counter names it, and the kept PDF is gone from the emulator |
+
+**Defects found and fixed during the checks.** None showed in the emulators, which apply no quota, no memory limit and no index requirement.
+
+| Defect | Fix |
+|---|---|
+| Five callables (`deleteCategory`, `listNotificationSends`, `publishIssue`, `saveCategory`, `saveProfile`) answered 403 at Cloud Run, because the retried deploy of section 2.4 left them without the public invoker binding that a callable needs | `gcloud run services add-iam-policy-binding <service> --region=asia-south1 --member=allUsers --role=roles/run.invoker` for each, in Cloud Shell. The functions still check the caller themselves |
+| Calls answered 503 "exceeded its quota limit for run.googleapis.com/cpu_allocation" once many functions were awake, because each held a whole vCPU against the quota of 20 | Every function takes the CPU share of its memory, and the upload check has 1 GiB, which a PDF at the 150 MB limit needs. Deployed from `15323a0` in batches of six to stay inside the quota |
+| `listUploadJobs` and other admin lists failed with FAILED_PRECONDITION, so the panel showed "The change could not be saved" | Six composite indexes, deployed from `72c3508` and READY before the checks went on |
+
+**Configuration gaps found.** FX-SEG-01 and FX-NCAT-01 are IDs named here: `TEST_DATA_AND_FIXTURES.md` has no segment or notification-category fixture.
+
+- **Segments:** the project had no industry segment, so the profile form's "Domain of work" list was empty and no reader could complete a profile. The test segment FX-SEG-01 was added in the Firebase console. MFW's list (OQ-13) must be loaded before launch.
+- **Notification categories:** the project had none, so nothing could be sent. The test category FX-NCAT-01 was added in the Firebase console. MFW's categories (CFG-13) must be loaded before launch.
+
+**App findings, not fixed.** The Android launcher and the permission prompt name the app "mfw_app", not "Metal Forming World". A notification arrives on Firebase's fallback channel, because the app sets no default notification channel. A row in Downloads cannot be tapped to open the copy, so a reader goes through the issue page. The issue page still offers "Download" when a copy is kept.
+
+**Test data left for the launch wipe** (`DEPLOYMENT_PLAN.md` section 4.1, step 6): the admin account FX-USR-08 and its role, guard and change records; the category FX-CAT-01; the unpublished issue FX-ISS-01 (id `9b6f7d0f6cb249f802bf6da0e0948e4e`) with its cover, its PDF and its upload job; the segment `segments/fx-seg-01`; the notification category `notification_categories/fx-ncat-01` and the send record of "FX-NOT-01 Smoke test"; and the change records the panel wrote. FX-USR-01 is already deleted by SM-12.
+
+| Check | By | Date |
+|---|---|---|
+| Smoke checks run | Sanika Attarde | 18 December 2026 |
+| Smoke record checked by the other developer | Yuvraj Gaykhe | |
+
 
 ## 3. Ask MFW When Access Is Granted
 

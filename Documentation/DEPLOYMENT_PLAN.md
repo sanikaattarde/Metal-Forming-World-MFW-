@@ -89,7 +89,7 @@ PROPOSED on 16 December 2026 by Sanika Attarde (WS-A), as the contingency of R17
 6. The launch wipe, before MFW enters content (section 8, step 7): every test account is deleted from Authentication, and every Firestore document and Storage object made by the tests is deleted. The configuration of section 5.2 stays. The counts before and after are recorded, the other developer checks the project and signs the record, and MFW is told.
 7. After the wipe, tests in this project follow the ENV-PROD column of section 6 only.
 
-Test accounts made so far (step 3): FX-USR-08, the first test admin, on 18 December 2026 by OP-42 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5). The settings written for testing are in `backend/scripts/settings.prelaunch.json`. Two of them change before launch: `policy_versions` gets the versions of MFW's real documents (CFG-07), and `admin_management_enabled` follows MFW's answer to OQ-58.
+Test accounts made so far (step 3): FX-USR-08, the first test admin, on 18 December 2026 by OP-42 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5). Update of 18 December 2026: the smoke checks of section 6 made the reader FX-USR-01 (deleted again by SM-12), the category FX-CAT-01, the issue FX-ISS-01 with FX-PDF-01 and a synthetic cover (unpublished), the segment FX-SEG-01, the notification category FX-NCAT-01 and one test notification. All but FX-USR-01 remain until the wipe (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.6). The settings written for testing are in `backend/scripts/settings.prelaunch.json`. Two of them change before launch: `policy_versions` gets the versions of MFW's real documents (CFG-07), and `admin_management_enabled` follows MFW's answer to OQ-58.
 
 ## 5. Configuration and Secret Management
 
@@ -124,7 +124,7 @@ Test accounts made so far (step 3): FX-USR-08, the first test admin, on 18 Decem
 
 ## 6. Verification and Smoke Tests
 
-Run after every deployment. The results are recorded as evidence (`DEFINITION_OF_DONE.md` §11). With no ENV-TEST, the ENV-TEST column runs in ENV-PROD before the launch wipe (section 4.1).
+Run after every deployment. The results are recorded as evidence (`DEFINITION_OF_DONE.md` §11). With no ENV-TEST, the ENV-TEST column runs in ENV-PROD before the launch wipe (section 4.1). Update of 18 December 2026: the ENV-TEST column ran in ENV-PROD. SM-10 is BLOCKED (OQ-23) and the other eleven pass, after three fixes found on the way (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.6). The project has no industry segment and no notification category yet: MFW's lists (OQ-13, CFG-13) are loaded before launch.
 
 | ID | Check | ENV-TEST | ENV-PROD |
 |---|---|---|---|
