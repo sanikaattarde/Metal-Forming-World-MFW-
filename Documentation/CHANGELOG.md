@@ -32,6 +32,11 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: the composite indexes that the functions' queries need (cloud set-up S-09), 2026-12-18
+
+- **Indexes:** `backend/firestore.indexes.json` declares six composite indexes, for the admin change log, the admin issue list by state, the notification send log by outcome, stale pending sends, upload jobs by issue and the registered-user list. The emulator runs any query without an index, so the tests passed; in `mfw-magazine-prod` the smoke check SM-08 failed at `listUploadJobs` with FAILED_PRECONDITION.
+- **Test:** group U12 names each query and its index, and allows no index that no query needs.
+
 ### Fixed: function sizing for the project's CPU quota and large uploads (cloud set-up S-08), 2026-12-18
 
 - **CPU:** every function now takes the CPU share of its memory (`cpu: 'gcf_gen1'`, about 0.17 vCPU at 256 MiB) instead of a whole vCPU (`backend/functions/src/region.ts`). With a whole vCPU each, the 26 functions could not all run inside the project's Cloud Run quota of 20 vCPU in asia-south1: during the smoke checks five of them were refused with "exceeded its quota limit for run.googleapis.com/cpu_allocation".
