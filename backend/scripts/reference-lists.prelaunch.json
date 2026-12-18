@@ -1,0 +1,25 @@
+{
+  "segments": [
+    { "id": "automobile", "name": "Automobile" },
+    { "id": "auto-component", "name": "Auto Component" },
+    { "id": "dies-and-molds", "name": "Dies & Molds" },
+    { "id": "ancillaries", "name": "Ancillaries" },
+    { "id": "defence", "name": "Defence" },
+    { "id": "aerospace", "name": "Aerospace" },
+    { "id": "medical-equipment", "name": "Medical Equipment" },
+    { "id": "oems", "name": "OEMs" },
+    { "id": "heavy-engineering", "name": "Heavy Engineering" },
+    { "id": "plastics", "name": "Plastics" },
+    { "id": "railways", "name": "Railways" },
+    { "id": "pharma", "name": "Pharma" },
+    { "id": "woodworking", "name": "WoodWorking" },
+    { "id": "glass", "name": "Glass" },
+    { "id": "metal", "name": "Metal" },
+    { "id": "packaging", "name": "Packaging" }
+  ],
+  "notification_categories": [
+    { "id": "new-editions", "name": "New editions" },
+    { "id": "event-coverage", "name": "Event Coverage" },
+    { "id": "industry-news", "name": "Industry News" }
+  ]
+}

@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: the industry segments and notification categories, loaded from MFW's website (OQ-13, CFG-13), 2026-12-19
+
+- **Step:** `backend/scripts/write-reference-lists.mjs` writes `segments` and `notification_categories` from `backend/scripts/reference-lists.prelaunch.json`, each entry active and in the file's order, after checking identifiers, names and push topic names; a bad file writes nothing. Built like the settings step: the emulator by default, a real project only with `--project` and `--confirm`. Tests G25.
+- **Lists:** the 16 industries of "Circulation by Industries" on MFW's about page, in the site's wording; and New editions, Event Coverage and Industry News, the three categories of the OQ-18 working position. Both PROVISIONAL until MFW confirms.
+- **Production:** loaded in `mfw-magazine-prod` and read back; the test records FX-SEG-01 and FX-NCAT-01 deleted (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.7).
+- **Docs:** CFG-13, the data model's sections 4.5 and 4.12, OQ-13, OQ-18 and the backend README.
+
 ### Changed: Yuvraj Gaykhe's checks of the OP-42 step, the smoke record and CFG-06 (cloud set-up S-07), 2026-12-19
 
 - **OP-42:** Yuvraj Gaykhe ran `bootstrap-admin.mjs --verify` for the test admin FX-USR-08 from their own account, on `main` at `3219463`; the role is active, the guard count is 1 and there is one change record. Signed in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5.

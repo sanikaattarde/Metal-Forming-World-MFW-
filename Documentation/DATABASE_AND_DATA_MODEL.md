@@ -285,7 +285,7 @@ Gender is in the model and is required by default, because the requirements spec
 | Field | Entry |
 |---|---|
 | Purpose | One shared list of industry segments. It tags issues (many per issue) and describes a reader (one per reader), so filters and exports use consistent values (GS-Q4). |
-| Status | ASSUMPTION for the entity. The seed values are PROVISIONAL (GS-Q31, WEB). The meaning of "industry segment" is OPEN (OQ-13). |
+| Status | ASSUMPTION for the entity. The seed values are PROVISIONAL (GS-Q31, WEB). The meaning of "industry segment" is OPEN (OQ-13). The seed list below is loaded in ENV-PROD since 19 December 2026, with lower-case hyphenated identifiers such as `dies-and-molds` (`backend/scripts/reference-lists.prelaunch.json`). |
 | Primary key | `segment_id` |
 | Foreign keys | None |
 | Uniqueness | `name` is unique, ignoring case. |
@@ -494,7 +494,7 @@ If OQ-13 decides that size and page count are not shown to logged-out visitors, 
 | Field | Entry |
 |---|---|
 | Purpose | A topic a reader can opt into, and the target of a send. |
-| Status | CONFIRMED in need (FR-NOTIF-006). The final list and whether admins can change it are OPEN (OQ-18). On the working position there are three fixed categories, set by the developers: new issues, expo specials and major news (GS-Q47). Admins cannot change the list. |
+| Status | CONFIRMED in need (FR-NOTIF-006). The final list and whether admins can change it are OPEN (OQ-18). On the working position there are three fixed categories, set by the developers: new issues, expo specials and major news (GS-Q47). Admins cannot change the list. Loaded in ENV-PROD on 19 December 2026 as New editions (`new-editions`), Event Coverage (`event-coverage`) and Industry News (`industry-news`), the last two in the website's own section names (PROVISIONAL, `backend/scripts/reference-lists.prelaunch.json`). |
 | Primary key | `category_id` |
 | Foreign keys | None |
 | Uniqueness | `name` is unique, ignoring case. |
