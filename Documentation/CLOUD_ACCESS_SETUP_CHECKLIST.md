@@ -154,7 +154,7 @@ The ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6, run in `mfw-magazine-prod
 
 **App findings, not fixed.** The Android launcher and the permission prompt name the app "mfw_app", not "Metal Forming World". A notification arrives on Firebase's fallback channel, because the app sets no default notification channel. A row in Downloads cannot be tapped to open the copy, so a reader goes through the issue page. The issue page still offers "Download" when a copy is kept.
 
-**Test data left for the launch wipe** (`DEPLOYMENT_PLAN.md` section 4.1, step 6): the admin account FX-USR-08 and its role, guard and change records; the category FX-CAT-01; the unpublished issue FX-ISS-01 (id `9b6f7d0f6cb249f802bf6da0e0948e4e`) with its cover, its PDF and its upload job; the segment `segments/fx-seg-01`; the notification category `notification_categories/fx-ncat-01` and the send record of "FX-NOT-01 Smoke test"; and the change records the panel wrote. FX-USR-01 is already deleted by SM-12.
+**Test data left for the launch wipe** (`DEPLOYMENT_PLAN.md` section 4.1, step 6): the admin account FX-USR-08 and its role, guard and change records; the category FX-CAT-01; the unpublished issue FX-ISS-01 (id `9b6f7d0f6cb249f802bf6da0e0948e4e`) with its cover, its PDF and its upload job; the segment `segments/fx-seg-01` and the notification category `notification_categories/fx-ncat-01` (both deleted on 19 December 2026, section 2.7); the send record of "FX-NOT-01 Smoke test"; and the change records the panel wrote. FX-USR-01 is already deleted by SM-12.
 
 | Check | By | Date |
 |---|---|---|
@@ -163,6 +163,16 @@ The ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6, run in `mfw-magazine-prod
 
 Yuvraj Gaykhe read this section on Sanika Attarde's computer, with Sanika Attarde present, and confirmed it in person (relayed by Sanika Attarde, not filed).
 
+### 2.7 Industry Segments and Notification Categories, 19 December 2026
+
+The two gaps of section 2.6, closed from MFW's website on Sanika Attarde's instruction. MFW has not confirmed either list, so both stay PROVISIONAL (OQ-13, OQ-18).
+
+| Change | Result |
+|---|---|
+| `node scripts/write-reference-lists.mjs --project mfw-magazine-prod --confirm mfw-magazine-prod`, from Sanika Attarde's own Firebase sign-in on the branch `feat/sa-reference-lists` | `segments` and `notification_categories` written from `backend/scripts/reference-lists.prelaunch.json` and read back: 16 segments and 3 categories, each active and in the file's order |
+| The segments | The 16 industries of "Circulation by Industries" on https://metalformingworld.com/about/, read again on 19 December 2026 and unchanged since 23 October 2026, in the site's wording and order |
+| The notification categories | New editions (`new-editions`), Event Coverage (`event-coverage`) and Industry News (`industry-news`): the three fixed categories of the working position (OQ-18: new issues, expo specials, major news), the last two named as the website's News sections |
+| The test records FX-SEG-01 and FX-NCAT-01 deleted | Nothing referred to the segment: no reader and no issue. The send record of "FX-NOT-01 Smoke test" keeps the old category identifier and goes at the launch wipe |
 
 ## 3. Ask MFW When Access Is Granted
 
