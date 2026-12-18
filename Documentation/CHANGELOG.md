@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: Yuvraj Gaykhe's checks of the OP-42 step, the smoke record and CFG-06 (cloud set-up S-07), 2026-12-19
+
+- **OP-42:** Yuvraj Gaykhe ran `bootstrap-admin.mjs --verify` for the test admin FX-USR-08 from their own account, on `main` at `3219463`; the role is active, the guard count is 1 and there is one change record. Signed in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.5.
+- **Smoke record:** Yuvraj Gaykhe read section 2.6 and confirmed it; signed there.
+- **CFG-06:** Yuvraj Gaykhe agrees the link lifetime of 900 seconds; it stays PROVISIONAL until MFW answers OQ-37 (`DEPLOYMENT_PLAN.md` section 5.2).
+- **How:** both developers were at Sanika Attarde's computer; Yuvraj Gaykhe's answers are relayed by Sanika Attarde and not filed.
+
 ### Fixed: the four app findings of the smoke checks (cloud set-up S-07), 2026-12-18
 
 - **App name:** the Android launcher and the notification permission prompt say "Metal Forming World", not "mfw_app" (`AndroidManifest.xml`), and the iOS display name matches (`Info.plist`).
