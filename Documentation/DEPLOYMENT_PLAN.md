@@ -67,7 +67,7 @@ PROPOSED (DEC-023). Needs MFW's approval, because a second cloud project may add
 |---|---|---|---|---|
 | ENV-LOCAL | Development on the developers' machines, with emulators, simulators and fakes | Developers | Synthetic fixtures | PLANNED |
 | ENV-TEST | Integration, end-to-end and acceptance testing | MFW, as a separate non-production project | Synthetic fixtures only (DEC-024) | NOT CREATED. MFW declines it (OQ-40). Its checks run in ENV-PROD before launch (section 4.1) |
-| ENV-PROD | The live service | MFW (S2 Responsibilities) | Before launch, synthetic test data only, wiped before MFW enters content (section 4.1). Then real readers and content | CREATED as `mfw-magazine-prod` (CFG-01). Set up from 16 December 2026: the access rules, the indexes and the admin panel are deployed, the functions are not (`CLOUD_ACCESS_SETUP_CHECKLIST.md` sections 2.2 and 2.3) |
+| ENV-PROD | The live service | MFW (S2 Responsibilities) | Before launch, synthetic test data only, wiped before MFW enters content (section 4.1). Then real readers and content | CREATED as `mfw-magazine-prod` (CFG-01). Set up from 16 December 2026: the access rules, the indexes and the admin panel are deployed, and the functions on 18 December 2026 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` sections 2.2 to 2.4) |
 
 If MFW provides only one project, the team and MFW must agree in writing how testing avoids production data before T-01.4. Risk R17 applies.
 
@@ -145,7 +145,7 @@ Run after every deployment. The results are recorded as evidence (`DEFINITION_OF
 
 BLOCKED by DEC-003. PROPOSED principles: deploy from a release tag only; access rules and server logic are versioned in `backend/`; deploy to ENV-TEST first, then ENV-PROD; a backend release must keep the app version in the stores working (`API_AND_MODULE_CONTRACTS.md` §4.5).
 
-Update of 16 December 2026: every function runs in asia-south1 (CFG-02), and a backend test checks it. The first deploy to a project needs permissions that the Editor role does not have (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.1).
+Update of 16 December 2026: every function runs in asia-south1 (CFG-02), and a backend test checks it. The first deploy to a project needs permissions that the Editor role does not have (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 4.1). Update of 18 December 2026: the 26 functions are deployed to ENV-PROD. The project's Cloud Run quota in asia-south1 is 20 vCPU at once, which a deploy of many functions can exhaust for a few minutes; MFW may ask Google for more before launch (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.4).
 
 ### 7.2 Database and file storage
 

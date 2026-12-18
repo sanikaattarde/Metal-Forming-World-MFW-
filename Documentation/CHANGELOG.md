@@ -32,6 +32,12 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: the functions deployed to MFW's production project (cloud set-up S-06), 2026-12-18
+
+- **Permissions:** MFW made Step A of `OWNER_PERMISSIONS_GUIDE.md`. The default compute service account got the six roles of the guide's section 4, and the deploy made its four grants itself. Step B, MFW removing the two temporary roles, is still to come.
+- **Deploy:** all 26 functions from `main` at `45c1145` run in asia-south1. The first attempt hit the project's Cloud Run quota of 20 vCPU in the region and an Eventarc permission still settling; a second deploy and a fresh upload trigger finished it. A clean-up policy deletes build images after a day.
+- **Checked:** signed-out calls answer 401 with the functions' own message, and the admin panel's address passes the browser preflight. The upload trigger and signed links wait for the settings of `config/private`, the bucket's CORS setting and a test admin. Recorded in `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.4.
+
 ### Added: MFW's permissions guide for the first functions deploy, and the agreements of 16 December 2026 (cloud set-up S-03), 2026-12-16
 
 - **Agreements:** MFW agrees to the test plan of `DEPLOYMENT_PLAN.md` section 4.1, to Mumbai and to `com.metalformingworld.app`, and Yuvraj Gaykhe agrees to the two environments (reported by Sanika Attarde, not filed). Test accounts and test files may now be made. Recorded in DEC-023, DEC-031, OQ-40, OQ-41, OQ-42 and R17; the written copies are still to be filed.
