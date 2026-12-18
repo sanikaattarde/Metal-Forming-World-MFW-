@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: crash reports to Firebase Crashlytics, and SM-10 passes (DEC-028, CFG-11), 2026-12-19
+
+- **Choice:** Firebase Crashlytics for OQ-23's crash part, as TD-16 proposes, chosen by Sanika Attarde (PROVISIONAL). Usage events stay off until MFW answers OQ-23.
+- **App:** `firebase_crashlytics` 6.2.0 (DEP-104) and `CrashlyticsSink`, which sends only the redacted report and sets no user identifier, custom key or log. Collection starts off in the Android manifest and the iOS Info.plist, and `runMfwApp` switches it on after Firebase starts only when `CFG_11_CRASH_REPORTING_ENABLED` is true. No Crashlytics Gradle plugin: it needs `google-services.json`, which the app does not use.
+- **Tests:** the adapter's three tests, with the guarded reporter's redaction.
+- **SM-10:** PASS on the Android emulator; a forced crash reached the Crashlytics console (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.8). iOS is not yet checked.
+- **Docs:** CFG-11, OQ-23, DEP-104 and the app README.
+
 ### Added: the industry segments and notification categories, loaded from MFW's website (OQ-13, CFG-13), 2026-12-19
 
 - **Step:** `backend/scripts/write-reference-lists.mjs` writes `segments` and `notification_categories` from `backend/scripts/reference-lists.prelaunch.json`, each entry active and in the file's order, after checking identifiers, names and push topic names; a bad file writes nothing. Built like the settings step: the emulator by default, a real project only with `--project` and `--confirm`. Tests G25.

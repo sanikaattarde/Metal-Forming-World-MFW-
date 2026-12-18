@@ -12,6 +12,7 @@ import '../core/config/firebase_settings.dart';
 import '../core/config/google_sign_in_settings.dart';
 import '../core/logging/app_logger.dart';
 import '../core/monitoring/crash_reporter.dart';
+import '../core/monitoring/crashlytics_sink.dart';
 import '../core/monitoring/monitoring_config.dart';
 import '../core/monitoring/usage_events.dart';
 import '../features/account/account.dart';
@@ -415,14 +416,20 @@ final Provider<MonitoringConfig> monitoringConfigProvider =
     Provider<MonitoringConfig>((Ref ref) => const MonitoringConfig());
 
 /// MOD-02's crash reporter (MOD02-P2-T01): off unless CFG-11 switches it on,
-/// redacted, and with no reader identity. No crash service is connected
-/// (DEC-028, C-07), so a report goes nowhere yet.
-final Provider<CrashReporter> crashReporterProvider = Provider<CrashReporter>(
-  (Ref ref) => GuardedCrashReporter(
-    enabled: ref.watch(monitoringConfigProvider).crashReportingEnabled,
+/// redacted, and with no reader identity. Reports go to Firebase
+/// Crashlytics (MOD02-P2-T01, DEC-028).
+final Provider<CrashReporter> crashReporterProvider = Provider<CrashReporter>((
+  Ref ref,
+) {
+  final bool enabled = ref
+      .watch(monitoringConfigProvider)
+      .crashReportingEnabled;
+  return GuardedCrashReporter(
+    enabled: enabled,
+    sink: enabled ? CrashlyticsSink() : const NoCrashSink(),
     logger: RedactingLogger(),
-  ),
-);
+  );
+});
 
 /// MOD-02's usage events (MOD02-P2-T02): the approved list only, which is
 /// empty until OQ-23, so nothing is recorded in any build. No analytics
@@ -458,13 +465,24 @@ Future<void> runMfwApp() async {
     config.environment,
   );
   final MonitoringConfig monitoring = MonitoringConfig.fromEnvironment();
-  // Uncaught errors are reported only when CFG-11 says so (MOD02-P2-T01).
+  final FirebaseServices firebase = await startFirebase(firebaseSettings);
+  // Crashlytics collects only when CFG-11 says so, and uncaught errors go to
+  // it only then (MOD02-P2-T01, DEC-028). A failure here never stops
+  // the app.
+  try {
+    await applyCrashCollection(enabled: monitoring.crashReportingEnabled);
+  } on Object {
+    RedactingLogger().warning('crash collection not set');
+  }
   if (monitoring.crashReportingEnabled) {
     installCrashHandlers(
-      GuardedCrashReporter(enabled: true, logger: RedactingLogger()),
+      GuardedCrashReporter(
+        enabled: true,
+        sink: CrashlyticsSink(),
+        logger: RedactingLogger(),
+      ),
     );
   }
-  final FirebaseServices firebase = await startFirebase(firebaseSettings);
   registerFontLicences();
   runApp(
     ProviderScope(
