@@ -191,7 +191,12 @@ async function acceptCover(
   return { outcome: 'ACCEPTED', uploader };
 }
 
-export const onUploadFinalized = onObjectFinalized(async (event) => {
+// The check reads the whole uploaded file into memory, and a PDF may be 157286400 bytes (CFG-05), so the
+// trigger has 1 GiB, a whole vCPU and five minutes. The default 256 MiB would run out of memory on a large
+// issue in the cloud; the emulators set no limit.
+export const UPLOAD_CHECK_OPTIONS = { memory: '1GiB', cpu: 1, timeoutSeconds: 300 } as const;
+
+export const onUploadFinalized = onObjectFinalized(UPLOAD_CHECK_OPTIONS, async (event) => {
   const created = event.data.timeCreated;
   const object = {
     name: event.data.name,
