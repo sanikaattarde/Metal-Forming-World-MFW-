@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: MFW's logo as the app icon, in place of Flutter's default, 2026-12-19
+
+- **Icons:** the Android launcher icon and every iOS app icon in `AppIcon.appiconset`, the 1024 pixel store icon included, show MFW's whole logo scaled into a white square, with no transparency on iOS. Android 8 and later gets an adaptive icon, `mipmap-anydpi-v26/ic_launcher.xml`, with the logo inside the 66 dp safe zone on a white background, which the Android 12 splash screen also shows.
+- **Why white and whole:** the logo is never cropped, redrawn or recoloured (`BRAND_REFERENCE.md` section 8), so the wide wordmark keeps its tagline, as the admin panel's tab icon does; white is its background on MFW's website. "METAL FORMING" reads from about 96 pixels; at the smallest sizes the icon is the red and blue band. PROVISIONAL until MFW approves the look at M2 (OQ-63).
+- **How:** `app/tool/make_app_icons.py` (Python 3 with Pillow) makes every size from `app/assets/brand/mfw_logo.png`. No package is added to the app.
+- **Launch screens:** unchanged; they were plain white and Flutter's blank launch image, with no Flutter mark. The app has no web or desktop folder and no `FlutterLogo` widget.
+- **Checks:** `flutter analyze` finds no issues, `flutter test` passes and `flutter build apk --debug` succeeds; the launcher icon and the splash screen were checked on an Android 16 emulator.
+
 ### Added: crash reports to Firebase Crashlytics, and SM-10 passes (DEC-028, CFG-11), 2026-12-19
 
 - **Choice:** Firebase Crashlytics for OQ-23's crash part, as TD-16 proposes, chosen by Sanika Attarde (PROVISIONAL). Usage events stay off until MFW answers OQ-23.
