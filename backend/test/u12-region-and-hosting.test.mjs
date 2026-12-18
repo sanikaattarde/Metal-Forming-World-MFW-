@@ -36,6 +36,26 @@ test('the upload check has the memory, CPU and time for a PDF at the upload limi
   assert.ok(endpoint.availableMemoryMb * 1024 * 1024 > 157286400 * 2, 'room for the file and a copy of it');
 });
 
+// The emulator runs any query without an index; the cloud refuses one that needs a composite index it does not
+// have (FAILED_PRECONDITION). Each entry names the query that needs it.
+const COMPOSITE_INDEXES = [
+  ['admin_audit', 'occurred_at DESCENDING, event_id ASCENDING', 'listAdminChanges, adminManagement.ts'],
+  ['issues', 'publication_state ASCENDING, publication_date DESCENDING', 'listIssuesForAdmin with a state, issues.ts'],
+  ['notification_sends', 'outcome ASCENDING, last_attempt_at ASCENDING', 'stale pending sends, notifications.ts'],
+  ['notification_sends', 'outcome ASCENDING, sent_at DESCENDING', 'listNotificationSends with a filter, notifications.ts'],
+  ['upload_jobs', 'issue_id ASCENDING, created_at DESCENDING', 'listUploadJobs, uploads.ts'],
+  ['users', 'status ASCENDING, created_at DESCENDING', 'the registered-user list and export, registeredUsers.ts'],
+];
+
+test('every query that needs a composite index has one in firestore.indexes.json', () => {
+  const { indexes } = readJson('firestore.indexes.json');
+  const declared = indexes.map((i) => `${i.collectionGroup}: ${i.fields.map((f) => `${f.fieldPath} ${f.order}`).join(', ')}`);
+  for (const [collection, fields, query] of COMPOSITE_INDEXES) {
+    assert.ok(declared.includes(`${collection}: ${fields}`), `${query} needs ${collection}: ${fields}`);
+  }
+  assert.equal(indexes.length, COMPOSITE_INDEXES.length, 'no index without a query that needs it');
+});
+
 test('a functions deploy builds the code first, so the deployed code matches the source', () => {
   const { functions } = readJson('firebase.json');
   assert.equal(functions.source, 'functions');
