@@ -74,6 +74,6 @@ Each grant and its removal is recorded with its date, by role and account, never
 
 | Step | Done by | Date |
 |---|---|---|
-| Step A | MFW's Owner account | |
-| Section 4 grants and the deploy | Sanika Attarde | |
+| Step A | MFW's Owner account | 18 December 2026 |
+| Section 4 grants and the deploy | Sanika Attarde | 18 December 2026 (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.4) |
 | Step B | MFW's Owner account | |

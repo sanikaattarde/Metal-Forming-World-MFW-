@@ -84,7 +84,21 @@ Made by Sanika Attarde (WS-A) with the Firebase command line tools, signed in as
 
 A trial deploy of the functions, from `main` at `3993e64` with the build hook added in the next merge, stopped before creating any function. On the way it turned on the APIs that functions need (Cloud Functions, Cloud Build, Artifact Registry, Cloud Run, Eventarc and Firebase Extensions), and named four project grants an Editor cannot make: Pub/Sub Publisher for the Cloud Storage service agent, Service Account Token Creator for the Pub/Sub service agent, and Cloud Run Invoker and Eventarc Event Receiver for the default compute service account. The default compute service account exists and has no role. `OWNER_PERMISSIONS_GUIDE.md` section 4 lists these with the roles the build and the running functions need.
 
-The functions are not deployed: they wait for MFW's steps in `OWNER_PERMISSIONS_GUIDE.md` (section 4.2). Until then the panel's sign-in reaches Firebase Authentication, but every call to a function fails.
+### 2.4 Functions Deploy of 18 December 2026
+
+MFW's Owner account made Step A of `OWNER_PERMISSIONS_GUIDE.md` (reported by Sanika Attarde, checked on the IAM page): Sanika Attarde holds Project IAM Admin and Cloud Run Admin besides Editor. Then, from Sanika Attarde's account:
+
+| Change | Result |
+|---|---|
+| The default compute service account given Cloud Build Service Account, Cloud Datastore User, Firebase Authentication Admin, Storage Object Admin, Firebase Cloud Messaging API Admin and Service Account Token Creator, in the IAM page | Shown on the IAM page with exactly these six roles |
+| The functions deployed from `main` at `45c1145`, with `--project prod` | The command line tools made the four grants of section 2.3 themselves. 20 of the 26 functions were created at the first try |
+| Five request functions failed with "Quota exceeded for total allowable CPU per project per region" | The project's Cloud Run quota in asia-south1 is 20 vCPU, and each new function holds a 1 vCPU instance for a while after its start check. Deployed again 16 minutes later, all five were created |
+| The upload trigger `onUploadFinalized` failed twice, first because Google's Eventarc service agent could not yet read the bucket, then on the quota | The failed attempts left an empty request function of that name, so it was deleted and created again as the storage trigger |
+| A clean-up policy for the build images in asia-south1 (`firebase functions:artifacts:setpolicy`) | Images older than one day are deleted, so they add no storage cost |
+
+Checked: `firebase functions:list` shows 26 functions in asia-south1, 25 callable and one on `google.cloud.storage.object.v1.finalized`, matching the 26 exports of `backend/functions/src/index.ts`. A signed-out call to `getMyAdminRole`, `getUploadLimits` and `listWordPressPosts` answers 401 with the functions' own "Sign-in is required.", so the callables are open to the app, run the deployed code and check the caller. A browser preflight from https://mfw-magazine-prod.web.app is allowed. The upload trigger, signed links and a signed-in call are not yet tried: they need the settings of `config/private`, the bucket's CORS setting and a test admin (section 4.2, after the call).
+
+**For MFW:** 20 vCPU at once is enough for testing, but could limit the live app at busy times. MFW can ask Google for more on the console's Quotas page (Cloud Run Admin API, Total CPU allocation, asia-south1) at no cost for the request itself.
 
 
 ## 3. Ask MFW When Access Is Granted
@@ -149,7 +163,7 @@ Before the call, the deploying developer:
 
 On the call, MFW's Owner account, in the Google Cloud console under IAM and Admin:
 
-1. Grants the deploying developer Project IAM Admin and Cloud Run Admin for the call only. With them the deploy opens the callable functions to the app and gives Google's service agents their roles for the upload trigger.
+1. (Done on 18 December 2026, section 2.4.) Grants the deploying developer Project IAM Admin and Cloud Run Admin for the call only. With them the deploy opens the callable functions to the app and gives Google's service agents their roles for the upload trigger.
 2. Grants the default compute service account (`<project number>-compute@developer.gserviceaccount.com`) the roles that the build and the running functions need, because the organisation policy of section 2.2 gave it none: Cloud Build Service Account, Cloud Datastore User, Firebase Authentication Admin, Storage Object Admin, Firebase Cloud Messaging API Admin, Service Account Token Creator and Eventarc Event Receiver.
 3. Watches the developer deploy the functions with `--project prod`, and the check that the callable functions answer.
 4. Removes the two roles of step 1 from the developer. The roles of step 2 stay, and every holder is recorded (S-12).
