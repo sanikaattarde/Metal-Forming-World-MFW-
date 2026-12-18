@@ -32,18 +32,25 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
-### Fixed: the composite indexes that the functions' queries need (cloud set-up S-09), 2026-12-18
+### Changed: the smoke checks run in MFW's production project before launch (cloud set-up S-07), 2026-12-18
+
+- **Results:** the ENV-TEST column of `DEPLOYMENT_PLAN.md` section 6 ran in `mfw-magazine-prod` under section 4.1, with a debug build of the app on an Android emulator and the deployed admin panel. SM-01 to SM-09, SM-11 and SM-12 pass; SM-10 is BLOCKED until a crash reporting service is chosen (OQ-23).
+- **Fixed on the way:** five callables were missing the public invoker binding after the retried deploy, and got it in Cloud Shell; the function sizing and the composite indexes, both below, were deployed from `15323a0` and `72c3508`.
+- **Gaps:** the project had no industry segment and no notification category, so the test records FX-SEG-01 and FX-NCAT-01 were added; MFW's lists (OQ-13, CFG-13) are needed before launch. Four app findings are recorded for later work: the Android app name, the default notification channel, opening a kept copy from Downloads, and the download button once a copy is kept.
+- **Recorded:** `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.6, with the test data left for the launch wipe and a line for Yuvraj Gaykhe's check; `DEPLOYMENT_PLAN.md` sections 4.1 and 6.
+
+### Fixed: the composite indexes that the functions' queries need (cloud set-up S-07, a fix found by the smoke checks), 2026-12-18
 
 - **Indexes:** `backend/firestore.indexes.json` declares six composite indexes, for the admin change log, the admin issue list by state, the notification send log by outcome, stale pending sends, upload jobs by issue and the registered-user list. The emulator runs any query without an index, so the tests passed; in `mfw-magazine-prod` the smoke check SM-08 failed at `listUploadJobs` with FAILED_PRECONDITION.
 - **Test:** group U12 names each query and its index, and allows no index that no query needs.
 
-### Fixed: function sizing for the project's CPU quota and large uploads (cloud set-up S-08), 2026-12-18
+### Fixed: function sizing for the project's CPU quota and large uploads (cloud set-up S-07, a fix found by the smoke checks), 2026-12-18
 
 - **CPU:** every function now takes the CPU share of its memory (`cpu: 'gcf_gen1'`, about 0.17 vCPU at 256 MiB) instead of a whole vCPU (`backend/functions/src/region.ts`). With a whole vCPU each, the 26 functions could not all run inside the project's Cloud Run quota of 20 vCPU in asia-south1: during the smoke checks five of them were refused with "exceeded its quota limit for run.googleapis.com/cpu_allocation".
 - **Upload check:** `onUploadFinalized` reads the whole file into memory, so it now has 1 GiB, a whole vCPU and 300 seconds. The default 256 MiB could not hold a PDF at the 150 MB limit; the emulators set no memory limit, so no test had caught it.
 - **Tests:** two checks in group U12; the backend suite passes 1312 of 1312.
 
-### Added: the settings step and the pre-launch settings of mfw-magazine-prod (cloud set-up S-07), 2026-12-18
+### Added: the settings step and the pre-launch settings of mfw-magazine-prod (cloud set-up S-06), 2026-12-18
 
 - **Script:** `backend/scripts/write-settings.mjs` writes `config/public` and `config/private` from `backend/scripts/settings.prelaunch.json`. It checks every value with the functions' own checks before writing, reads the result back the way the functions read it, and has the same target guards as OP-42. Tests in group G24.
 - **Values:** CFG-05 and CFG-16 at their working positions; CFG-06 at 900 seconds, chosen by Sanika Attarde on 18 December 2026 (PROVISIONAL, OQ-37 stays OPEN); CFG-03 at https://metalformingworld.com/ as a working position (OQ-39 stays OPEN); the profile gate on (BR-003); adding admins in the panel off until MFW answers OQ-58 (DEC-027); policy versions `pre-launch-1` until the real documents exist (CFG-07).
