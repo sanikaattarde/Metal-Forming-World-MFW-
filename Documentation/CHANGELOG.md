@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Added: the iOS build uploads its symbol files to Crashlytics (IOS-20, CFG-11), 2026-12-23
+
+- **Why:** Firebase holds an iOS crash as unprocessed, and does not list it, until it has the build's symbol files (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.9).
+- **How:** `app/ios/scripts/upload_crash_symbols.sh`, the last build phase of the Runner target, uploads them with Firebase's own tool, which comes with the iOS package. It takes the app ID from the build-time settings, since the app has no `GoogleService-Info.plist`.
+- **When:** profile and release device builds with `CFG_11_CRASH_REPORTING_ENABLED` true. Such a build stops with an error if the upload cannot be made. Debug, simulator and local builds and CI upload nothing.
+- **Checks:** 8 new tests with a stand-in for Firebase's tool; `flutter test` passes and `flutter analyze` finds no issues. A release build and an archive (`flutter build ipa --no-codesign`) with crash reporting on each uploaded five symbol files to `mfw-magazine-prod`, the app's own among them; a release build with no settings, as QG-06 makes, and a simulator debug build uploaded nothing. Not checked: a signed store build, which waits for MFW's Apple Developer team (OQ-42).
+
 ### Documentation: the phone checks, SM-10 on iOS and the Android notification channel (CFG-10, CFG-11), 2026-12-23
 
 - **SM-10:** PASS on an iPhone 17; a forced crash reached the Crashlytics console with readable function names (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.9).
