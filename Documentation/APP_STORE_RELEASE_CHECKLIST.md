@@ -112,6 +112,7 @@ All items are NOT STARTED, UNVERIFIED or BLOCKED on 23 October 2026.
 | IOS-17 | TestFlight internal testing run. External TestFlight testing needs Apple's beta review first. | — | NOT STARTED |
 | IOS-18 | For later updates, phased release is considered (PROPOSED) | `DEPLOYMENT_PLAN.md` §9 | NOT STARTED |
 | IOS-19 | Any App Store Connect questions about third-party content answered with MFW's content-rights confirmation | COM-08 | BLOCKED |
+| IOS-20 | The release build's symbol files (dSYMs) are uploaded to Crashlytics. Without them Firebase holds iOS crashes as unprocessed and does not list them. | CFG-11; `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.9 | NOT STARTED |
 
 ## 7. Authentication Review Concerns
 

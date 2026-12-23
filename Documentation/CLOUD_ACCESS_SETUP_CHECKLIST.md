@@ -182,7 +182,21 @@ Sanika Attarde chose Firebase Crashlytics for OQ-23's crash part, as TD-16 propo
 |---|---|---|
 | SM-10 | PASS | A debug build of that branch with `MFW_ENV=test` and `CFG_11_CRASH_REPORTING_ENABLED=true`, on the Android 16 emulator. Crashlytics 21.0.1 started with collection off from the manifest, and the app switched it on at start-up. A crash forced with `adb shell am crash` was sent on the next start, and at 18:52 UTC the console showed one crash from one user: `RemoteServiceException$CrashedByAdbException`, "shell-induced crash", version 0.1.0 |
 
-Not covered: iOS, which needs a build on a device or simulator with the Apple push and signing set-up (CFG-10), and a crash from Dart code on a device, which the unit tests of the adapter cover instead. The test crash is test data: its Crashlytics issue is closed at the launch wipe (`DEPLOYMENT_PLAN.md` section 4.1).
+Not covered: iOS (checked on 23 December 2026, section 2.9), and a crash from Dart code on a device, which the unit tests of the adapter cover instead. The test crash is test data: its Crashlytics issue is closed at the launch wipe (`DEPLOYMENT_PLAN.md` section 4.1).
+
+### 2.9 Phone Checks, 23 December 2026
+
+The iPhone checks ran on Sanika Attarde's iPhone 17 (iOS 26.6.1), with a signed profile build of the app at `main` `cf989fb`, `MFW_ENV=test` and `CFG_11_CRASH_REPORTING_ENABLED=true`, against `mfw-magazine-prod`. The build uses the Xcode project's local test bundle ID and a free Apple Personal Team, because MFW's Apple Developer team does not exist yet (OQ-42). The Android check ran on a OnePlus CPH2619 (Android 16), with a debug build of the same commit and settings.
+
+| Check | Result | Evidence |
+|---|---|---|
+| SM-10 on iOS | PASS | Crashlytics started on the phone. A SIGABRT signal sent from the Mac at 15:38:10 UTC was recorded and sent on the next start, and the console showed one crash from one user at that time: version 0.1.0 (1), iPhone 17, iOS 26.6.1, SIGABRT on the main thread, with readable function names |
+| Push on iOS (SM-09) | BLOCKED | A Personal Team cannot sign an app for push, and there is no push credential (CFG-10). Turning on a notification category in the app showed an error (reported by Sanika Attarde), as expected until then: the topic subscription needs the credential |
+| Notification channel on an Android phone (SM-09) | PASS | On first start Android listed one channel for the app, `mfw_notifications`, shown as "Notifications". With New editions chosen and the app in the background, the panel sent the synthetic notification "FX-NOT-02 Channel check" with no link target, and by 15:56:45 UTC it was in the phone's notification list on that channel, not on Firebase's fallback one |
+
+**Finding: iOS crashes need the build's symbol files.** A first crash at 15:20 UTC reached Firebase but was held as "1 unprocessed crash" until the build's `Runner` dSYM was uploaded. Nothing uploads these files yet, so crashes from a store build would be held the same way. For this check the `Runner` and `App` dSYMs were uploaded by hand with Firebase's `upload-symbols` tool. The release build must do it (`APP_STORE_RELEASE_CHECKLIST.md` IOS-20).
+
+Not covered: a crash from Dart code on a device. The signal does not end the app as a real crash does, so the app was restarted from the Mac. The test crashes and the send record of "FX-NOT-02 Channel check", with its change record, are test data: the crash issues are closed and the records deleted at the launch wipe (`DEPLOYMENT_PLAN.md` section 4.1).
 
 ## 3. Ask MFW When Access Is Granted
 

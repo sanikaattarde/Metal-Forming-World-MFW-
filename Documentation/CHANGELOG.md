@@ -32,6 +32,14 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Documentation: the phone checks, SM-10 on iOS and the Android notification channel (CFG-10, CFG-11), 2026-12-23
+
+- **SM-10:** PASS on an iPhone 17; a forced crash reached the Crashlytics console with readable function names (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.9).
+- **Push on iOS:** BLOCKED until MFW's Apple Developer account and push credential exist (CFG-10, OQ-42).
+- **Finding:** Firebase does not list an iOS crash until the build's symbol files are uploaded, which nothing does yet. New release item IOS-20.
+- **Android channel:** PASS on a OnePlus phone; a notification sent from the panel arrived on the app's own channel.
+- **Code:** unchanged.
+
 ### Fixed: the iOS build after Crashlytics was added (QG-06), 2026-12-19
 
 - **Problem:** `firebase_crashlytics` 6.2.0 needs the iOS Firebase SDK 13.3, and `firebase_messaging` 17.0.1 pins 13.1.1, so Xcode could not resolve the packages and QG-06 failed on `main`. The local check before the merge missed it, because its exit code was hidden.
