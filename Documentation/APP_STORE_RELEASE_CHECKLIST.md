@@ -74,7 +74,7 @@ All items are NOT STARTED, UNVERIFIED or BLOCKED on 23 October 2026.
 | AND-01 | Google Play Console account in MFW's name is active, and developers have role-based access | S1 What we need from MFW; RS INT-STORE-001, NFR-SEC-012 | UNVERIFIED |
 | AND-02 | Account type confirmed. Verify: if it is a personal account created recently, Google Play may require a closed test with a minimum number of testers and a minimum duration before production access. This would affect the M5 timing. | OQ-42; risk R18 | UNVERIFIED |
 | AND-03 | Application ID chosen. It cannot be changed after publishing. | OQ-42; CFG-15 | BLOCKED |
-| AND-04 | Play App Signing enrolled; upload key held in MFW-controlled storage | `CI_CD_AND_QUALITY_GATES.md` §6 | NOT STARTED |
+| AND-04 | Play App Signing enrolled; upload key held in MFW-controlled storage. The build side is ready (24 December 2026): the bundle is signed with the upload key that `key.properties` names, and is refused without it (`app/README.md`, Android release signing). Checked with a throwaway key, since deleted. Still needed: MFW makes and holds the real key, and the Play Console account (AND-01) | `CI_CD_AND_QUALITY_GATES.md` §6 | BLOCKED (MFW: the key and OQ-42) |
 | AND-05 | Android App Bundle built from the release tag | S2 AC-11 | NOT STARTED |
 | AND-06 | Target API level meets Google Play's current requirement. Verify at submission. | Store policy | UNVERIFIED |
 | AND-07 | Minimum supported Android version set | OQ-26 | BLOCKED |
