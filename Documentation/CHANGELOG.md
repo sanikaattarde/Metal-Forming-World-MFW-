@@ -32,6 +32,19 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Documentation: the security checklist, the local regression and the internal test summary (MOD17-P3-T02, MOD17-P3-T03, MOD17-P3-T04), 2026-12-24
+
+- **Records:** `SECURITY_CHECKLIST_EVIDENCE.md`, `REGRESSION_EVIDENCE.md`, `READER_ZOOM_EVIDENCE.md` and `INTERNAL_TEST_SUMMARY.md`, all in `Documentation/test-evidence/`. Every SEC-CHK item and every acceptance row has a result, or the reason it has none. `ACCEPTANCE_CRITERIA.md` section 9 and `TESTING_STRATEGY.md` section 9 link them.
+- **Found:** no critical or high defect. DEF-01 to DEF-07 are open: the functions accept any browser origin and the panel has no content security policy, npm packages with advisories, writes from a deleted account's old session, no scheduled cleanup, a build path in the Android app, and two decisions on the reader.
+- **Tests:** new `reader_zoom_detail_test.dart` measures the detail at 300% zoom. `ic07_catalogue_publication_test.dart` looked for words that the screens no longer use, and is corrected.
+- **Not done:** the checks that need phones, a tablet or accounts on production (`REGRESSION_EVIDENCE.md` section 5), and Yuvraj Gaykhe's review.
+
+### Added: the Android release signing set-up (AND-04), 2026-12-24
+
+- **Build:** a release build is signed with the upload key named in `key.properties`, or in the file that `MFW_ANDROID_KEY_PROPERTIES` names. A store bundle (`flutter build appbundle`) stops with the list of what is missing when the key or a production setting is absent. With no key, an APK for testing is still signed with the debug key.
+- **Key:** none is created or stored here. MFW holds the real key; the steps are in `app/README.md`, "Android release signing".
+- **Checks:** four new tests. With a throwaway key, since deleted, a bundle and an APK were built and carried that key's signature. Not checked: an upload to Google Play (OQ-42).
+
 ### Changed: MFW's answers on the lists and the cloud account (OQ-13, OQ-18, CFG-04, CFG-13), 2026-12-24
 
 - **Answer:** MFW asks for the website's exact categories and words (reported by Sanika Attarde, not filed). The 16 industry segments and the nine news categories already match the website.

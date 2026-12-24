@@ -266,8 +266,8 @@ PAC-01 to PAC-11 are from RS §10.2. They are summarised here, and RS holds the 
 
 ## 9. Results Record
 
-No criterion has been run. Results are recorded here, or in linked evidence reports (`TESTING_STRATEGY.md` §13), once testing starts.
+No criterion has been accepted: S2 acceptance testing has not started. The internal regression of 24 December 2026 gives every row a result, or the reason it has none, in `test-evidence/REGRESSION_EVIDENCE.md`, with the open defects in `test-evidence/INTERNAL_TEST_SUMMARY.md` section 4. Acceptance results are recorded here, or in linked evidence reports (`TESTING_STRATEGY.md` §13), once acceptance testing starts.
 
 | ID | Build | Device and OS | Date | Tester | Result | Evidence | Defects |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | Not run | — | — |
+| All rows | `main` at `46b07b1` | Local emulators, an iPhone 17 and an Android phone, as each row says | 2026-12-24 | Sanika Attarde | Internal regression, in part. Not acceptance | `test-evidence/REGRESSION_EVIDENCE.md` | DEF-01 to DEF-07 |
