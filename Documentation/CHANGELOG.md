@@ -35,7 +35,7 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 ### Changed: MFW's answers on the lists and the cloud account (OQ-13, OQ-18, CFG-04, CFG-13), 2026-12-24
 
 - **Answer:** MFW asks for the website's exact categories and words (reported by Sanika Attarde, not filed). The 16 industry segments and the nine news categories already match the website.
-- **Notifications:** the category "New editions" is now "New Issue", with the same identifier, and the explanation before the phone's prompt names the three categories in the same words. Not yet loaded in `mfw-magazine-prod`. The M2 design frames are unchanged.
+- **Notifications:** the category "New editions" is now "New Issue", with the same identifier, and the explanation before the phone's prompt names the three categories in the same words. Loaded in `mfw-magazine-prod` the same day and read back. The M2 design frames are unchanged.
 - **Cloud account:** MFW removed the two temporary roles and set billing alerts and a cost limit (reported, not checked). The weekly database backup stays, and MFW keeps its own master PDFs (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.10).
 - **Checks:** `flutter analyze` finds no issues, `flutter test` passes, and the 1,317 backend tests pass on the emulators.
 
