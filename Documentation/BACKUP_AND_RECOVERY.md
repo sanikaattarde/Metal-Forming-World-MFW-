@@ -42,13 +42,13 @@ This document proposes how the product's data is backed up and restored. Neither
 
 Storage and database technology are not decided (DEC-003), so the methods are written as requirements, with provider options listed for evaluation only.
 
-No backup is configured, no restore has been tested, and nothing here is a guarantee.
+No restore has been tested, and nothing here is a guarantee. Update of 24 December 2026: the Firestore database of `mfw-magazine-prod` has a weekly backup, on Sundays, kept for 14 weeks, and MFW keeps it so (reported by Sanika Attarde, not filed; `CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.10). It replaces the daily frequency and the 30 days proposed in section 4 for the database. It does not hold the sign-in accounts, the covers or the PDFs.
 
 ## 3. Data Inventory
 
 | ID | Data | System of record | Owner of the data | Backup needed | Notes |
 |---|---|---|---|---|---|
-| BK-01 | Issue PDFs | Backend private file storage | MFW (S1 Key terms) | Yes (PROPOSED) | Whether MFW keeps its own master copies is OPEN (OQ-46). If it does, re-uploading is a fallback. |
+| BK-01 | Issue PDFs | Backend private file storage | MFW (S1 Key terms) | Yes (PROPOSED) | Whether MFW keeps its own master copies is OPEN (OQ-46). If it does, re-uploading is a fallback. Update of 24 December 2026: MFW keeps its own master copies (reported by Sanika Attarde, not filed). |
 | BK-02 | Cover images | Backend file storage | MFW | Yes | As BK-01 |
 | BK-03 | Issue metadata and categories | Backend database | MFW | Yes | RS DATA-001, DATA-002 |
 | BK-04 | Reader accounts | Identity provider | MFW (reader data, S1 Key terms) | Yes | Export capability depends on the provider (DEC-003) |

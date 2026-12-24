@@ -18,7 +18,7 @@
     { "id": "packaging", "name": "Packaging" }
   ],
   "notification_categories": [
-    { "id": "new-editions", "name": "New editions" },
+    { "id": "new-editions", "name": "New Issue" },
     { "id": "event-coverage", "name": "Event Coverage" },
     { "id": "industry-news", "name": "Industry News" }
   ]
