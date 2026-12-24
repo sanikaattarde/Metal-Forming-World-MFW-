@@ -49,7 +49,7 @@ test('G25 the pre-launch lists are written in order, active, and read back', asy
   assert.deepEqual(segments.packaging.display_order, 16);
   const categories = await read('notification_categories');
   assert.deepEqual(Object.keys(categories).sort(), ['event-coverage', 'industry-news', 'new-editions']);
-  assert.deepEqual(categories['new-editions'], { name: 'New editions', display_order: 1, is_active: true });
+  assert.deepEqual(categories['new-editions'], { name: 'New Issue', display_order: 1, is_active: true });
   assert.equal(PRELAUNCH.segments.length, 16);
 });
 

@@ -198,6 +198,21 @@ The iPhone checks ran on Sanika Attarde's iPhone 17 (iOS 26.6.1), with a signed 
 
 Not covered: a crash from Dart code on a device. The signal does not end the app as a real crash does, so the app was restarted from the Mac. The test crashes and the send record of "FX-NOT-02 Channel check", with its change record, are test data: the crash issues are closed and the records deleted at the launch wipe (`DEPLOYMENT_PLAN.md` section 4.1).
 
+### 2.10 MFW's Answers on the Lists and the Cloud Account, 24 December 2026
+
+Reported by Sanika Attarde on 24 December 2026, not filed. No written answer from MFW is in the repository, so the questions stay OPEN until one is.
+
+| Item | MFW's answer, as reported | What was checked |
+|---|---|---|
+| Industry segments (OQ-13) | Use the website's exact words | The 16 segments equal "Circulation by Industries" on https://metalformingworld.com/about/, read again on 24 December 2026: same words, order and spelling, "Dies & Molds" included. No change needed |
+| News categories (CFG-04) | Use the website's exact categories | The nine sections of the News menu are the WordPress categories 7 and 11 to 18, read again that day. The app shows their names as the website gives them. No change needed |
+| Notification categories (OQ-18, CFG-13) | Use the website's exact words | Event Coverage and Industry News are website sections. "New editions" is not a website wording, so Sanika Attarde chose "New Issue", after the site's "April-May 2026 Issue". The identifier stays `new-editions`, which readers never see, so existing choices keep working. Not yet loaded in `mfw-magazine-prod`, which still shows "New editions" |
+| The two temporary roles (section 4.2, step 4) | MFW removed them | Not checked |
+| Billing alerts and cost limit (CA-07, OQ-53) | Set by MFW | Not checked: an Editor cannot see them. The amount, who gets the alerts, and whether the limit only warns or stops the service are not known. A limit that stops the service would also stop the app for readers |
+| Backups (S-10, OQ-46) | Keep the weekly database backup. MFW keeps its own master copies of the issue PDFs | Read with the Firebase command line tools: a weekly backup on Sundays, kept for 14 weeks, set since 15 December 2026, and one backup of 20 December 2026 in state READY |
+
+What the weekly backup means: up to seven days of changes can be lost, a deleted reader's data stays in backups for up to 14 weeks, which the privacy policy must allow for (OQ-24), and the backup does not hold the sign-in accounts, the covers or the PDFs. No restore has been tested.
+
 ## 3. Ask MFW When Access Is Granted
 
 Information to record, never secrets. No password, key or token goes into the repository, a pull request or a chat message (`CODING_STANDARDS.md` section 13; `DEPLOYMENT_PLAN.md` section 5.1).
@@ -263,7 +278,7 @@ On the call, MFW's Owner account, in the Google Cloud console under IAM and Admi
 1. (Done on 18 December 2026, section 2.4.) Grants the deploying developer Project IAM Admin and Cloud Run Admin for the call only. With them the deploy opens the callable functions to the app and gives Google's service agents their roles for the upload trigger.
 2. Grants the default compute service account (`<project number>-compute@developer.gserviceaccount.com`) the roles that the build and the running functions need, because the organisation policy of section 2.2 gave it none: Cloud Build Service Account, Cloud Datastore User, Firebase Authentication Admin, Storage Object Admin, Firebase Cloud Messaging API Admin, Service Account Token Creator and Eventarc Event Receiver.
 3. Watches the developer deploy the functions with `--project prod`, and the check that the callable functions answer.
-4. Removes the two roles of step 1 from the developer. The roles of step 2 stay, and every holder is recorded (S-12).
+4. (Done, reported on 24 December 2026, section 2.10.) Removes the two roles of step 1 from the developer. The roles of step 2 stay, and every holder is recorded (S-12).
 
 After the call (done on 18 December 2026, section 2.5), the developer writes the settings of `config/private` (CFG-05, CFG-06 and CFG-16) and sets the bucket's CORS setting from `backend/storage-cors.json`. CFG-06 is OPEN (OQ-37), so it needs a working value that both developers agree, recorded as PROVISIONAL.
 

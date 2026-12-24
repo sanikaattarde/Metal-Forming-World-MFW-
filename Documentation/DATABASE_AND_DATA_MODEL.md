@@ -494,7 +494,7 @@ If OQ-13 decides that size and page count are not shown to logged-out visitors, 
 | Field | Entry |
 |---|---|
 | Purpose | A topic a reader can opt into, and the target of a send. |
-| Status | CONFIRMED in need (FR-NOTIF-006). The final list and whether admins can change it are OPEN (OQ-18). On the working position there are three fixed categories, set by the developers: new issues, expo specials and major news (GS-Q47). Admins cannot change the list. Loaded in ENV-PROD on 19 December 2026 as New editions (`new-editions`), Event Coverage (`event-coverage`) and Industry News (`industry-news`), the last two in the website's own section names (PROVISIONAL, `backend/scripts/reference-lists.prelaunch.json`). |
+| Status | CONFIRMED in need (FR-NOTIF-006). The final list and whether admins can change it are OPEN (OQ-18). On the working position there are three fixed categories, set by the developers: new issues, expo specials and major news (GS-Q47). Admins cannot change the list. Loaded in ENV-PROD on 19 December 2026 as New editions (`new-editions`), Event Coverage (`event-coverage`) and Industry News (`industry-news`), the last two in the website's own section names (PROVISIONAL, `backend/scripts/reference-lists.prelaunch.json`). On 24 December 2026 New editions was renamed New Issue in the file, with the same identifier. |
 | Primary key | `category_id` |
 | Foreign keys | None |
 | Uniqueness | `name` is unique, ignoring case. |
