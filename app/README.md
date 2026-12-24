@@ -53,6 +53,39 @@ flutter run
 
 It runs on a simulator, an emulator or a test phone. The app holds no backend address yet: no cloud project exists (`CLOUD_ACCESS_SETUP_CHECKLIST.md`), and the backend is reached through fakes in the tests only.
 
+## Android release signing
+
+The bundle for Google Play is signed with an upload key that MFW holds in its own storage (AND-04, `CI_CD_AND_QUALITY_GATES.md` section 6). The key and its passwords never go into the repository, a chat or an email. With Play App Signing, Google keeps the key that readers' phones check, so a lost upload key can be reset by the account's owner.
+
+1. **Once, by the person who holds the key for MFW.** `keytool` asks for the passwords; type them there and keep them in MFW's password manager.
+
+   ```bash
+   keytool -genkeypair -keystore mfw-upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. **Beside the key,** a file `key.properties`:
+
+   ```properties
+   storeFile=mfw-upload.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+
+3. **To build,** name that file, so it can stay in MFW's storage. Without the variable the build looks for `android/key.properties`, which Git ignores.
+
+   ```bash
+   MFW_ANDROID_KEY_PROPERTIES=/path/to/key.properties flutter build appbundle --release --dart-define-from-file=../config/prod.env
+   ```
+
+4. **Check the signature** against the key's own SHA-256 (`keytool -list -v -keystore mfw-upload.jks`):
+
+   ```bash
+   keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+   ```
+
+The bundle build stops, and lists every reason, when there is no upload key, when `MFW_ENV` is not `prod`, or when a setting is missing that a `prod` build stops at start-up without. A release APK with no upload key is signed with the debug keys, so `flutter run --release` works on a developer's machine; Google Play refuses such a file.
+
 ## Configuration
 
 The app's non-secret settings (CFG-03, CFG-04, CFG-07 and CFG-08 of `DEPLOYMENT_PLAN.md` section 5.2) come from build-time defines, read by `AppConfig` in `lib/core/config/app_config.dart` (MOD01-P2-T04). Keep one file for each environment in `../config/`, made from `config.example.env`: for example `local.env`, `test.env` and `prod.env`. Git ignores every file there except the example.
@@ -64,7 +97,7 @@ flutter run --dart-define-from-file=../config/local.env
 - `MFW_ENV` in the file picks the environment: `local`, `test` or `prod` (DEC-023). It is `local` when not set, except in a profile or release build, which stops at start-up unless it is set.
 - A value that is empty or still `replace-me` counts as not set. ENV-LOCAL and ENV-TEST run with nothing set, and the news screens then say that news is not available.
 - A `prod` build stops at start-up with `AppConfigException` if the WordPress site, its categories or either policy address is not set, or if any address is not HTTPS. The store links may stay unset until the apps are listed (OQ-15).
-- The signed-build step (T-12.2, MOD18-P1-T02) must read the configuration before signing, so that a build that would stop at start-up never ships (review of pull request #64).
+- A signed build must read the configuration before signing, so that a build that would stop at start-up never ships (T-12.2, review of pull request #64). The Android bundle does (Android release signing, above). The iOS archive does not yet.
 - Switching environment needs no code change. The Android and iOS flavours (a separate app identifier for each environment) wait for the identifiers (OQ-42) and the cloud projects (DEC-023, OQ-40).
 
 Flutter 3.47.9 reads this `.env` format, comments included (checked on 9 November 2026). Never put a secret in these files: anything passed at build time can be read from the app.

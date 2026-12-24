@@ -130,7 +130,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester, find.text('1 issue'));
+    await _settle(tester, find.text('1 edition'));
     expect(find.text('Test Issue 08'), findsNothing);
 
     await admin.put(
@@ -138,7 +138,7 @@ void main() {
       issue('Test Issue 08', '2026-10-15', 'published'),
     );
     await _pull(tester);
-    await _settle(tester, find.text('2 issues'));
+    await _settle(tester, find.text('2 editions'));
     expect(find.text('Test Issue 08'), findsOneWidget);
     // The newest issue is listed first.
     expect(
@@ -151,7 +151,7 @@ void main() {
       issue('Test Issue 08', '2026-10-15', 'unpublished'),
     );
     await _pull(tester);
-    await _settle(tester, find.text('1 issue'));
+    await _settle(tester, find.text('1 edition'));
     expect(find.text('Test Issue 08'), findsNothing);
   });
 
@@ -184,7 +184,7 @@ void main() {
       issue('Test Issue 08', '2026-10-15', 'unpublished'),
     );
     await _pull(tester);
-    await _settle(tester, find.text('This issue is no longer available'));
+    await _settle(tester, find.text('This edition is no longer available'));
   });
 }
 

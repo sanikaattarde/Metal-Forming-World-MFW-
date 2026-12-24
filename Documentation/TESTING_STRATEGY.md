@@ -245,7 +245,7 @@ Check the PROVISIONAL baseline in `CODING_STANDARDS.md` §9: semantic labels wit
 
 ## 9. Security Checklist
 
-RS NFR-SEC-010 places the contents of the S2 AC-10 security checklist in this document. The items below are PROPOSED. Both developers agree them, and MFW sees them as part of the test evidence. No item has been checked.
+RS NFR-SEC-010 places the contents of the S2 AC-10 security checklist in this document. The items below are PROPOSED. Both developers agree them, and MFW sees them as part of the test evidence. The results of 24 December 2026 are in `test-evidence/SECURITY_CHECKLIST_EVIDENCE.md`.
 
 | ID | Check | Method | Reference |
 |---|---|---|---|
