@@ -7,8 +7,10 @@
 import type { CallFn } from './adminApi';
 import { PDF_TYPE } from './data';
 import type { UploadJob, UploadLimits } from './data';
+import { REJECTIONS } from './describeError';
 import type { FileSender } from './services';
-import { FLOW_TEXT, megabytes, useUploadFlow } from './uploadFlow';
+import { Alert, megabytes, UploadJobs } from './ui';
+import { FLOW_TEXT, useUploadFlow } from './uploadFlow';
 
 export { PLACEHOLDER_POLL_MS, PLACEHOLDER_POLL_TIMES } from './uploadFlow';
 
@@ -30,15 +32,6 @@ export const UPLOAD_TEXT = {
   replaceNote: 'The current file stays until a new one is accepted.',
   limit: (bytes: number) => `A PDF of up to ${megabytes(bytes)}. A PDF that needs a password to open is refused.`,
 } as const;
-
-export const REJECTIONS: Record<string, string> = {
-  NOT_A_PDF: 'The file is not a usable PDF, so it was deleted.',
-  PDF_PROTECTED: 'The PDF needs a password to open, so it was deleted. Save it without a password and upload it again.',
-  OVER_LIMIT: 'The file is larger than the upload limit, so it was deleted.',
-  UPLOADER_NOT_AUTHORISED: 'Your admin access had ended when the file arrived, so it was deleted.',
-  ISSUE_NOT_FOUND: 'The issue no longer exists, so the file was deleted.',
-  NO_PENDING_JOB: 'The file was not expected, so it was deleted. Upload it again.',
-};
 
 export const rejectionText = (reason: string | null) => (reason && REJECTIONS[reason]) ?? 'The file was refused and deleted.';
 
@@ -79,32 +72,8 @@ export function IssueFileSection({ api, upload, issueId, hasFile, limits, onAcce
       </button>
       {progress && <p aria-live="polite">{progress}</p>}
       {status && <p role="status">{status}</p>}
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
-      {jobs.length > 0 && (
-        <table>
-          <caption>Uploads of this issue</caption>
-          <thead>
-            <tr>
-              <th scope="col">Started</th>
-              <th scope="col">Size</th>
-              <th scope="col">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((job) => (
-              <tr key={job.job_id}>
-                <td>{job.created_at === null ? '' : `${new Date(job.created_at).toISOString().slice(0, 16).replace('T', ' ')} GMT`}</td>
-                <td>{megabytes(job.declared_size_bytes)}</td>
-                <td>{jobLine(job)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <Alert text={message} />
+      <UploadJobs caption="Uploads of this issue" jobs={jobs} result={jobLine} />
     </section>
   );
 }

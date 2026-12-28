@@ -8,6 +8,8 @@ import type { Auth } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
+import { accountStanding, readProviderUser } from './accountStanding.js';
+import type { AccountStanding } from './accountStanding.js';
 import { accountClosed, cannotVerify, emailNotVerified, forbidden, lastAdmin, notAnAdmin } from './errors.js';
 
 const GUARD_PATH = 'admin_guard/current';
@@ -19,12 +21,10 @@ export interface Backend {
   auth: Auth;
 }
 
-export interface Standing {
-  accountClosed: boolean;
+// OQ-20's working position asks for a verified email as well as the role (MOD12-P2-T01).
+export interface Standing extends AccountStanding {
   hasRole: boolean;
   roleActive: boolean;
-  // The provider's flag, read on this call. OQ-20's working position asks for a verified email (MOD12-P2-T01).
-  emailVerified: boolean;
 }
 
 // Reads the current role record and the account status on this call. Trusts no claim and no
@@ -34,18 +34,12 @@ export async function readStanding({ db, auth }: Backend, uid: string): Promise<
     const [role, user, providerUser] = await Promise.all([
       roleRef(db, uid).get(),
       db.doc(`users/${uid}`).get(),
-      auth.getUser(uid).catch((error: { code?: string }) => {
-        if (error.code === 'auth/user-not-found') return null;
-        throw error;
-      }),
+      readProviderUser(auth, uid),
     ]);
     return {
-      // A registered reader may have no account record yet (OP-10 creates it). The provider and the
-      // role record still decide, so a missing record is not a closed account.
-      accountClosed: !providerUser || providerUser.disabled || (user.exists && user.get('status') !== 'active'),
+      ...accountStanding(providerUser, user),
       hasRole: role.exists,
       roleActive: role.exists && role.get('is_active') === true,
-      emailVerified: providerUser?.emailVerified === true,
     };
   } catch {
     logger.error('admin check refused: the role record or the account could not be read');
@@ -131,11 +125,8 @@ export async function repairAdminCount({ db, auth }: Backend): Promise<RepairRep
     if (uids.length > 0) {
       const users = await tx.getAll(...uids.map((uid) => db.doc(`users/${uid}`)));
       const { users: providerUsers } = await auth.getUsers(uids.map((uid) => ({ uid })));
-      const usable = new Set(providerUsers.filter((user) => !user.disabled).map((user) => user.uid));
-      actual = uids.filter((uid, index) => {
-        const user = users[index];
-        return usable.has(uid) && (!user.exists || user.get('status') === 'active');
-      }).length;
+      const byUid = new Map(providerUsers.map((user) => [user.uid, user]));
+      actual = uids.filter((uid, index) => !accountStanding(byUid.get(uid) ?? null, users[index]).accountClosed).length;
     }
 
     if (!guardSnap.exists) {

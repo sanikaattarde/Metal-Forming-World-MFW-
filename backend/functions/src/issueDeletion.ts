@@ -14,9 +14,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import * as logger from 'firebase-functions/logger';
-import { HttpsError } from 'firebase-functions/v2/https';
 import { adminCall } from './adminCall.js';
-import { gone, invalidArgument, notFound } from './errors.js';
+import { gone, invalidArgument, notFound, refuse } from './errors.js';
 import { holdingPath } from './uploads.js';
 import { derivedId, isDocumentId, isNonEmptyText, unknownFields } from './validation.js';
 
@@ -29,11 +28,8 @@ export interface DeletionBackend {
 
 const FIELDS = new Set(['request_id', 'issue_id', 'confirmation']);
 
-export const notUnpublished = () =>
-  new HttpsError('failed-precondition', 'Unpublish the issue before deleting it.', { reason: 'NOT_UNPUBLISHED' });
-
-export const confirmationMismatch = () =>
-  new HttpsError('failed-precondition', 'The confirmation does not match the issue title.', { reason: 'CONFIRMATION_MISMATCH' });
+const notUnpublished = () => refuse('NOT_UNPUBLISHED', 'Unpublish the issue before deleting it.');
+const confirmationMismatch = () => refuse('CONFIRMATION_MISMATCH', 'The confirmation does not match the issue title.');
 
 // The proposal: the admin types the issue's title. Spaces at the ends do not count; the case does.
 export const confirms = (typed: unknown, title: unknown): boolean =>

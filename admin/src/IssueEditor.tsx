@@ -4,18 +4,17 @@
 // published only with both (OQ-22 working position of 14 November 2026, PROVISIONAL). An unpublished issue can be deleted for good through OP-30 once its title is typed
 // (FR-ADMIN-012, MOD12-P3-T01; PROVISIONAL, OQ-21 working position GS-Q45). Two columns (PROVISIONAL look of
 // 15 November 2026): the details on the left; publishing, the cover and the PDF on the right.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { CoverSection } from './CoverSection';
 import { createIssue, deleteIssue, findIssue, getUploadLimits, newRequestId, setPublished, updateIssue } from './data';
-import type { Category, Issue, IssueDetails, Reads, Segment, UploadLimits } from './data';
-import { describeError } from './describeError';
+import type { Issue, IssueDetails, Reads } from './data';
 import { IssueFileSection } from './IssueFileSection';
-import { PageHead } from './ui';
+import { usePageRequest } from './pageRequest';
 import type { FileSender } from './services';
+import { Alert, PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -62,23 +61,48 @@ function detailsOf(form: Form): IssueDetails {
 
 export function IssueEditorRoute(props: Props) {
   const { issueId } = useParams();
-  return <IssueEditor key={issueId ?? 'new'} issueId={issueId ?? null} {...props} />;
+  return <IssueByAddress key={issueId ?? 'new'} issueId={issueId ?? null} {...props} />;
 }
 
-export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: string | null }) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const handedOver = (location.state as { issue?: Issue } | null)?.issue;
+// Finds the issue the address names, unless the list handed it over, and opens the editor on it.
+function IssueByAddress({ issueId, ...props }: Props & { issueId: string | null }) {
+  const handedOver = (useLocation().state as { issue?: Issue } | null)?.issue;
+  const {
+    data: issue,
+    setData: setIssue,
+    loading,
+    reload,
+    message,
+  } = usePageRequest(async () => (issueId === null ? null : findIssue(props.api, issueId)), [props.api, issueId], {
+    initial: issueId === null ? null : handedOver?.issue_id === issueId ? handedOver : undefined,
+  });
 
-  const [issue, setIssue] = useState<Issue | null>(handedOver?.issue_id === issueId ? handedOver : null);
+  if (issueId === null || issue) return <IssueEditor issue={issue} onChange={setIssue} onAccepted={() => void reload()} {...props} />;
+  if (loading) return <p>Loading…</p>;
+  return (
+    <section>
+      <h2>Issue</h2>
+      <Alert text={message ?? 'This issue was not found.'} />
+    </section>
+  );
+}
+
+interface EditorProps extends Props {
+  // The record as the server last gave it; null for a new issue.
+  issue: Issue | null;
+  onChange: (issue: Issue) => void;
+  // An accepted file or cover changed the record, so it is read again. The form keeps any change not yet saved.
+  onAccepted: () => void;
+}
+
+function IssueEditor({ api, read, upload, issue, onChange, onAccepted }: EditorProps) {
+  const navigate = useNavigate();
   const [form, setForm] = useState<Form>(issue ? formOf(issue) : EMPTY);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [segments, setSegments] = useState<Segment[]>([]);
-  const [loading, setLoading] = useState(issueId !== null && issue === null);
-  const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<'publish' | 'unpublish' | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const { data: categories, busy, message, status, act } = usePageRequest(() => read.categories(), [read], { loadFailed: 'The categories could not be loaded.' });
+  const { data: segments } = usePageRequest(() => read.segments(), [read]);
+  // The server's upload limits, to name them in the upload sections. Without them the sections still work.
+  const { data: limits } = usePageRequest(async () => (issue ? getUploadLimits(api) : null), [api]);
   // One request identifier for the life of a new issue's form, so a retry after a lost reply finds the
   // record the first try made, instead of making a second one (OP-16).
   const createRequest = useRef(newRequestId());
@@ -86,111 +110,41 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
   // reply gets the first result instead of GONE (OP-30).
   const [typedTitle, setTypedTitle] = useState('');
   const deleteRequest = useRef(newRequestId());
-  // The server's upload limits, to name them in the upload sections. Without them the sections still work.
-  const [limits, setLimits] = useState<UploadLimits | null>(null);
-
-  useEffect(() => {
-    if (issueId === null) return;
-    getUploadLimits(api).then(setLimits, () => setLimits(null));
-  }, [api, issueId]);
-
-  useEffect(() => {
-    read.categories().then(setCategories, () => setMessage('The categories could not be loaded.'));
-    read.segments().then(setSegments, () => setSegments([]));
-  }, [read]);
-
-  useEffect(() => {
-    if (issueId === null || issue !== null) return;
-    findIssue(api, issueId).then(
-      (found) => {
-        setLoading(false);
-        if (!found) return setMessage('This issue was not found.');
-        setIssue(found);
-        setForm(formOf(found));
-      },
-      (error) => {
-        if (error instanceof AccessLost) return;
-        setLoading(false);
-        setMessage(describeError(error));
-      },
-    );
-  }, [api, issueId, issue]);
-
-  // An accepted file or cover changed the record, so it is read again for its new state. The form keeps any
-  // change not yet saved.
-  function reload() {
-    if (!issue) return;
-    findIssue(api, issue.issue_id).then(
-      (found) => found && setIssue(found),
-      () => undefined,
-    );
-  }
 
   const field = (name: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [name]: e.target.value }));
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void act(() => (issue ? updateIssue(api, issue, detailsOf(form)) : createIssue(api, createRequest.current, detailsOf(form))), {
+      done: (result) => {
+        setForm(formOf(result));
+        if (issue) onChange(result);
+        else navigate(`/issues/${result.issue_id}`, { replace: true, state: { issue: result } });
+        return 'Saved.';
+      },
+    });
+  }
+
+  function changeState(current: Issue, publish: boolean) {
     if (busy) return;
-    setBusy(true);
-    setMessage(null);
-    setSaved(null);
-    try {
-      const result = issue ? await updateIssue(api, issue, detailsOf(form)) : await createIssue(api, createRequest.current, detailsOf(form));
-      setIssue(result);
-      setForm(formOf(result));
-      setSaved('Saved.');
-      if (!issue) navigate(`/issues/${result.issue_id}`, { replace: true, state: { issue: result } });
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changeState(publish: boolean) {
-    if (!issue || busy) return;
-    setBusy(true);
     setConfirming(null);
-    setMessage(null);
-    setSaved(null);
-    try {
-      const result = await setPublished(api, issue.issue_id, publish);
-      setIssue(result);
-      setSaved(publish ? 'Published.' : 'Unpublished.');
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    } finally {
-      setBusy(false);
-    }
+    void act(() => setPublished(api, current.issue_id, publish), {
+      done: (result) => {
+        onChange(result);
+        return publish ? 'Published.' : 'Unpublished.';
+      },
+    });
   }
 
-  async function remove() {
-    if (!issue || busy) return;
-    setBusy(true);
-    setMessage(null);
-    setSaved(null);
-    try {
-      await deleteIssue(api, issue.issue_id, typedTitle, deleteRequest.current);
-      navigate('/issues', { replace: true, state: { notice: `“${issue.title}” was deleted.` } });
-    } catch (error) {
-      if (!(error instanceof AccessLost)) {
-        setMessage(describeError(error));
+  function remove({ issue_id, title }: Issue) {
+    void act(() => deleteIssue(api, issue_id, typedTitle, deleteRequest.current), {
+      done: () => {
+        navigate('/issues', { replace: true, state: { notice: `“${title}” was deleted.` } });
+      },
+      failed: () => {
         deleteRequest.current = newRequestId();
-      }
-      setBusy(false);
-    }
-  }
-
-  if (loading) return <p>Loading…</p>;
-  if (issueId !== null && !issue) {
-    return (
-      <section>
-        <h2>Issue</h2>
-        <p role="alert" className="message">
-          {message ?? 'This issue was not found.'}
-        </p>
-      </section>
-    );
+      },
+    });
   }
 
   const published = issue?.publication_state === 'published';
@@ -218,12 +172,8 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
           {issue.cover_path ? ' · Cover set' : ' · No cover'}
         </p>
       )}
-      {saved && <p role="status">{saved}</p>}
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      {status && <p role="status">{status}</p>}
+      <Alert text={message} />
 
       <div className={issue ? 'editor' : undefined}>
         <div>
@@ -237,13 +187,13 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
           <label htmlFor="category">Category</label>
           <select id="category" value={form.category_id} onChange={field('category_id')}>
             <option value="">Choose a category</option>
-            {categories.map((c) => (
+            {(categories ?? []).map((c) => (
               <option key={c.category_id} value={c.category_id}>
                 {c.name}
               </option>
             ))}
           </select>
-          {segments.length > 0 && (
+          {segments !== null && segments.length > 0 && (
             <fieldset>
               <legend>Segments</legend>
               {segments.map((s) => (
@@ -290,7 +240,7 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
                 <input id="delete-confirm" autoComplete="off" value={typedTitle} onChange={(e) => setTypedTitle(e.target.value)} />
               </div>
               <div className="actions">
-                <button type="button" className="danger" disabled={busy || typedTitle.trim() === '' || typedTitle.trim() !== (issue.title ?? '').trim()} onClick={() => void remove()}>
+                <button type="button" className="danger" disabled={busy || typedTitle.trim() === '' || typedTitle.trim() !== (issue.title ?? '').trim()} onClick={() => remove(issue)}>
                   Delete permanently
                 </button>
               </div>
@@ -324,7 +274,7 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
                 <div role="group" aria-label="Confirm">
                   <p>{confirming === 'publish' ? 'Publish this issue? Readers will see it in the catalogue.' : 'Unpublish this issue? Readers will no longer see it, and no new download link is issued.'}</p>
                   <div className="actions">
-                    <button type="button" onClick={() => void changeState(confirming === 'publish')}>
+                    <button type="button" onClick={() => changeState(issue, confirming === 'publish')}>
                       {confirming === 'publish' ? 'Confirm publish' : 'Confirm unpublish'}
                     </button>
                     <button type="button" className="secondary" onClick={() => setConfirming(null)}>
@@ -335,9 +285,9 @@ export function IssueEditor({ api, read, upload, issueId }: Props & { issueId: s
               )}
             </section>
 
-            <CoverSection api={api} upload={upload} issueId={issue.issue_id} coverUrl={issue.cover_url ?? null} limits={limits} onAccepted={reload} />
+            <CoverSection api={api} upload={upload} issueId={issue.issue_id} coverUrl={issue.cover_url ?? null} limits={limits} onAccepted={onAccepted} />
 
-            <IssueFileSection api={api} upload={upload} issueId={issue.issue_id} hasFile={Boolean(issue.current_revision)} limits={limits} onAccepted={reload} />
+            <IssueFileSection api={api} upload={upload} issueId={issue.issue_id} hasFile={Boolean(issue.current_revision)} limits={limits} onAccepted={onAccepted} />
           </aside>
         )}
       </div>

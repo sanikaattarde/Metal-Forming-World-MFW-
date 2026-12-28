@@ -79,7 +79,7 @@ final class FakeNotificationDocuments implements NotificationDocuments {
   void _maybeFail() {
     if (failNext) {
       failNext = false;
-      throw const NotificationDocumentsError(offline: true);
+      throw const NotificationDocumentsError('unavailable');
     }
   }
 

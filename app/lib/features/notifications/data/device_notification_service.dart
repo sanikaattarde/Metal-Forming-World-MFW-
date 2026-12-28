@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../contracts/contracts.dart';
+import '../../../core/errors/database_failure.dart';
 import '../domain/device_choices.dart';
 import '../domain/notification_documents.dart';
 import '../domain/push_messaging.dart';
@@ -26,8 +27,8 @@ import '../domain/push_messaging.dart';
 /// account deletion, [clearDevice] ends everything (OQ-55 working position,
 /// MOD11-P2-T04).
 ///
-/// Failures: `network` when the records or the push service cannot be
-/// reached, `unknown` otherwise.
+/// Failures: those of `failureFromDatabase` for the records, `network` when
+/// the push service cannot be reached, `unknown` otherwise.
 final class DeviceNotificationService implements NotificationService {
   /// Creates the service. [currentUserId] is the signed-in reader, or null
   /// for a visitor. [accountReady] says whether that reader has full access,
@@ -76,7 +77,11 @@ final class DeviceNotificationService implements NotificationService {
   }
 
   static AppFailure _failureOf(Object error) => switch (error) {
-    NotificationDocumentsError(offline: true) => _network,
+    NotificationDocumentsError(:final String code) => failureFromDatabase(
+      code,
+      call: DatabaseCall.ownRecords,
+      subject: 'notifications',
+    ),
     PushError() => _network,
     _ => _unknown,
   };

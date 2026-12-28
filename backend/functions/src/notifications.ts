@@ -9,6 +9,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { DocumentReference, DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 import { adminCall } from './adminCall.js';
+import { PLACEHOLDER_NOTIFICATION_LIMITS } from './adminContract.js';
 import {
   attemptInProgress,
   cannotVerify,
@@ -25,10 +26,8 @@ import { logOperation } from './safeLog.js';
 import { derivedId, isDocumentId, isNonEmptyText, unknownFields } from './validation.js';
 import { postExists, readSiteBase, SiteError } from './wordpress.js';
 
-// PLACEHOLDERS. No document sets these. They are not decided values.
-export const PLACEHOLDER_MAX_TITLE_LENGTH = 100;
-export const PLACEHOLDER_MAX_BODY_LENGTH = 400;
-// How long an attempt may stay pending before it counts as unknown ("the configured time", section 4.14).
+// PLACEHOLDER. How long an attempt may stay pending before it counts as unknown ("the configured time", section
+// 4.14). Not a decided value.
 export const PLACEHOLDER_PENDING_WINDOW_MS = 10 * 60 * 1000;
 
 export const TARGET_TYPES = ['issue', 'news_post', 'none'] as const;
@@ -83,8 +82,8 @@ export function checkSendInput(data: Record<string, unknown>): { invalid: string
   const invalid = unknownFields(data, SEND_FIELDS);
   if (!isNonEmptyText(data.request_id)) invalid.push('request_id');
   if (!isDocumentId(data.category_id)) invalid.push('category_id');
-  if (!isText(data.title, PLACEHOLDER_MAX_TITLE_LENGTH)) invalid.push('title');
-  if (!isText(data.body, PLACEHOLDER_MAX_BODY_LENGTH)) invalid.push('body');
+  if (!isText(data.title, PLACEHOLDER_NOTIFICATION_LIMITS.title)) invalid.push('title');
+  if (!isText(data.body, PLACEHOLDER_NOTIFICATION_LIMITS.body)) invalid.push('body');
 
   const type = data.target_type;
   if (!TARGET_TYPES.includes(type as SendInput['targetType'])) invalid.push('target_type');

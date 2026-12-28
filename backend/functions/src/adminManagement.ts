@@ -15,22 +15,21 @@ import type { Auth, UserRecord } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
-import { HttpsError } from 'firebase-functions/v2/https';
+import { accountStanding } from './accountStanding.js';
 import { applyAdminRemoval, planAdminRemoval } from './admin.js';
 import { adminCall } from './adminCall.js';
-import { invalidArgument, notAnAdmin, notFound } from './errors.js';
+import { invalidArgument, notAnAdmin, notFound, refuse } from './errors.js';
 import { derivedId, isNonEmptyText, unknownFields } from './validation.js';
 
 // PLACEHOLDER until OQ-56: how recent a sign-in must be, in seconds.
 export const PLACEHOLDER_RECENT_SIGN_IN_SECONDS = 5 * 60;
 
-const refused = (reason: string, message: string) => new HttpsError('failed-precondition', message, { reason });
-export const featureOff = () => refused('FEATURE_OFF', 'Adding and removing admins in the panel is not switched on.');
-const recentSignIn = () => refused('RECENT_SIGN_IN_REQUIRED', 'Sign in again, then repeat the change.');
-const alreadyAdmin = () => refused('ALREADY_ADMIN', 'That account is already an admin.');
-const targetClosed = () => refused('TARGET_ACCOUNT_CLOSED', 'That account is closed.');
-const targetUnverified = () => refused('TARGET_EMAIL_NOT_VERIFIED', 'That account has not verified its email address.');
-const stale = () => new HttpsError('aborted', 'The admin list changed. Reload it.', { reason: 'STALE_ADMIN_STATE' });
+const featureOff = () => refuse('FEATURE_OFF', 'Adding and removing admins in the panel is not switched on.');
+const recentSignIn = () => refuse('RECENT_SIGN_IN_REQUIRED', 'Sign in again, then repeat the change.');
+const alreadyAdmin = () => refuse('ALREADY_ADMIN', 'That account is already an admin.');
+const targetClosed = () => refuse('TARGET_ACCOUNT_CLOSED', 'That account is closed.');
+const targetUnverified = () => refuse('TARGET_EMAIL_NOT_VERIFIED', 'That account has not verified its email address.');
+const stale = () => refuse('STALE_ADMIN_STATE', 'The admin list changed. Reload it.');
 
 export interface ManagementBackend {
   db: Firestore;
@@ -104,8 +103,9 @@ export async function changeAdminAs(
       applyAdminRemoval(tx, plan);
     } else {
       if (isAdmin) throw alreadyAdmin();
-      if (target.disabled || (user.exists && user.get('status') !== 'active')) throw targetClosed();
-      if (target.emailVerified !== true) throw targetUnverified();
+      const standing = accountStanding(target, user);
+      if (standing.accountClosed) throw targetClosed();
+      if (!standing.emailVerified) throw targetUnverified();
       const count: unknown = guard.get('active_admin_count');
       const version: unknown = guard.get('version');
       if (!guard.exists || !Number.isInteger(count) || !Number.isInteger(version)) throw stale();

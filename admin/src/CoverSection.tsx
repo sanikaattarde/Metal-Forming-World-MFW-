@@ -7,8 +7,10 @@ import { useEffect, useState } from 'react';
 import type { CallFn } from './adminApi';
 import { COVER_TYPES } from './data';
 import type { UploadJob, UploadLimits } from './data';
+import { COVER_REJECTIONS } from './describeError';
 import type { FileSender } from './services';
-import { megabytes, useUploadFlow } from './uploadFlow';
+import { Alert, megabytes, UploadJobs } from './ui';
+import { useUploadFlow } from './uploadFlow';
 
 interface Props {
   api: CallFn;
@@ -30,17 +32,6 @@ export const COVER_TEXT = {
     `A JPEG or PNG of up to ${megabytes(limits.cover.max_bytes)}, at least ${limits.cover.min_width_px} pixels wide, ` +
     `and portrait: its height between ${limits.cover.min_height_ratio} and ${limits.cover.max_height_ratio} times its width (A4 is 1.41).`,
 } as const;
-
-export const COVER_REJECTIONS: Record<string, string> = {
-  FORMAT: 'The image is not a JPEG or PNG file, so it was deleted.',
-  UNREADABLE: 'The image could not be read. It may be damaged, or too large in pixels. It was deleted.',
-  TOO_NARROW: 'The image is narrower than the minimum width, so it was deleted.',
-  SHAPE: 'The image is not a portrait close to A4 in shape, so it was deleted.',
-  OVER_LIMIT: 'The image is larger than the cover limit, so it was deleted.',
-  UPLOADER_NOT_AUTHORISED: 'Your admin access had ended when the image arrived, so it was deleted.',
-  ISSUE_NOT_FOUND: 'The issue no longer exists, so the image was deleted.',
-  NO_PENDING_JOB: 'The image was not expected, so it was deleted. Upload it again.',
-};
 
 export const coverRejectionText = (job: Pick<UploadJob, 'reason' | 'detail'>) =>
   (job.reason === 'COVER_INVALID' ? job.detail && COVER_REJECTIONS[job.detail] : job.reason && COVER_REJECTIONS[job.reason]) ??
@@ -109,32 +100,8 @@ export function CoverSection({ api, upload, issueId, coverUrl, limits, onAccepte
       </button>
       {progress && <p aria-live="polite">{progress}</p>}
       {status && <p role="status">{status}</p>}
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
-      {jobs.length > 0 && (
-        <table>
-          <caption>Cover uploads of this issue</caption>
-          <thead>
-            <tr>
-              <th scope="col">Started</th>
-              <th scope="col">Size</th>
-              <th scope="col">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((job) => (
-              <tr key={job.job_id}>
-                <td>{job.created_at === null ? '' : `${new Date(job.created_at).toISOString().slice(0, 16).replace('T', ' ')} GMT`}</td>
-                <td>{megabytes(job.declared_size_bytes)}</td>
-                <td>{jobLine(job)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <Alert text={message} />
+      <UploadJobs caption="Cover uploads of this issue" jobs={jobs} result={jobLine} />
     </section>
   );
 }

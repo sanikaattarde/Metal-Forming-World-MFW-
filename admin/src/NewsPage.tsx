@@ -2,14 +2,13 @@
 // in the app, or mark it as breaking. Posts come through OP-24 on the server and the flags are saved through
 // OP-23. The panel does not write or edit news. Marking a post as breaking sends no notification by itself:
 // each post links to the send screen (SCR-W-07, OP-25), so AC-9.7 is met in two steps. PROVISIONAL look of 15 November 2026.
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { listPosts, setNewsControl } from './data';
-import type { PostPage, Reads } from './data';
-import { describeError } from './describeError';
-import { PageHead } from './ui';
+import type { Reads } from './data';
+import { usePageRequest } from './pageRequest';
+import { Alert, PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -25,53 +24,22 @@ const NONE: Flags = { is_hidden: false, is_breaking: false };
 
 export function NewsPage({ api, read }: Props) {
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState<PostPage | null>(null);
-  const [saved, setSavedFlags] = useState<Record<number, Flags>>({});
-  const [drafts, setDrafts] = useState<Record<number, Flags>>({});
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<number | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const { data, setData, loading, busy, message, status, act } = usePageRequest(async () => {
+    const [result, controls] = await Promise.all([listPosts(api, page), read.newsControls()]);
+    const saved: Record<number, Flags> = Object.fromEntries(controls.map((c) => [c.wp_post_id, { is_hidden: c.is_hidden, is_breaking: c.is_breaking }]));
+    return { page, result, saved, drafts: saved };
+  }, [api, read, page]);
+  // The page before stays while the next one is read, and goes if that one cannot be.
+  const result = data && (loading || data.page === page) ? data.result : null;
 
-  const load = useCallback(
-    async (which: number) => {
-      setLoading(true);
-      setMessage(null);
-      try {
-        const [posts, controls] = await Promise.all([listPosts(api, which), read.newsControls()]);
-        const flags = Object.fromEntries(controls.map((c) => [c.wp_post_id, { is_hidden: c.is_hidden, is_breaking: c.is_breaking }]));
-        setResult(posts);
-        setSavedFlags(flags);
-        setDrafts(flags);
-      } catch (error) {
-        if (error instanceof AccessLost) return;
-        setResult(null);
-        setMessage(describeError(error));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api, read],
-  );
-
-  useEffect(() => {
-    void load(page);
-  }, [load, page]);
-
-  async function save(postId: number) {
-    const flags = drafts[postId] ?? NONE;
-    setBusy(postId);
-    setMessage(null);
-    setStatus(null);
-    try {
-      await setNewsControl(api, { wp_post_id: postId, ...flags });
-      setSavedFlags((all) => ({ ...all, [postId]: flags }));
-      setStatus('Saved.');
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    } finally {
-      setBusy(null);
-    }
+  function save(postId: number) {
+    const flags = data?.drafts[postId] ?? NONE;
+    return act(() => setNewsControl(api, { wp_post_id: postId, ...flags }), {
+      done: () => {
+        setData((shown) => shown && { ...shown, saved: { ...shown.saved, [postId]: flags } });
+        return 'Saved.';
+      },
+    });
   }
 
   const posts = result?.posts ?? [];
@@ -82,11 +50,7 @@ export function NewsPage({ api, read }: Props) {
     <section>
       <PageHead title="News" eyebrow="From the website" />
       <p>Hide a post in the app, or mark it as breaking. Marking a post as breaking does not send a notification: use Notify readers.</p>
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      <Alert text={message} />
       {loading && <p>Loading…</p>}
       {!loading && result && posts.length === 0 && <p>No posts on this page.</p>}
       {posts.length > 0 && (
@@ -103,10 +67,10 @@ export function NewsPage({ api, read }: Props) {
           </thead>
           <tbody>
             {posts.map((post) => {
-              const draft = drafts[post.id] ?? NONE;
-              const current = saved[post.id] ?? NONE;
+              const draft = data?.drafts[post.id] ?? NONE;
+              const current = data?.saved[post.id] ?? NONE;
               const changed = draft.is_hidden !== current.is_hidden || draft.is_breaking !== current.is_breaking;
-              const set = (change: Partial<Flags>) => setDrafts((all) => ({ ...all, [post.id]: { ...draft, ...change } }));
+              const set = (change: Partial<Flags>) => setData((shown) => shown && { ...shown, drafts: { ...shown.drafts, [post.id]: { ...draft, ...change } } });
               return (
                 <tr key={post.id}>
                   <td>
@@ -124,7 +88,7 @@ export function NewsPage({ api, read }: Props) {
                     <input type="checkbox" aria-label={`Mark ${post.title} as breaking`} checked={draft.is_breaking} onChange={(e) => set({ is_breaking: e.target.checked })} />
                   </td>
                   <td>
-                    <button type="button" disabled={!changed || busy !== null} onClick={() => void save(post.id)}>
+                    <button type="button" disabled={!changed || busy} onClick={() => void save(post.id)}>
                       {`Save ${post.title}`}
                     </button>
                   </td>

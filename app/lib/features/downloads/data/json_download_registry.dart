@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:mfw_app/contracts/contracts.dart';
 
+import '../../../core/storage/json_file.dart';
 import '../domain/download_ports.dart';
 import 'io_file_store.dart';
 
@@ -11,94 +11,64 @@ import 'io_file_store.dart';
 /// server.
 ///
 /// Rows keep the file's name, not its full path, because iOS may move the
-/// app's folders when the app is updated; the path is rebuilt on load. The
-/// file is written to a temporary file and renamed, so a crash leaves the
-/// old registry or the new one, never half of one. A registry that cannot
-/// be read counts as empty, and the repair at start then removes the files
-/// it no longer lists (`PDF_READER_AND_OFFLINE_DESIGN.md` section 4.4).
+/// app's folders when the app is updated; the path is rebuilt on load. A
+/// damaged registry counts as empty, and the repair at start then removes
+/// the files it no longer lists (`PDF_READER_AND_OFFLINE_DESIGN.md` section
+/// 4.4). One that cannot be opened is a failure, so that a passing fault
+/// does not cost the reader their copies.
 final class JsonDownloadRegistry implements DownloadRegistry {
   /// Creates the registry in [storage]'s folder.
   JsonDownloadRegistry(this._storage);
 
   final IssueStorage _storage;
-  List<DownloadedIssue>? _rows;
-  Future<void> _writing = Future<void>.value();
 
-  static const String _fileName = 'registry.json';
+  // The folder the rows' paths are in, known before the file is read.
+  late Directory _folder;
 
-  Future<File> _file() async =>
-      File('${(await _storage.issueDirectory()).path}/$_fileName');
-
-  @override
-  Future<List<DownloadedIssue>> load() async {
-    final List<DownloadedIssue>? rows = _rows;
-    if (rows != null) {
-      return List<DownloadedIssue>.of(rows);
-    }
-    final Directory directory = await _storage.issueDirectory();
-    final File file = await _file();
-    final List<DownloadedIssue> loaded = <DownloadedIssue>[];
-    if (await file.exists()) {
-      try {
-        final Object? json = jsonDecode(await file.readAsString());
-        if (json is Map && json['rows'] is List) {
-          for (final Object? row in json['rows'] as List<Object?>) {
-            final DownloadedIssue? copy = _rowFrom(row, directory);
-            if (copy != null) {
-              loaded.add(copy);
-            }
-          }
-        }
-      } on FormatException {
-        // An unreadable registry counts as empty (see above).
-      }
-    }
-    _rows = loaded;
-    return List<DownloadedIssue>.of(loaded);
-  }
-
-  @override
-  Future<void> save(DownloadedIssue copy) async {
-    final List<DownloadedIssue> rows = await load();
-    rows
-      ..removeWhere(
-        (DownloadedIssue row) =>
-            row.ownerUserId == copy.ownerUserId && row.issueId == copy.issueId,
-      )
-      ..add(copy);
-    await _write(rows);
-  }
-
-  @override
-  Future<void> remove({
-    required String ownerUserId,
-    required String issueId,
-  }) async {
-    final List<DownloadedIssue> rows = await load()
-      ..removeWhere(
-        (DownloadedIssue row) =>
-            row.ownerUserId == ownerUserId && row.issueId == issueId,
+  late final JsonFile<List<DownloadedIssue>> _file =
+      JsonFile<List<DownloadedIssue>>(
+        directory: () async => _folder = await _storage.issueDirectory(),
+        name: 'registry.json',
+        decode: (Object? json) => <DownloadedIssue>[
+          if (json case {'rows': final List<Object?> rows})
+            for (final Object? row in rows) ?_rowFrom(row, _folder),
+        ],
+        encode: (List<DownloadedIssue> rows) => <String, Object?>{
+          'version': 1,
+          'rows': <Object?>[
+            for (final DownloadedIssue row in rows) _rowTo(row),
+          ],
+        },
+        unopenableIsEmpty: false,
       );
-    await _write(rows);
-  }
 
-  /// Writes [rows], one write after another.
-  Future<void> _write(List<DownloadedIssue> rows) {
-    _rows = rows;
-    final String text = jsonEncode(<String, Object?>{
-      'version': 1,
-      'rows': <Object?>[for (final DownloadedIssue row in rows) _rowTo(row)],
-    });
-    final Future<void> write = _writing.then((_) async {
-      final File file = await _file();
-      final File temporary = File('${file.path}.tmp');
-      await temporary.writeAsString(text, flush: true);
-      await temporary.rename(file.path);
-    });
-    // A failed write fails its own caller only; the next one still runs.
-    _writing = write.catchError((Object _) {});
-    return write;
-  }
+  @override
+  Future<List<DownloadedIssue>> load() async =>
+      List<DownloadedIssue>.of(await _file.load());
+
+  @override
+  Future<void> save(DownloadedIssue copy) => _file.update(
+    (List<DownloadedIssue> rows) => <DownloadedIssue>[
+      ..._without(rows, copy.ownerUserId, copy.issueId),
+      copy,
+    ],
+  );
+
+  @override
+  Future<void> remove({required String ownerUserId, required String issueId}) =>
+      _file.update(
+        (List<DownloadedIssue> rows) =>
+            _without(rows, ownerUserId, issueId).toList(),
+      );
+
+  static Iterable<DownloadedIssue> _without(
+    List<DownloadedIssue> rows,
+    String ownerUserId,
+    String issueId,
+  ) => rows.where(
+    (DownloadedIssue row) =>
+        row.ownerUserId != ownerUserId || row.issueId != issueId,
+  );
 
   static Map<String, Object?> _rowTo(DownloadedIssue row) => <String, Object?>{
     'issue_id': row.issueId,

@@ -1,23 +1,18 @@
 // OP-10 saveProfile, from API_AND_BACKEND_CONTRACT.md
 // section 4.2. Local emulators only. The input shape (`profile`, `accepted_versions`) and the
 // output shape are PROPOSED, because the contract does not fix them.
-import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
-import { callable } from './callable.js';
-import { accountClosed, cannotVerify, emailNotVerified, invalidArgument, unauthenticated } from './errors.js';
+import { readProviderUser, requireVerifiedAccount } from './accountStanding.js';
+import { cannotVerify, invalidArgument } from './errors.js';
 import { checkProfile, ConfigError, consentId, parsePublicConfig, versionsMatch } from './profile.js';
-import { enforceRate } from './rateLimits.js';
-import { logSecurityRefusals } from './safeLog.js';
+import { firebaseBackend, readerOperation } from './readerOperation.js';
 import { isDocumentId, isObject } from './validation.js';
 
-export const saveProfile = callable('saveProfile', (request) =>
-  logSecurityRefusals('saveProfile', request.auth?.uid, async () => {
-    const uid = request.auth?.uid;
-    if (!uid) throw unauthenticated();
-    await enforceRate(getFirestore(), uid, 'saveProfile');
-
-    const data: unknown = request.data;
+export const { call: saveProfile } = readerOperation({
+  name: 'saveProfile',
+  backend: firebaseBackend,
+  handler: async ({ uid, db, auth, data }) => {
     if (!isObject(data)) throw invalidArgument(['request_id', 'profile']);
     if (typeof data.request_id !== 'string' || data.request_id.trim().length === 0) {
       throw invalidArgument(['request_id']);
@@ -27,24 +22,15 @@ export const saveProfile = callable('saveProfile', (request) =>
     const acceptedVersions = data.accepted_versions;
 
     // The provider can disable an account, and the backend reads both (DATABASE_AND_DATA_MODEL.md section 5.2).
-    const providerUser = await getAuth()
-      .getUser(uid)
-      .catch((error: { code?: string }) => {
-        if (error.code === 'auth/user-not-found') return null;
-        throw error;
-      });
-    if (!providerUser || providerUser.disabled) throw accountClosed();
-
-    const db = getFirestore();
+    const providerUser = await readProviderUser(auth, uid);
     const userRef = db.doc(`users/${uid}`);
 
     return db.runTransaction(async (tx) => {
       const userSnap = await tx.get(userRef);
-      if (userSnap.exists && userSnap.get('status') !== 'active') throw accountClosed();
       // Only a verified address may store a profile (FR-AUTH-010, BR-002). Otherwise a profile stored on an
       // unverified account would pass to whoever later signs in with Google at that address, because Google
       // takes an unverified account over (MOD03-P3-T01 case B; MOD03-P3-T02). A closed account is reported first.
-      if (providerUser.emailVerified !== true) throw emailNotVerified();
+      requireVerifiedAccount(providerUser, userSnap);
 
       const configSnap = await tx.get(db.doc('config/public'));
       let config;
@@ -113,5 +99,5 @@ export const saveProfile = callable('saveProfile', (request) =>
         ? { profile_status: 'complete' }
         : { profile_status: 'incomplete', missing_fields: check.missing };
     });
-  }),
-);
+  },
+});

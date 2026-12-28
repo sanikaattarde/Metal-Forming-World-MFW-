@@ -32,6 +32,17 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Changed: nine parts of the code that were spread out now have one place each (DEC-034, DEC-035), 2026-12-28
+
+- **App, fixed:** a copy opened with Read goes when the reader closes, also when the session ended first. On a tablet, a reader who signed in with Google confirms an account deletion with Google. Two quick changes to the reading mode, or to the lists of downloads, no longer undo each other.
+- **App, messages:** the profile offline says that the reader is offline, a profile or news read that takes too long says so, and a server fault in the library says that the service is unavailable.
+- **App, structure:** `ReaderSession`, one `DownloadManager` interface, one place that builds each settings page, `failureFromDatabase` and `JsonFile`. The Downloads list updates on its own.
+- **Backend, fixed:** an upload refused as `PDF_PROTECTED` or `COVER_INVALID` is logged as the security event `upload_rejected`. When a reader's call cannot be counted against its rate limit, it is refused with the usual message and logged as `check_failed`.
+- **Backend, structure:** `readerOperation.ts` is the gate for OP-10, OP-11, OP-12 and OP-14, `accountStanding.ts` the one rule for an account that may act, and `uploadOutcomes.ts` the one list of upload outcomes. An unexpected error in `saveProfile` or `getMyAdminRole` gives the usual refusal, and its text is no longer logged.
+- **Panel, fixed:** a late answer no longer replaces the list of a newer filter, and leaving while an issue is being created no longer brings the admin back.
+- **Panel, structure:** `pageRequest.ts` holds how a page asks the server. `adminContract.ts` lists what the panel relies on, and test U15 compares the two sides.
+- **Tests:** backend 1,423 of 1,423 on the emulators, admin 191 of 191, app 1,166 passed and 57 skipped. On an iPhone simulator, offline reading, library access, Google and Apple sign-in, and publishing pass against the local emulators. Not deployed, and not checked on a phone or a tablet.
+
 ### Handover: rebuild from a clean copy on the local emulators (AC-12.2, MOD20), 2026-12-28
 
 - **Done:** a fresh clone was installed, built, tested and run with the README files alone, on macOS: backend 1,371 of 1,371, admin 175 of 175, app 1,081 passed and 57 skipped, both builds, and `library_rules_test.dart` on an iPhone simulator.

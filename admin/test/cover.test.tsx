@@ -4,8 +4,9 @@
 // file sender. The server's checks themselves are in the backend's U11 and G23.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { COVER_REJECTIONS, COVER_TEXT, coverRejectionText } from '../src/CoverSection';
-import { REJECTIONS, UPLOAD_TEXT } from '../src/IssueFileSection';
+import { COVER_TEXT, coverRejectionText } from '../src/CoverSection';
+import { COVER_REJECTIONS, REJECTIONS } from '../src/describeError';
+import { UPLOAD_TEXT } from '../src/IssueFileSection';
 import type { FileSender } from '../src/services';
 import { fakeDeps } from './fakes';
 import { fakeServer, issueRecord } from './fakeServer';

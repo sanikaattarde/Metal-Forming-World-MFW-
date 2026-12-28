@@ -1,6 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
+import '../../../core/storage/json_file.dart';
 import 'io_file_store.dart';
 
 /// The titles of downloaded issues, kept beside the files so the Downloads
@@ -9,65 +7,37 @@ import 'io_file_store.dart';
 /// shows the issue identifier.
 final class IssueTitles {
   /// Creates the store in [storage]'s folder.
-  IssueTitles(this._storage);
+  IssueTitles(IssueStorage storage)
+    : _file = JsonFile<Map<String, String>>(
+        directory: storage.issueDirectory,
+        name: 'titles.json',
+        decode: _titlesFrom,
+        encode: (Map<String, String> titles) => titles,
+        unopenableIsEmpty: false,
+      );
 
-  final IssueStorage _storage;
-  Map<String, String>? _titles;
-  Future<void> _writing = Future<void>.value();
+  final JsonFile<Map<String, String>> _file;
 
-  static const String _fileName = 'titles.json';
-
-  Future<File> _file() async =>
-      File('${(await _storage.issueDirectory()).path}/$_fileName');
+  static Map<String, String> _titlesFrom(Object? json) => <String, String>{
+    if (json is Map)
+      for (final MapEntry<Object?, Object?> entry in json.entries)
+        if ((entry.key, entry.value) case (final String id, final String title))
+          id: title,
+  };
 
   /// Every title known, by issue identifier.
-  Future<Map<String, String>> load() async {
-    final Map<String, String>? known = _titles;
-    if (known != null) {
-      return Map<String, String>.of(known);
-    }
-    final Map<String, String> loaded = <String, String>{};
-    final File file = await _file();
-    if (await file.exists()) {
-      try {
-        final Object? json = jsonDecode(await file.readAsString());
-        if (json is Map) {
-          for (final MapEntry<Object?, Object?> entry in json.entries) {
-            if (entry.key is String && entry.value is String) {
-              loaded[entry.key! as String] = entry.value! as String;
-            }
-          }
-        }
-      } on FormatException {
-        // An unreadable file counts as empty.
-      }
-    }
-    _titles = loaded;
-    return Map<String, String>.of(loaded);
-  }
+  Future<Map<String, String>> load() async =>
+      Map<String, String>.of(await _file.load());
 
   /// Keeps [title] for [issueId].
-  Future<void> remember(String issueId, String title) async {
-    final Map<String, String> titles = await load();
-    if (titles[issueId] == title) {
-      return;
-    }
-    titles[issueId] = title;
-    _titles = titles;
-    final String text = jsonEncode(titles);
-    final Future<void> write = _writing.then((_) async {
-      final File file = await _file();
-      final File temporary = File('${file.path}.tmp');
-      await temporary.writeAsString(text, flush: true);
-      await temporary.rename(file.path);
-    });
-    // A failed write fails its own caller only; the next one still runs.
-    _writing = write.catchError((Object _) {});
-    return write;
-  }
+  Future<void> remember(String issueId, String title) => _file.update(
+    (Map<String, String> titles) => titles[issueId] == title
+        ? titles
+        : <String, String>{...titles, issueId: title},
+  );
 
   /// The title kept for [issueId], from memory: null before [load] has
   /// read the file, or when none is kept. A title kept after the load is
   /// found at once.
-  String? titleOf(String issueId) => _titles?[issueId];
+  String? titleOf(String issueId) => _file.value?[issueId];
 }

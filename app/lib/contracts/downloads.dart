@@ -157,10 +157,14 @@ final class Verifying extends DownloadStatus {
 /// A complete, verified copy exists.
 final class Downloaded extends DownloadStatus {
   /// Creates the state for [issue].
-  const Downloaded(this.issue);
+  const Downloaded(this.issue, {this.kept = true});
 
-  /// The kept copy.
+  /// The copy.
   final DownloadedIssue issue;
+
+  /// Whether the reader keeps it. False for a temporary copy, which goes
+  /// when the reader closes it (OQ-08 working position, PROVISIONAL).
+  final bool kept;
 }
 
 /// The download failed.
@@ -191,7 +195,17 @@ final class DownloadPlan {
   final bool enoughSpace;
 }
 
-/// Issue downloads on the device (MOD-06).
+/// Issue downloads on the device (MOD-06). One interface for every caller:
+/// the issue page, the Downloads screen, the reader and the reader's session
+/// (PROPOSED, 28 December 2026).
+///
+/// There are two kinds of copy (OQ-08 working position of 12 November 2026,
+/// PROVISIONAL; DEC-033): Download keeps one, and Read fetches a temporary
+/// one. A temporary copy is checked as a kept one is, but it is not listed,
+/// is not resumed after a restart, and goes at [closeLocal], or at the next
+/// start if the app stopped first. A kept copy is always opened before a
+/// temporary one. Copies belong to the reader who fetched them, so another
+/// reader and a signed-out device see none (rule 7).
 ///
 /// Failures: `unauthenticated`, `emailNotVerified`, `profileIncomplete`
 /// (from the grant); `insufficientStorage`; `network` and `timeout`
@@ -203,11 +217,14 @@ abstract interface class DownloadManager {
   /// Reports size, mobile data and space before a download.
   Future<Result<DownloadPlan>> prepare(String issueId);
 
-  /// Starts a download. A copy kind, kept or temporary, is proposed:
-  /// GS-Q43, OQ-08.
+  /// Starts a download that is kept, or with [temporary] one for this
+  /// reading only (PROVISIONAL, OQ-08). A temporary start does nothing when
+  /// a copy is on the device; a kept one keeps a temporary copy already
+  /// here without fetching it again.
   Future<Result<void>> start(
     String issueId, {
     required bool mobileDataAccepted,
+    bool temporary = false,
   });
 
   /// Cancels a download.
@@ -216,10 +233,39 @@ abstract interface class DownloadManager {
   /// Deletes a kept copy and frees its space.
   Future<Result<void>> delete(String issueId);
 
-  /// Lists the signed-in reader's kept copies.
+  /// Lists the signed-in reader's kept copies, each checked against its
+  /// file first. Throws when the list cannot be read.
   Future<List<DownloadedIssue>> listDownloaded();
 
+  /// Emits [listDownloaded], and the new list each time it changes. When
+  /// the first list cannot be read, emits that error and ends; listening
+  /// again tries again.
+  Stream<List<DownloadedIssue>> watchDownloaded();
+
   /// Opens a complete, verified copy; only for MOD-07. Fails with
-  /// `notFound` or `fileCorrupt`.
+  /// `notFound` or `fileCorrupt`. [closeLocal] ends the reading.
   Future<Result<LocalIssueFile>> openLocal(String issueId);
+
+  /// Ends the reading of [issueId]: a temporary copy goes, and one being
+  /// fetched stops. Works after the session has ended too, so nothing is
+  /// left behind. A kept copy stays.
+  Future<void> closeLocal(String issueId);
+
+  /// Removes the copy of [issueId] that MOD-07 found damaged, and returns
+  /// why there is none now: `fileCorrupt` when a kept copy went, so it is
+  /// downloaded again, or `notFound` when a temporary one did, so it is
+  /// simply read again.
+  Future<AppFailure> removeDamaged(String issueId);
+
+  /// Resumes the signed-in reader's stopped downloads (rule 6).
+  Future<void> resumePending();
+
+  /// Removes every copy and download of [userId], as after account deletion
+  /// (IC-08; OQ-11 working position). Other readers' copies stay. Sign-out
+  /// needs no call: the copies are hidden until the same reader is back.
+  Future<void> removeReader(String userId);
+
+  /// Removes every reader's copies and downloads of [issueIds], which were
+  /// deleted for good (OP-03). Returns how many copies went.
+  Future<int> removeIssues(Set<String> issueIds);
 }

@@ -148,7 +148,7 @@ void main() {
     );
   });
 
-  group('failureFromRead', () {
+  group('a read that fails', () {
     for (final (String code, FailureCode expected, bool retryable)
         in <(String, FailureCode, bool)>[
           ('unavailable', FailureCode.network, true),
@@ -157,8 +157,11 @@ void main() {
           ('resource-exhausted', FailureCode.serviceUnavailable, true),
           ('something-else', FailureCode.unknown, true),
         ]) {
-      test('$code is ${expected.name}', () {
-        final AppFailure failure = failureFromRead(code);
+      test('$code is ${expected.name}', () async {
+        documents.error = CatalogueReadError(code);
+        final AppFailure failure =
+            (await repository.listPublishedIssues() as Err<List<IssueSummary>>)
+                .failure;
         expect(failure.code, expected);
         expect(failure.retryable, retryable);
         expect(failure.detail, 'catalogue read $code');

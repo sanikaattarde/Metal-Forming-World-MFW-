@@ -13,12 +13,10 @@ import '../features/reader/reader.dart';
 /// complete, verified copy through `openLocal`, and the reader opens it
 /// with no network (RS FR-DL-007, IC-03, MOD06-P3-T03).
 ///
-/// With no copy on the device, the route offers the download in place and
-/// opens the reader when it completes. On the working position of DEC-033
-/// Read opens a temporary copy instead; that waits for MFW's written answer
-/// to OQ-08 (MOD06-P3-T01), so until then Read means download, then read.
-/// A copy that turns out damaged is deleted, and the download is offered
-/// again (FR-READ-010).
+/// With no copy on the device, the route offers a temporary one in place and
+/// opens the reader when it is here (MOD06-P3-T01, OQ-08 working position,
+/// PROVISIONAL). It goes when the route closes. A copy that turns out damaged
+/// is removed and offered again (FR-READ-010).
 class ReaderRoute extends StatefulWidget {
   /// Creates the route for [issueId].
   const ReaderRoute({
@@ -89,15 +87,7 @@ class _ReaderRouteState extends State<ReaderRoute> {
   @override
   void dispose() {
     unawaited(_watching?.cancel());
-    // Read made a temporary copy: it goes when the reader closes
-    // (MOD06-P3-T01, OQ-08 working position).
-    final DownloadManager downloads = widget.downloads;
-    if (downloads is TemporaryCopies &&
-        (downloads as TemporaryCopies).isTemporary(widget.issueId)) {
-      unawaited(
-        (downloads as TemporaryCopies).discardTemporary(widget.issueId),
-      );
-    }
+    unawaited(widget.downloads.closeLocal(widget.issueId));
     super.dispose();
   }
 
@@ -156,26 +146,14 @@ class _ReaderRouteState extends State<ReaderRoute> {
   }
 
   Future<void> _downloadAgain() async {
-    final DownloadManager downloads = widget.downloads;
-    final bool temporary =
-        downloads is TemporaryCopies &&
-        (downloads as TemporaryCopies).isTemporary(widget.issueId);
-    if (temporary) {
-      await (downloads as TemporaryCopies).discardTemporary(widget.issueId);
-    } else {
-      await downloads.delete(widget.issueId);
-    }
+    final AppFailure failure = await widget.downloads.removeDamaged(
+      widget.issueId,
+    );
     if (!mounted) {
       return;
     }
     setState(() {
-      // A damaged temporary copy is read again with Read now; a damaged
-      // kept one is downloaded and kept again.
-      _local = temporary
-          ? const Err<LocalIssueFile>(AppFailure(FailureCode.notFound))
-          : const Err<LocalIssueFile>(
-              AppFailure(FailureCode.fileCorrupt, retryable: true),
-            );
+      _local = Err<LocalIssueFile>(failure);
     });
     _waitForCopy();
   }

@@ -10,6 +10,7 @@
 import type { Auth } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
+import { accountStanding } from './accountStanding.js';
 import { derivedId } from './validation.js';
 
 // granted_by and actor_user_id for the step (DATABASE_AND_DATA_MODEL.md sections 4.17 and 4.18).
@@ -94,7 +95,7 @@ export async function bootstrapAdmin({ db, auth }: BootstrapBackend, request: Bo
     const [userSnap, roleSnap, guardSnap] = await tx.getAll(db.doc(`users/${uid}`), roleRef, guardRef);
     const active = await tx.get(db.collection('admin_roles').where('is_active', '==', true));
 
-    if (userSnap.exists && userSnap.get('status') !== 'active') return { refusal: 'ACCOUNT_CLOSED' };
+    if (accountStanding(account, userSnap).accountClosed) return { refusal: 'ACCOUNT_CLOSED' };
     if (roleSnap.exists && roleSnap.get('is_active') === true) return { refusal: 'ALREADY_AN_ADMIN' };
     if (!request.recovery && active.size > 0) return { refusal: 'ACTIVE_ADMIN_EXISTS' };
 

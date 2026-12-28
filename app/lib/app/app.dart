@@ -28,10 +28,9 @@ import '../core/network/https_client.dart';
 import '../core/network/connectivity_service.dart';
 import 'account_routes.dart';
 import 'content_routes.dart';
-import 'download_resumer.dart';
 import 'firebase_bootstrap.dart';
-import 'notification_bridge.dart';
 import 'placeholder_screens.dart';
+import 'reader_session.dart';
 import 'router.dart';
 import 'router_app_navigator.dart';
 import 'theme/font_licences.dart';
@@ -42,6 +41,14 @@ import 'unavailable_auth_service.dart';
 /// Null in tests, which use fakes.
 final Provider<FirebaseServices?> firebaseServicesProvider =
     Provider<FirebaseServices?>((Ref ref) => null);
+
+/// Reads the signed-in reader's ID at the moment it is called, or null. One
+/// source for every module that keeps things per reader.
+final Provider<String? Function()> currentUserIdProvider =
+    Provider<String? Function()>((Ref ref) {
+      final FirebaseServices? firebase = ref.watch(firebaseServicesProvider);
+      return () => firebase?.identity.currentUser?.uid;
+    });
 
 /// MOD-04's profile repository (MOD04-P2-T01) over Firebase once it has
 /// started, or null without it, in which case the profile screens stay
@@ -142,7 +149,7 @@ final Provider<DownloadManager?> downloadManagerProvider =
         verifier: const Sha256HashVerifier(),
         registry: JsonDownloadRegistry(storage),
         connectivity: ref.watch(connectivityServiceProvider),
-        currentUserId: () => firebase.identity.currentUser?.uid,
+        currentUserId: ref.watch(currentUserIdProvider),
         pending: JsonPendingDownloads(storage),
       );
     });
@@ -168,7 +175,7 @@ final Provider<LibraryRepository?> libraryRepositoryProvider =
           firebase.firestore,
           connectivity: ref.watch(connectivityServiceProvider),
         ),
-        currentUserId: () => firebase.identity.currentUser?.uid,
+        currentUserId: ref.watch(currentUserIdProvider),
         accessState: () =>
             ref.read(accessStateProvider).value ?? AccessState.signedOut,
         userChanges: firebase.identity.userChanges().map(
@@ -192,7 +199,7 @@ final Provider<DeviceNotificationService?> notificationServiceProvider =
         push: FirebasePushMessaging(),
         documents: FirestoreNotificationDocuments(firebase.firestore),
         device: JsonDeviceChoices(storage.issueDirectory),
-        currentUserId: () => firebase.identity.currentUser?.uid,
+        currentUserId: ref.watch(currentUserIdProvider),
         accountReady: () =>
             ref.read(accessStateProvider).value == AccessState.fullAccess,
       );
@@ -284,37 +291,33 @@ final Provider<AppleAccounts?> appleAccountsProvider = Provider<AppleAccounts?>(
   },
 );
 
-/// MOD-03's `AuthService` (MOD03-P2-T01 to T03): [AccountAuthService] over
-/// Firebase, with MOD-04's profile status, once Firebase has started, and
-/// [UnavailableAuthService] without it, so a test that sets neither runs as
-/// a visitor. Tests override it with a fake.
+/// MOD-03 (MOD03-P2-T01 to T03) over Firebase, with MOD-04's profile status,
+/// or null until Firebase has started. The app uses it through
+/// [authServiceProvider]; only [readerSessionProvider] needs this type, to
+/// hear of a deleted account.
+final Provider<AccountAuthService?> accountAuthProvider =
+    Provider<AccountAuthService?>((Ref ref) {
+      final FirebaseServices? firebase = ref.watch(firebaseServicesProvider);
+      if (firebase == null) {
+        return null;
+      }
+      return AccountAuthService(
+        firebase.identity,
+        profileStatus: ref.watch(profileRepositoryProvider)?.watchStatus,
+        backend: firebase.backend,
+        google: ref.watch(googleAccountsProvider),
+        apple: ref.watch(appleAccountsProvider),
+      );
+    });
+
+/// MOD-03's `AuthService`: [accountAuthProvider], or
+/// [UnavailableAuthService] without Firebase, so a test that sets neither
+/// runs as a visitor. Tests override it with a fake.
 ///
 /// Riverpod is used in `app/lib/app/` only (DEC-013).
-final Provider<AuthService> authServiceProvider = Provider<AuthService>((
-  Ref ref,
-) {
-  final FirebaseServices? firebase = ref.watch(firebaseServicesProvider);
-  if (firebase == null) {
-    return const UnavailableAuthService();
-  }
-  final AccountProfileRepository? profiles = ref.watch(
-    profileRepositoryProvider,
-  );
-  final AccountAuthService service = AccountAuthService(
-    firebase.identity,
-    profileStatus: profiles?.watchStatus,
-    backend: firebase.backend,
-    google: ref.watch(googleAccountsProvider),
-    apple: ref.watch(appleAccountsProvider),
-  );
-  // Account deletion removes the reader's kept copies (MOD06-P3-T02, IC-08,
-  // OQ-11 working position).
-  final DownloadManager? downloads = ref.watch(downloadManagerProvider);
-  if (downloads is KeptCopyLifecycle) {
-    service.addDeletionHook((downloads as KeptCopyLifecycle).removeReader);
-  }
-  return service;
-});
+final Provider<AuthService> authServiceProvider = Provider<AuthService>(
+  (Ref ref) => ref.watch(accountAuthProvider) ?? const UnavailableAuthService(),
+);
 
 /// OP-03, the issues deleted for good, once Firebase has started
 /// (MOD06-P3-T02). Tests override it with a fake.
@@ -337,35 +340,69 @@ final StreamProvider<AccessState> accessStateProvider =
 
 Duration? _noAutomaticRetry(int retryCount, Object error) => null;
 
+/// What the app does when the reader's session changes ([ReaderSession]).
+/// This only connects it: the session, the access state, account deletion
+/// and the return to the foreground go in, and the modules react. The router
+/// needs it for the guard, so it runs before any screen that can change the
+/// session.
+final Provider<ReaderSession> readerSessionProvider = Provider<ReaderSession>((
+  Ref ref,
+) {
+  final ReaderSession session = ReaderSession(
+    sessions: ref.watch(authServiceProvider).watchSession,
+    downloads: ref.watch(downloadManagerProvider),
+    notifications: ref.watch(notificationServiceProvider),
+    deletedIssues: ref.watch(deletedIssueListProvider),
+    logger: RedactingLogger(),
+  );
+  ref.watch(accountAuthProvider)?.addDeletionHook(session.accountDeleted);
+  ref.listen<AsyncValue<AccessState>>(accessStateProvider, (_, next) {
+    final AccessState? state = next.value;
+    if (state != null) {
+      session.accessChanged(state);
+    }
+  }, fireImmediately: true);
+  final AppLifecycleListener lifecycle = AppLifecycleListener(
+    onResume: session.returned,
+  );
+  ref.onDispose(() {
+    lifecycle.dispose();
+    session.dispose();
+  });
+  return session;
+});
+
+/// Opens the target of each tapped notification through the [AppNavigator],
+/// so the access guard applies (FR-NOTIF-005, BR-005).
+final Provider<void> notificationTapsProvider = Provider<void>((Ref ref) {
+  final StreamSubscription<NotificationTarget>? taps = ref
+      .watch(notificationServiceProvider)
+      ?.watchOpened()
+      .listen((NotificationTarget target) {
+        final AppNavigator navigator = ref.read(appNavigatorProvider);
+        switch (target.type) {
+          case NotificationTargetType.issue:
+            navigator.openIssue(target.targetId);
+          case NotificationTargetType.article:
+            navigator.openArticle(target.targetId);
+        }
+      }, onError: (Object _) {});
+  ref.onDispose(() => unawaited(taps?.cancel()));
+});
+
 /// The router: the route table and the access guard on the latest access
 /// state (MOD01-P2-T01, DEC-014).
 final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
-  final ValueNotifier<AccessState> accessState = ValueNotifier<AccessState>(
-    AccessState.signedOut,
-  );
-  ref.listen<AsyncValue<AccessState>>(accessStateProvider, (
-    AsyncValue<AccessState>? previous,
-    AsyncValue<AccessState> next,
-  ) {
-    final AccessState? value = next.value;
-    if (value != null) {
-      accessState.value = value;
-      // A stopped download resumes the next time the app is open with the
-      // reader who started it signed in (MOD06-P2-T03, rule 6).
-      if (value == AccessState.fullAccess) {
-        final DownloadManager? downloads = ref.read(downloadManagerProvider);
-        if (downloads is ResumableDownloads) {
-          unawaited((downloads as ResumableDownloads).resumePending());
-        }
-      }
-    }
-  }, fireImmediately: true);
+  final ValueListenable<AccessState> accessState = ref
+      .watch(readerSessionProvider)
+      .access;
   final GoRouter router = buildRouter(
     accessState,
     navigatorKey: ref.read(rootNavigatorKeyProvider),
-    screens: withContentScreens(
-      accountScreens(
+    screens: <AppScreen, ScreenBuilder>{
+      ...accountScreens(
         auth: ref.read(authServiceProvider),
+        accessState: accessState,
         profiles: ref.read(profileRepositoryProvider),
         config: ref.read(appConfigProvider),
         links: ref.read(linkOpenerProvider),
@@ -380,27 +417,26 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
           preferences: ref.read(readerPreferencesProvider),
         ),
       ),
-      accessState: accessState,
-      catalogue: ref.read(catalogueRepositoryProvider),
-      news: ref.read(newsRepositoryProvider),
-      offlineNews: ref.read(offlineNewsProvider),
-      downloads: ref.read(downloadManagerProvider),
-      titles: ref.read(issueTitlesProvider),
-      renderer: ref.read(pdfRendererProvider),
-      library: ref.read(libraryRepositoryProvider),
-      links: ref.read(linkOpenerProvider),
-      share: ref.read(shareSheetProvider),
-      readerPreferences: ref.read(readerPreferencesProvider),
-      storeLinks: StoreLinks(
-        android: ref.read(appConfigProvider).storeLinkAndroid,
-        ios: ref.read(appConfigProvider).storeLinkIos,
+      ...contentScreens(
+        accessState: accessState,
+        catalogue: ref.read(catalogueRepositoryProvider),
+        news: ref.read(newsRepositoryProvider),
+        offlineNews: ref.read(offlineNewsProvider),
+        downloads: ref.read(downloadManagerProvider),
+        titles: ref.read(issueTitlesProvider),
+        renderer: ref.read(pdfRendererProvider),
+        library: ref.read(libraryRepositoryProvider),
+        links: ref.read(linkOpenerProvider),
+        share: ref.read(shareSheetProvider),
+        readerPreferences: ref.read(readerPreferencesProvider),
+        storeLinks: StoreLinks(
+          android: ref.read(appConfigProvider).storeLinkAndroid,
+          ios: ref.read(appConfigProvider).storeLinkIos,
+        ),
       ),
-    ),
+    },
   );
-  ref.onDispose(() {
-    router.dispose();
-    accessState.dispose();
-  });
+  ref.onDispose(router.dispose);
   return router;
 });
 
@@ -511,38 +547,13 @@ class MfwApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AccessState> accessState = ref.watch(accessStateProvider);
-    // Full access means the account can hold the notification choices made
-    // before the profile was saved (threat T25).
-    ref.listen<AsyncValue<AccessState>>(accessStateProvider, (_, next) {
-      if (next.value == AccessState.fullAccess) {
-        unawaited(ref.read(notificationServiceProvider)?.adoptHeldChoices());
-      }
-    });
     final ThemeData theme = buildMfwTheme();
     if (accessState.hasValue) {
-      final DownloadManager? downloads = ref.read(downloadManagerProvider);
-      final DeletedIssueList? deleted = ref.read(deletedIssueListProvider);
+      ref.watch(notificationTapsProvider);
       return MaterialApp.router(
         theme: theme,
         themeMode: ThemeMode.light,
         routerConfig: ref.watch(routerProvider),
-        builder: (BuildContext context, Widget? child) => NotificationBridge(
-          notifications: ref.read(notificationServiceProvider),
-          sessions: () => ref.read(authServiceProvider).watchSession(),
-          navigator: () => ref.read(appNavigatorProvider),
-          child: DownloadResumer(
-            downloads: downloads is ResumableDownloads
-                ? downloads as ResumableDownloads
-                : null,
-            sweep: deleted != null && downloads is KeptCopyLifecycle
-                ? () => sweepDeletedIssues(
-                    deleted,
-                    downloads as KeptCopyLifecycle,
-                  )
-                : null,
-            child: child ?? const SizedBox.shrink(),
-          ),
-        ),
       );
     }
     if (accessState.hasError) {

@@ -3,14 +3,14 @@
 // confirm, and the recent changes through OP-39. SWITCHED OFF until MFW answers OQ-58 (DEC-027): the menu entry
 // shows only in a build with VITE_ADMIN_MANAGEMENT=true, and the server refuses unless its own switch is on.
 // PROVISIONAL. PROVISIONAL look of 15 November 2026; placeholder wording.
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { addAdmin, listAdminChanges, listAdmins, removeAdmin } from './data';
-import type { AdminChange, AdminRow } from './data';
-import { describeError, ERRORS } from './describeError';
-import { PageHead } from './ui';
+import type { AdminRow } from './data';
+import { ERRORS } from './describeError';
+import { usePageRequest } from './pageRequest';
+import { Alert, PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -25,48 +25,26 @@ export const ADMINS_TEXT = {
 } as const;
 
 export function AdminsPage({ api }: Props) {
-  const [admins, setAdmins] = useState<AdminRow[]>([]);
-  const [changes, setChanges] = useState<AdminChange[]>([]);
+  const { data, busy, message, status, act } = usePageRequest(async () => {
+    const [admins, changes] = await Promise.all([listAdmins(api), listAdminChanges(api)]);
+    return { admins: admins.items, changes: changes.items };
+  }, [api]);
+  const { admins, changes } = data ?? { admins: [], changes: [] };
   const [email, setEmail] = useState('');
   const [removing, setRemoving] = useState<AdminRow | null>(null);
   const [typed, setTyped] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [list, log] = await Promise.all([listAdmins(api), listAdminChanges(api)]);
-      setAdmins(list.items);
-      setChanges(log.items);
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    }
-  }, [api]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function run(change: () => Promise<AdminRow>, done: (row: AdminRow) => string) {
-    setBusy(true);
-    setMessage(null);
-    setStatus(null);
-    try {
-      const row = await change();
-      setStatus(done(row));
-      setEmail('');
-      setRemoving(null);
-      setTyped('');
-      await load();
-    } catch (error) {
-      if (error instanceof AccessLost) return;
-      const code = (error as { code?: string }).code;
-      setMessage(code === 'functions/not-found' ? ERRORS.noAccount : describeError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const run = (change: () => Promise<AdminRow>, done: (row: AdminRow) => string) =>
+    act(change, {
+      done: (row) => {
+        setEmail('');
+        setRemoving(null);
+        setTyped('');
+        return done(row);
+      },
+      failed: ({ code }) => (code === 'functions/not-found' ? ERRORS.noAccount : undefined),
+      reload: true,
+    });
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,11 +60,7 @@ export function AdminsPage({ api }: Props) {
       <PageHead title="Admins" eyebrow="Access" />
       <p>{ADMINS_TEXT.notice}</p>
       {status && <p role="status">{status}</p>}
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      <Alert text={message} />
       <div className="card table-wrap">
       <table>
         <thead>

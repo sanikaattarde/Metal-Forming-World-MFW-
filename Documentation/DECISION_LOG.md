@@ -133,6 +133,8 @@ Each entry also carries the evidence class used in RS §1.2: CONFIRMED, PROVISIO
 | DEC-031 | Data location | OPEN (region proposal recorded) | OPEN (OQ-41) | Yes (MFW and its legal adviser) |
 | DEC-032 | Subscriber list and the edition-update sign-up | PROPOSED | CONFLICT C-02 | Yes (MFW's written agreement to drop a feature S1 and S2 list) |
 | DEC-033 | Reading and downloading: temporary and kept copies | PROPOSED | CONFLICT C-03 (MFW's answer reported, not filed) | Yes (MFW's written answer, OQ-08) |
+| DEC-034 | One download interface and one owner of the reader's session | PROPOSED | ASSUMPTION | No |
+| DEC-035 | One gate, one contract list and one error mapping for each side | PROPOSED | ASSUMPTION | No |
 
 ### 5.1 Charter open decisions
 
@@ -852,3 +854,30 @@ Sanika Attarde recorded this agreement of both developers on 10 November 2026. I
 | Approver and evidence | Requires agreement by both developers. Agreement between the developers is reported by YG. No date. Sanika's written note or approving PR review is not filed. Requires MFW's written answer to OQ-08 and OQ-11. |
 | Affects | `PDF_READER_AND_OFFLINE_DESIGN.md`; `DATABASE_AND_DATA_MODEL.md` MA-4 and section 7; `SYSTEM_ARCHITECTURE.md` section 7.5; MOD-06, MOD-07; AC-4 |
 | Follow-up | OQ-08, OQ-11 |
+
+### DEC-034 One download interface and one owner of the reader's session
+
+| Field | Detail |
+|---|---|
+| Status | PROPOSED. Recorded 28 December 2026. |
+| Evidence class | ASSUMPTION |
+| Context | Callers of MOD-06 had to test at run time for three more interfaces. What the app does when a session changes was spread over the app widget, the router and two widgets, so a step could be missed or tested only through a screen. |
+| Options considered | (a) One interface, and one owner for the session. (b) Keep the four interfaces and document which one each caller needs. |
+| Proposal | (a). `DownloadManager` is the whole of MOD-06 for its callers: `start` takes `temporary`, `Downloaded` has `kept`, and `watchDownloaded`, `closeLocal`, `removeDamaged`, `resumePending`, `removeReader` and `removeIssues` are part of it. `ReaderSession` (`app/lib/app/reader_session.dart`) owns what happens at a sign-in, a sign-out, a deletion and a return to the foreground. Each step is started in order, none waits for another, and a failed one is logged without personal data. |
+| Consequences | For a caller the change is additive. A class that implements `DownloadManager` must add the new methods. |
+| Not decided | OQ-08, OQ-11, OQ-54 and OQ-55 stay open, and their working positions are unchanged. |
+| Approver and evidence | Requires agreement by both developers (`API_AND_MODULE_CONTRACTS.md` sections 4.5 and 12). Not filed. |
+| Affects | `API_AND_MODULE_CONTRACTS.md` sections 6.1 and 6.6; MOD-01, MOD-06, MOD-07, MOD-11 |
+
+### DEC-035 One gate, one contract list and one error mapping for each side
+
+| Field | Detail |
+|---|---|
+| Status | PROPOSED. Recorded 28 December 2026. |
+| Evidence class | ASSUMPTION |
+| Context | Rules that hold for many operations were written out in each one: the reader operations' checks, the reasons that the panel must have words for, and the app's reading of a database error. Copies had drifted apart. |
+| Options considered | For the admin contract: (a) the server and the panel share no code, and a test compares them; (b) a shared package. (b) ties together two builds that are deployed apart. |
+| Proposal | Every operation for a reader is declared through `readerOperation`, as every admin operation is through `adminCall`. Whether an account may act is decided in `accountStanding.ts`; the first-admin step keeps two earlier checks, so that its order of refusals stays. `uploadOutcomes.ts` lists every upload outcome. `adminContract.ts` lists what the panel relies on, and test U15 compares the panel with it (option a). In the app, `failureFromDatabase` is the one reading of a database error. |
+| Consequences | A new operation, outcome or reason is added in one place, and a panel that lacks its text fails the backend tests. GitHub runs those tests for a change to the panel too. |
+| Approver and evidence | Requires agreement by both developers. Not filed. |
+| Affects | `API_AND_BACKEND_CONTRACT.md` sections 2.5 and 6; `API_AND_MODULE_CONTRACTS.md` section 4.2; MOD-02, MOD-12, MOD-13 |

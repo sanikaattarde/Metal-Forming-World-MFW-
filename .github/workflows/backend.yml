@@ -3,6 +3,9 @@
 # `npm test`, on the local emulators for the project demo-mfw: no login, no
 # cloud project, no secret.
 #
+# It also runs for a change to the panel's code, because U15 compares the panel
+# with the functions (backend/functions/src/adminContract.ts).
+#
 # A separate workflow from pr.yml, so a change to app/ alone does not run it,
 # and a change to backend/ alone does not build the app. Tasks merge into
 # main without pull requests (DEC-010), so it also runs on each push to main.
@@ -13,12 +16,16 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "admin/src/**"
+      - "admin/test/fakeServer.ts"
       - ".github/workflows/backend.yml"
   push:
     branches:
       - main
     paths:
       - "backend/**"
+      - "admin/src/**"
+      - "admin/test/fakeServer.ts"
       - ".github/workflows/backend.yml"
 
 permissions:

@@ -4,11 +4,13 @@
 // Synthetic values only (DEC-024).
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mfw_app/app/theme/mfw_theme.dart';
 import 'package:mfw_app/contracts/contracts.dart';
+import 'package:mfw_app/core/errors/failure_messages.dart';
 import 'package:mfw_app/features/account/account.dart';
 
 import '../../app/app_harness.dart';
@@ -285,6 +287,35 @@ void main() {
         FailureCode.serviceUnavailable,
       );
     });
+
+    // Whatever the database answers, the reader can try again.
+    for (final (String code, FailureCode expected) in <(String, FailureCode)>[
+      ('unavailable', FailureCode.network),
+      ('deadline-exceeded', FailureCode.timeout),
+      ('permission-denied', FailureCode.serviceUnavailable),
+      ('unauthenticated', FailureCode.serviceUnavailable),
+    ]) {
+      test('a read that fails with $code is ${expected.name}, retryable '
+          '[FR-STATE-003]', () async {
+        await profiles.recordConsent(
+          ConsentRecord(agreedTo: 'both', agreedAt: DateTime.utc(2026)),
+        );
+        backend.readError = FirebaseException(
+          plugin: 'cloud_firestore',
+          code: code,
+        );
+        for (final Result<Object?> result in <Result<Object?>>[
+          await profiles.getOwnProfile(),
+          await profiles.loadForm(),
+          await profiles.saveOwnProfile(fullProfile),
+        ]) {
+          final AppFailure failure = (result as Err<Object?>).failure;
+          expect(failure.code, expected);
+          expect(failure.retryable, isTrue);
+        }
+        expect(backend.calls, isEmpty);
+      });
+    }
   });
 
   group('SCR-A-05 complete profile [PAC-02]', () {
@@ -428,6 +459,21 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(field(AccountText.fullName), findsOneWidget);
+    });
+
+    testWidgets('an offline reader is told so, with Retry [FR-STATE-003]', (
+      WidgetTester tester,
+    ) async {
+      backend.readError = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'unavailable',
+      );
+      await pumpScreen(tester);
+      expect(
+        find.text(messageFor(const AppFailure(FailureCode.network))),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
     });
   });
 

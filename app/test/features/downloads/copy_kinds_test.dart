@@ -14,13 +14,24 @@ import '../reader/reader_screen_test.dart'
 import 'download_fakes.dart';
 import 'download_test_support.dart';
 
+/// Whether the copy of [issueId] on the device is a temporary one.
+Future<bool> readsOnce(DownloadRig rig, String issueId) async =>
+    switch (await rig.manager.watch(issueId).first) {
+      Downloaded(:final bool kept) => !kept,
+      _ => false,
+    };
+
 void main() {
   group('a temporary copy [Read]', () {
     test('opens, is not listed, and leaves no pending download', () async {
       final DownloadRig rig = DownloadRig();
 
       expect(
-        await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true),
+        await rig.manager.start(
+          'fx-iss-01',
+          mobileDataAccepted: true,
+          temporary: true,
+        ),
         isA<Ok<void>>(),
       );
 
@@ -29,7 +40,7 @@ void main() {
         isA<Ok<LocalIssueFile>>(),
       );
       expect(await rig.manager.listDownloaded(), isEmpty);
-      expect(rig.manager.isTemporary('fx-iss-01'), isTrue);
+      expect(await readsOnce(rig, 'fx-iss-01'), isTrue);
       expect(await rig.manager.watch('fx-iss-01').first, isA<Downloaded>());
       expect(await rig.pending.load(), isEmpty);
       expect(await rig.registry.load(), isEmpty);
@@ -37,12 +48,16 @@ void main() {
 
     test('goes when the reader closes it', () async {
       final DownloadRig rig = DownloadRig();
-      await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+      await rig.manager.start(
+        'fx-iss-01',
+        mobileDataAccepted: true,
+        temporary: true,
+      );
 
-      await rig.manager.discardTemporary('fx-iss-01');
+      await rig.manager.closeLocal('fx-iss-01');
 
       expect(rig.store.files, isEmpty);
-      expect(rig.manager.isTemporary('fx-iss-01'), isFalse);
+      expect(await readsOnce(rig, 'fx-iss-01'), isFalse);
       final Result<LocalIssueFile> gone = await rig.manager.openLocal(
         'fx-iss-01',
       );
@@ -52,7 +67,11 @@ void main() {
 
     test('goes at the next start if the app stopped first', () async {
       final DownloadRig rig = DownloadRig();
-      await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+      await rig.manager.start(
+        'fx-iss-01',
+        mobileDataAccepted: true,
+        temporary: true,
+      );
       expect(rig.store.files, hasLength(1));
 
       rig.manager = rig.newManager();
@@ -82,7 +101,11 @@ void main() {
         sleep: (Duration _) async {},
         maxAttemptsWithoutProgress: 1,
       );
-      await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+      await rig.manager.start(
+        'fx-iss-01',
+        mobileDataAccepted: true,
+        temporary: true,
+      );
 
       expect(await rig.pending.load(), isEmpty);
     });
@@ -94,17 +117,25 @@ void main() {
       await rig.manager.start('fx-iss-01', mobileDataAccepted: true);
       final int fetches = rig.transport.fetches;
 
-      await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+      await rig.manager.start(
+        'fx-iss-01',
+        mobileDataAccepted: true,
+        temporary: true,
+      );
 
       expect(rig.transport.fetches, fetches);
-      expect(rig.manager.isTemporary('fx-iss-01'), isFalse);
+      expect(await readsOnce(rig, 'fx-iss-01'), isFalse);
     });
 
     test(
       'Download while reading keeps the same copy without fetching again',
       () async {
         final DownloadRig rig = DownloadRig();
-        await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+        await rig.manager.start(
+          'fx-iss-01',
+          mobileDataAccepted: true,
+          temporary: true,
+        );
         final int fetches = rig.transport.fetches;
 
         expect(
@@ -113,14 +144,14 @@ void main() {
         );
 
         expect(rig.transport.fetches, fetches);
-        expect(rig.manager.isTemporary('fx-iss-01'), isFalse);
+        expect(await readsOnce(rig, 'fx-iss-01'), isFalse);
         expect(
           (await rig.manager.listDownloaded()).map(
             (DownloadedIssue c) => c.issueId,
           ),
           <String>['fx-iss-01'],
         );
-        await rig.manager.discardTemporary('fx-iss-01');
+        await rig.manager.closeLocal('fx-iss-01');
         expect(rig.store.files, hasLength(1));
       },
     );
@@ -129,11 +160,19 @@ void main() {
       'account deletion and a deleted issue remove temporary copies too',
       () async {
         final DownloadRig rig = DownloadRig();
-        await rig.manager.startTemporary('fx-iss-01', mobileDataAccepted: true);
+        await rig.manager.start(
+          'fx-iss-01',
+          mobileDataAccepted: true,
+          temporary: true,
+        );
         await rig.manager.removeIssues(<String>{'fx-iss-01'});
         expect(rig.store.files, isEmpty);
 
-        await rig.manager.startTemporary('fx-iss-02', mobileDataAccepted: true);
+        await rig.manager.start(
+          'fx-iss-02',
+          mobileDataAccepted: true,
+          temporary: true,
+        );
         await rig.manager.removeReader(rig.auth.currentUserId!);
         expect(rig.store.files, isEmpty);
       },

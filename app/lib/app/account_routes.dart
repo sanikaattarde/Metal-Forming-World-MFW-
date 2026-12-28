@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,8 +15,12 @@ import 'routes.dart';
 /// choices of MOD-11 inside settings when [notifications] exists. Screens
 /// take their dependencies through their constructors (DEC-013); navigation
 /// stays here, in the shell.
+///
+/// Each page inside settings is built in one place, `page`, for its own
+/// route and for the pane beside the list on a tablet.
 RouteScreens accountScreens({
   required AuthService auth,
+  required ValueListenable<AccessState> accessState,
   AccountProfileRepository? profiles,
   AppConfig? config,
   LinkOpener? links,
@@ -36,48 +39,70 @@ RouteScreens accountScreens({
           termsOfUse: config?.termsOfUse,
           opener: links,
         );
-  return RouteScreens(
-    signIn: (BuildContext context, GoRouterState state) => SignInScreen(
-      auth: auth,
-      onRegister: () => context.go(keepFrom(AppRoutes.register, state)),
-      onForgotPassword: () =>
-          context.go(keepFrom(AppRoutes.passwordReset, state)),
-      showGoogle: showGoogle,
-      showApple: showApple,
-    ),
-    passwordReset: (BuildContext context, GoRouterState state) =>
+  final Set<SettingsPage> pages = <SettingsPage>{
+    if (notifications != null) SettingsPage.notifications,
+    if (profiles != null) SettingsPage.profile,
+    SettingsPage.deleteAccount,
+  };
+  // [leave] goes back to the list. Beside the list there is no Back control.
+  Widget page(SettingsPage page, VoidCallback leave, {required bool beside}) =>
+      switch (page) {
+        SettingsPage.notifications => NotificationSettingsScreen(
+          notifications: notifications!,
+          onBack: beside ? null : leave,
+        ),
+        SettingsPage.deleteAccount => DeleteAccountScreen(
+          auth: auth,
+          onKeep: leave,
+          sessionMethod: sessionMethod?.call() ?? SignInMethod.email,
+        ),
+        SettingsPage.profile => ProfileScreen(
+          forms: profiles!,
+          profiles: profiles,
+          email: email?.call(),
+          consentLinks: policyLinks,
+          onBack: beside ? null : leave,
+        ),
+      };
+  return <AppScreen, ScreenBuilder>{
+    AppScreen.signIn: (BuildContext context, GoRouterState state) =>
+        SignInScreen(
+          auth: auth,
+          onRegister: () => context.go(keepFrom(AppRoutes.register, state)),
+          onForgotPassword: () =>
+              context.go(keepFrom(AppRoutes.passwordReset, state)),
+          showGoogle: showGoogle,
+          showApple: showApple,
+        ),
+    AppScreen.passwordReset: (BuildContext context, GoRouterState state) =>
         PasswordResetScreen(
           auth: auth,
           onBackToSignIn: () => context.go(keepFrom(AppRoutes.signIn, state)),
         ),
-    register: (BuildContext context, GoRouterState state) => RegisterScreen(
-      auth: auth,
-      profiles: profiles,
-      policyLinks: policyLinks,
-      onSignIn: () => context.go(keepFrom(AppRoutes.signIn, state)),
-      showGoogle: showGoogle,
-      showApple: showApple,
-    ),
-    verifyEmail: (BuildContext context, GoRouterState state) =>
+    AppScreen.register: (BuildContext context, GoRouterState state) =>
+        RegisterScreen(
+          auth: auth,
+          profiles: profiles,
+          policyLinks: policyLinks,
+          onSignIn: () => context.go(keepFrom(AppRoutes.signIn, state)),
+          showGoogle: showGoogle,
+          showApple: showApple,
+        ),
+    AppScreen.verifyEmail: (BuildContext context, GoRouterState state) =>
         VerifyEmailScreen(auth: auth),
-    completeProfile: profiles == null
-        ? null
-        : (BuildContext context, GoRouterState state) => CompleteProfileScreen(
+    if (profiles != null)
+      AppScreen.completeProfile: (BuildContext context, GoRouterState state) =>
+          CompleteProfileScreen(
             forms: profiles,
             profiles: profiles,
             consentLinks: policyLinks,
           ),
-    settings: links == null
-        ? null
-        : (BuildContext context, GoRouterState state) => SettingsRoute(
-            auth: auth,
-            hasNotifications: notifications != null,
-            hasProfile: profiles != null,
-            onGo: (SettingsPage page) => context.go(switch (page) {
-              SettingsPage.profile => AppRoutes.profile,
-              SettingsPage.notifications => AppRoutes.notificationSettings,
-              SettingsPage.deleteAccount => AppRoutes.deleteAccount,
-            }),
+    if (links != null)
+      AppScreen.settings: (BuildContext context, GoRouterState state) =>
+          SettingsRoute(
+            accessState: accessState,
+            pages: pages,
+            onGo: (SettingsPage page) => context.go(page.route),
             list: (SettingsPage? selected, ValueChanged<SettingsPage> open) =>
                 SettingsScreen(
                   auth: auth,
@@ -96,45 +121,28 @@ RouteScreens accountScreens({
                         ),
                   readerMode: readerMode,
                 ),
-            pane: (SettingsPage page, VoidCallback close) => switch (page) {
-              SettingsPage.notifications => NotificationSettingsScreen(
-                notifications: notifications!,
-              ),
-              SettingsPage.deleteAccount => DeleteAccountScreen(
-                auth: auth,
-                onKeep: close,
-              ),
-              SettingsPage.profile => ProfileScreen(
-                forms: profiles!,
-                profiles: profiles,
-                email: email?.call(),
-                consentLinks: policyLinks,
-              ),
-            },
+            pane: (SettingsPage shown, VoidCallback close) =>
+                page(shown, close, beside: true),
           ),
-    notificationSettings: notifications == null
-        ? null
-        : (BuildContext context, GoRouterState state) =>
-              NotificationSettingsScreen(
-                notifications: notifications,
-                onBack: () => context.go(AppRoutes.settings),
-              ),
-    deleteAccount: (BuildContext context, GoRouterState state) =>
-        DeleteAccountScreen(
-          auth: auth,
-          onKeep: () => context.go(AppRoutes.settings),
-          sessionMethod: sessionMethod?.call() ?? SignInMethod.email,
-        ),
-    profile: profiles == null
-        ? null
-        : (BuildContext context, GoRouterState state) => ProfileScreen(
-            forms: profiles,
-            profiles: profiles,
-            email: email?.call(),
-            consentLinks: policyLinks,
-            onBack: () => context.go(AppRoutes.settings),
-          ),
-  );
+    for (final SettingsPage each in pages)
+      each.screen: (BuildContext context, GoRouterState state) =>
+          page(each, () => context.go(AppRoutes.settings), beside: false),
+  };
+}
+
+/// Where each page inside settings sits when it has its own route.
+extension on SettingsPage {
+  AppScreen get screen => switch (this) {
+    SettingsPage.profile => AppScreen.profile,
+    SettingsPage.notifications => AppScreen.notificationSettings,
+    SettingsPage.deleteAccount => AppScreen.deleteAccount,
+  };
+
+  String get route => switch (this) {
+    SettingsPage.profile => AppRoutes.profile,
+    SettingsPage.notifications => AppRoutes.notificationSettings,
+    SettingsPage.deleteAccount => AppRoutes.deleteAccount,
+  };
 }
 
 /// [path] with the `from` of [state] kept, so that moving between the
@@ -156,17 +164,20 @@ String keepFrom(String path, GoRouterState state) {
 class SettingsRoute extends StatefulWidget {
   /// Creates the route's screen.
   const SettingsRoute({
-    required this.auth,
+    required this.accessState,
+    required this.pages,
     required this.list,
     required this.pane,
     required this.onGo,
-    required this.hasNotifications,
-    required this.hasProfile,
     super.key,
   });
 
-  /// MOD-03, to close the account pages at sign-out.
-  final AuthService auth;
+  /// The access state: a signed-out reader has no profile to see and no
+  /// account to delete, so those pages close with the session.
+  final ValueListenable<AccessState> accessState;
+
+  /// The pages this build has.
+  final Set<SettingsPage> pages;
 
   /// The settings list, with the page marked as open and the way to open
   /// one.
@@ -179,44 +190,31 @@ class SettingsRoute extends StatefulWidget {
   /// Opens a page on a phone.
   final ValueChanged<SettingsPage> onGo;
 
-  /// Whether the notification choices exist (MOD-11).
-  final bool hasNotifications;
-
-  /// Whether the profile page exists (MOD-04).
-  final bool hasProfile;
-
   @override
   State<SettingsRoute> createState() => _SettingsRouteState();
 }
 
 class _SettingsRouteState extends State<SettingsRoute> {
   SettingsPage? _selected;
-  late final StreamSubscription<AuthSession?> _sessions;
 
   @override
   void initState() {
     super.initState();
-    _sessions = widget.auth.watchSession().listen((AuthSession? session) {
-      // A signed-out reader has no profile or account to delete.
-      if (session == null &&
-          _selected != SettingsPage.notifications &&
-          mounted) {
-        setState(() => _selected = null);
-      }
-    });
+    widget.accessState.addListener(_closeAccountPages);
   }
 
   @override
   void dispose() {
-    unawaited(_sessions.cancel());
+    widget.accessState.removeListener(_closeAccountPages);
     super.dispose();
   }
 
-  bool _available(SettingsPage page) => switch (page) {
-    SettingsPage.notifications => widget.hasNotifications,
-    SettingsPage.profile => widget.hasProfile,
-    SettingsPage.deleteAccount => true,
-  };
+  void _closeAccountPages() {
+    if (widget.accessState.value == AccessState.signedOut &&
+        _selected != SettingsPage.notifications) {
+      setState(() => _selected = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,10 +225,12 @@ class _SettingsRouteState extends State<SettingsRoute> {
         }
         final SettingsPage? shown =
             _selected ??
-            (widget.hasNotifications ? SettingsPage.notifications : null);
+            (widget.pages.contains(SettingsPage.notifications)
+                ? SettingsPage.notifications
+                : null);
         return TwoPane(
           list: widget.list(shown, (SettingsPage page) {
-            if (_available(page)) {
+            if (widget.pages.contains(page)) {
               setState(() => _selected = page);
             } else {
               widget.onGo(page);

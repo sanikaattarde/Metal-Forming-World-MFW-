@@ -13,15 +13,11 @@ import { inspectCover } from './coverCheck.js';
 import type { CoverDetail } from './coverCheck.js';
 import { inspectPdf } from './pdfCheck.js';
 import { logOperation } from './safeLog.js';
+import type { Rejection, UploadOutcome } from './uploadOutcomes.js';
 import { readCoverRules, readUploadLimit } from './uploads.js';
 import { isDocumentId } from './validation.js';
 
 const OPERATION = 'onUploadFinalized';
-
-// The contract's reasons. ISSUE_NOT_FOUND is added (spike note 09). PDF_PROTECTED is added for a PDF that
-// needs a password to open (OQ-30 working position of 14 November 2026, PROVISIONAL): readers could not
-// open it. A PDF that only limits printing or copying opens without a password, so it is accepted.
-export type Rejection = 'NOT_A_PDF' | 'PDF_PROTECTED' | 'OVER_LIMIT' | 'UPLOADER_NOT_AUTHORISED' | 'ISSUE_NOT_FOUND' | 'COVER_INVALID';
 
 // The cover area (DATABASE_AND_DATA_MODEL.md section 8). The job is the version, so each cover has a new,
 // unguessable address and an app never shows an old copy it kept (AOQ-20).
@@ -43,7 +39,7 @@ export interface UploadedObject {
 }
 
 export interface Outcome {
-  outcome: 'IGNORED' | 'NO_PENDING_JOB' | 'ACCEPTED' | Rejection;
+  outcome: UploadOutcome;
   uploader?: string;
 }
 

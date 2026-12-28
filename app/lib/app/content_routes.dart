@@ -17,11 +17,10 @@ import 'reader_route.dart';
 import 'router.dart';
 import 'routes.dart';
 
-/// [base] with the reader-side screens of MOD-05 to MOD-10 that have their
-/// services. A screen whose service is null stays a placeholder.
-/// Navigation stays here, in the shell (DEC-013).
-RouteScreens withContentScreens(
-  RouteScreens base, {
+/// The reader-side screens of MOD-05 to MOD-10 that have their services. A
+/// screen whose service is null stays a placeholder. Navigation stays here,
+/// in the shell (DEC-013).
+RouteScreens contentScreens({
   required ValueListenable<AccessState> accessState,
   CatalogueRepository? catalogue,
   NewsRepository? news,
@@ -35,68 +34,6 @@ RouteScreens withContentScreens(
   StoreLinks storeLinks = const StoreLinks(),
   ReaderPreferences? readerPreferences,
 }) {
-  final RouteScreens withDownloads = downloads == null
-      ? base
-      : base.withContent(
-          downloads: (BuildContext context, GoRouterState state) =>
-              _DownloadsTab(
-                downloads: downloads,
-                titles: titles,
-                // The reader opens the kept copy with no network
-                // (FR-DL-007), the same route as Read on the issue page.
-                onOpen: renderer == null
-                    ? null
-                    : (String issueId) =>
-                          unawaited(context.push(AppRoutes.reader(issueId))),
-              ),
-          reader: renderer == null
-              ? null
-              : (BuildContext context, GoRouterState state) {
-                  final String issueId = state.pathParameters['issueId'] ?? '';
-                  return ReaderRoute(
-                    key: ValueKey<String>(issueId),
-                    preferences: readerPreferences,
-                    published: catalogue == null
-                        ? null
-                        : (String id) => _isPublished(catalogue, id),
-                    issueId: issueId,
-                    downloads: downloads,
-                    renderer: renderer,
-                    titleOf: (String id) => _titleOf(id, titles, catalogue),
-                    initialPage: int.tryParse(
-                      state.uri.queryParameters['page'] ?? '',
-                    ),
-                    onClose: () => _back(context),
-                    actions: library == null
-                        ? null
-                        : (
-                            String issueId,
-                            LocalIssueFile file,
-                            ReaderController reader,
-                          ) => <Widget>[
-                            BookmarkButton(
-                              library: library,
-                              issueId: issueId,
-                              fileRevision: file.fileRevision,
-                              reader: reader,
-                            ),
-                          ],
-                  );
-                },
-        );
-  final RouteScreens withLibrary = library == null
-      ? withDownloads
-      : withDownloads.withContent(
-          library: (BuildContext context, GoRouterState state) => LibraryScreen(
-            library: library,
-            titleOf: (String id) => _titleOf(id, titles, catalogue),
-            onOpenBookmark: (Bookmark bookmark) => context.push(
-              AppRoutes.reader(bookmark.issueId, page: bookmark.page),
-            ),
-            onOpenIssue: (String issueId) =>
-                context.push(AppRoutes.issue(issueId)),
-          ),
-        );
   // SCR-A-19 for a post: its own page, or beside the list on a tablet.
   Widget article(String postId, {VoidCallback? onBack, bool titled = true}) =>
       ArticleScreen(
@@ -121,103 +58,156 @@ RouteScreens withContentScreens(
         ],
       );
 
-  final RouteScreens withNews = news == null
-      ? withLibrary
-      : withLibrary.withContent(
-          news: (BuildContext context, GoRouterState state) => NewsScreen(
-            news: news,
-            articlePane: (String postId) => article(postId, titled: false),
-            onOpenPost: (String postId) =>
-                context.push(AppRoutes.newsPost(postId)),
-            loadSaved: offlineNews == null
+  return <AppScreen, ScreenBuilder>{
+    if (downloads != null)
+      AppScreen.downloads: (BuildContext context, GoRouterState state) =>
+          _DownloadsTab(
+            downloads: downloads,
+            titles: titles,
+            // The reader opens the kept copy with no network
+            // (FR-DL-007), the same route as Read on the issue page.
+            onOpen: renderer == null
                 ? null
-                : () => _savedArticles(offlineNews, news),
+                : (String issueId) =>
+                      unawaited(context.push(AppRoutes.reader(issueId))),
           ),
-          newsArticle: (BuildContext context, GoRouterState state) {
-            final String postId = state.pathParameters['postId'] ?? '';
-            return article(
-              postId,
-              onBack: () => _backTo(context, AppRoutes.news),
-            );
-          },
+    if (downloads != null && renderer != null)
+      AppScreen.reader: (BuildContext context, GoRouterState state) {
+        final String issueId = state.pathParameters['issueId'] ?? '';
+        return ReaderRoute(
+          key: ValueKey<String>(issueId),
+          preferences: readerPreferences,
+          published: catalogue == null
+              ? null
+              : (String id) => _isPublished(catalogue, id),
+          issueId: issueId,
+          downloads: downloads,
+          renderer: renderer,
+          titleOf: (String id) => _titleOf(id, titles, catalogue),
+          initialPage: int.tryParse(state.uri.queryParameters['page'] ?? ''),
+          onClose: () => _back(context),
+          actions: library == null
+              ? null
+              : (
+                  String issueId,
+                  LocalIssueFile file,
+                  ReaderController reader,
+                ) => <Widget>[
+                  BookmarkButton(
+                    library: library,
+                    issueId: issueId,
+                    fileRevision: file.fileRevision,
+                    reader: reader,
+                  ),
+                ],
         );
-  if (catalogue == null) {
-    return withNews;
-  }
-  return withNews.withContent(
-    home: (BuildContext context, GoRouterState state) => HomeScreen(
-      catalogue: catalogue,
-      news: news,
-      actions: HomeActions(
-        onOpenIssue: (String issueId) => context.push(AppRoutes.issue(issueId)),
-        onOpenCatalogue: () => context.push(AppRoutes.catalogue),
-        onOpenPost: (String postId) => context.push(AppRoutes.newsPost(postId)),
-        onOpenNews: () => context.go(AppRoutes.news),
-        onOpenDownloads: () => context.go(AppRoutes.downloads),
-      ),
-    ),
-    catalogue: (BuildContext context, GoRouterState state) => CatalogueScreen(
-      catalogue: catalogue,
-      segments: catalogue is SegmentSource ? catalogue as SegmentSource : null,
-      onOpenIssue: (String issueId) => context.push(AppRoutes.issue(issueId)),
-      onBack: () => _back(context),
-    ),
-    issue: (BuildContext context, GoRouterState state) {
-      final String issueId = state.pathParameters['issueId'] ?? '';
-      final String here = AppRoutes.issue(issueId);
-      return IssueDetailsScreen(
-        key: ValueKey<String>(issueId),
-        issueId: issueId,
-        catalogue: catalogue,
-        accessState: accessState,
-        // The star for a reader with full access only (OQ-12, YG's answer,
-        // PROVISIONAL). Share for everyone once a store link is known
-        // (OQ-15 working position, PROVISIONAL).
-        appBarActions: (IssueSummary issue, AccessState state) => <Widget>[
-          if (share != null && storeLinks.any)
-            ShareButton(
-              onShare: (Rect? origin) => AppShareService(
-                sheet: share,
-                links: storeLinks,
-                origin: origin,
-              ).shareIssue(issue),
+      },
+    if (library != null)
+      AppScreen.library: (BuildContext context, GoRouterState state) =>
+          LibraryScreen(
+            library: library,
+            titleOf: (String id) => _titleOf(id, titles, catalogue),
+            onOpenBookmark: (Bookmark bookmark) => context.push(
+              AppRoutes.reader(bookmark.issueId, page: bookmark.page),
             ),
-          if (library != null && state == AccessState.fullAccess)
-            FavouriteButton(library: library, issueId: issue.issueId),
-        ],
-        keptCopy: downloads == null
+            onOpenIssue: (String issueId) =>
+                context.push(AppRoutes.issue(issueId)),
+          ),
+    if (news != null)
+      AppScreen.news: (BuildContext context, GoRouterState state) => NewsScreen(
+        news: news,
+        articlePane: (String postId) => article(postId, titled: false),
+        onOpenPost: (String postId) => context.push(AppRoutes.newsPost(postId)),
+        loadSaved: offlineNews == null
             ? null
-            : (String id) => _keptCopy(downloads, id),
-        actions: IssueDetailsActions(
-          onRead: (IssueSummary issue) {
-            // Read downloads first (OQ-08 working position), so the title
-            // is kept for the offline lists here too.
-            _keepTitle(titles, issue);
-            unawaited(context.push(AppRoutes.reader(issue.issueId)));
-          },
-          onDownload: downloads == null
-              ? null
-              : (IssueSummary issue) {
-                  _keepTitle(titles, issue);
-                  unawaited(showDownloadSheet(context, downloads, issue));
-                },
-          onDeleteDownload: downloads == null
-              ? null
-              : (IssueSummary issue) =>
-                    unawaited(_deleteDownload(context, downloads, issue)),
-          onSignIn: () => context.go(returningTo(AppRoutes.signIn, here)),
-          onRegister: () => context.go(returningTo(AppRoutes.register, here)),
-          onContinueSignUp: () {
-            final String? step = missingStepRoute(accessState.value);
-            if (step != null) {
-              context.go(returningTo(step, here));
-            }
-          },
-          onBack: () => _back(context),
+            : () => _savedArticles(offlineNews, news),
+      ),
+    if (news != null)
+      AppScreen.newsArticle: (BuildContext context, GoRouterState state) {
+        final String postId = state.pathParameters['postId'] ?? '';
+        return article(postId, onBack: () => _backTo(context, AppRoutes.news));
+      },
+    if (catalogue != null) ...<AppScreen, ScreenBuilder>{
+      AppScreen.home: (BuildContext context, GoRouterState state) => HomeScreen(
+        catalogue: catalogue,
+        news: news,
+        actions: HomeActions(
+          onOpenIssue: (String issueId) =>
+              context.push(AppRoutes.issue(issueId)),
+          onOpenCatalogue: () => context.push(AppRoutes.catalogue),
+          onOpenPost: (String postId) =>
+              context.push(AppRoutes.newsPost(postId)),
+          onOpenNews: () => context.go(AppRoutes.news),
+          onOpenDownloads: () => context.go(AppRoutes.downloads),
         ),
-      );
+      ),
+      AppScreen.catalogue: (BuildContext context, GoRouterState state) =>
+          CatalogueScreen(
+            catalogue: catalogue,
+            segments: catalogue is SegmentSource
+                ? catalogue as SegmentSource
+                : null,
+            onOpenIssue: (String issueId) =>
+                context.push(AppRoutes.issue(issueId)),
+            onBack: () => _back(context),
+          ),
+      AppScreen.issue: (BuildContext context, GoRouterState state) {
+        final String issueId = state.pathParameters['issueId'] ?? '';
+        final String here = AppRoutes.issue(issueId);
+        return IssueDetailsScreen(
+          key: ValueKey<String>(issueId),
+          issueId: issueId,
+          catalogue: catalogue,
+          accessState: accessState,
+          // The star for a reader with full access only (OQ-12, YG's answer,
+          // PROVISIONAL). Share for everyone once a store link is known
+          // (OQ-15 working position, PROVISIONAL).
+          appBarActions: (IssueSummary issue, AccessState state) => <Widget>[
+            if (share != null && storeLinks.any)
+              ShareButton(
+                onShare: (Rect? origin) => AppShareService(
+                  sheet: share,
+                  links: storeLinks,
+                  origin: origin,
+                ).shareIssue(issue),
+              ),
+            if (library != null && state == AccessState.fullAccess)
+              FavouriteButton(library: library, issueId: issue.issueId),
+          ],
+          keptCopy: downloads == null
+              ? null
+              : (String id) => _keptCopy(downloads, id),
+          actions: IssueDetailsActions(
+            onRead: (IssueSummary issue) {
+              // Read downloads first (OQ-08 working position), so the title
+              // is kept for the offline lists here too.
+              _keepTitle(titles, issue);
+              unawaited(context.push(AppRoutes.reader(issue.issueId)));
+            },
+            onDownload: downloads == null
+                ? null
+                : (IssueSummary issue) {
+                    _keepTitle(titles, issue);
+                    unawaited(showDownloadSheet(context, downloads, issue));
+                  },
+            onDeleteDownload: downloads == null
+                ? null
+                : (IssueSummary issue) =>
+                      unawaited(_deleteDownload(context, downloads, issue)),
+            onSignIn: () => context.go(returningTo(AppRoutes.signIn, here)),
+            onRegister: () => context.go(returningTo(AppRoutes.register, here)),
+            onContinueSignUp: () {
+              final String? step = missingStepRoute(accessState.value);
+              if (step != null) {
+                context.go(returningTo(step, here));
+              }
+            },
+            onBack: () => _back(context),
+          ),
+        );
+      },
     },
-  );
+  };
 }
 
 /// [step] with [from] kept, so that the step returns the reader there.
@@ -264,12 +254,7 @@ Future<void> showDownloadSheet(
 /// (MOD06-P3-T01).
 Stream<bool> _keptCopy(DownloadManager downloads, String issueId) => downloads
     .watch(issueId)
-    .map(
-      (DownloadStatus status) =>
-          status is Downloaded &&
-          !(downloads is TemporaryCopies &&
-              (downloads as TemporaryCopies).isTemporary(issueId)),
-    )
+    .map((DownloadStatus status) => status is Downloaded && status.kept)
     .distinct();
 
 /// Deletes the kept copy of [issue], as on the Downloads screen, and says

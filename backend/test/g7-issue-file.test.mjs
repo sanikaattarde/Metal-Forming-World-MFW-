@@ -493,8 +493,16 @@ const countingIssuer = () => {
 };
 
 const failingDb = (fails) => {
-  const failed = { get: () => Promise.reject(new Error(SECRET)) };
+  const failedReads = [];
+  const failed = {
+    get: () => {
+      failedReads.push('read');
+      return Promise.reject(new Error(SECRET));
+    },
+  };
   return {
+    failedReads,
+    runTransaction: (run) => db.runTransaction(run), // the rate limit, which still works
     doc: (path) => (fails(path) ? failed : db.doc(path)),
     collection: (name) => ({ doc: (id) => (fails(`${name}/${id}`) ? failed : db.collection(name).doc(id)) }),
   };
@@ -519,7 +527,9 @@ for (const [name, fails] of Object.entries({
 })) {
   test(`G7 fails closed: ${name} cannot be read`, async () => {
     const issuer = countingIssuer();
-    await assertRefusedInternal(releaseIssueFile({ db: failingDb(fails), auth, issuer }, reader.uid, { issue_id: 'i-pub' }));
+    const broken = failingDb(fails);
+    await assertRefusedInternal(releaseIssueFile({ db: broken, auth, issuer }, reader.uid, { issue_id: 'i-pub' }));
+    assert.equal(broken.failedReads.length, 1, 'the refusal comes from this read');
     assert.equal(issuer.calls.length, 0);
   });
 }

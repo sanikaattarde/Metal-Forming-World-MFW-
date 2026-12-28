@@ -4,15 +4,13 @@
 // the device's topic subscriptions when the session ends (MOD11-P2-T04, OQ-55). A deletion that stops
 // part-way is finished by scheduledMaintenance (maintenance.ts, OP-41).
 import type { Auth } from 'firebase-admin/auth';
-import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
-import { HttpsError } from 'firebase-functions/v2/https';
 import { applyAdminRemoval, planAdminRemoval } from './admin.js';
-import { callable } from './callable.js';
-import { alreadyDeleting, cannotVerify, invalidArgument, unauthenticated } from './errors.js';
-import { enforceRate, removeCounters } from './rateLimits.js';
-import { logOperation, logSecurityEvent } from './safeLog.js';
+import { alreadyDeleting, invalidArgument } from './errors.js';
+import { removeCounters } from './rateLimits.js';
+import { firebaseBackend, readerOperation } from './readerOperation.js';
+import { logSecurityEvent } from './safeLog.js';
 import { isNonEmptyText, isObject, unknownFields } from './validation.js';
 
 const OPERATION = 'requestAccountDeletion';
@@ -57,9 +55,8 @@ export async function eraseAccount({ db, auth }: DeletionBackend, uid: string): 
   await db.recursiveDelete(userRef);
 }
 
-export async function requestDeletion(backend: DeletionBackend, uid: string | undefined, data: unknown): Promise<DeletionState> {
-  if (!uid) throw unauthenticated();
-
+// The operation behind its gate.
+export async function requestDeletion(backend: DeletionBackend, uid: string, data: unknown): Promise<DeletionState> {
   // The account is always the caller's own: the operation takes no account identifier.
   const input = isObject(data) ? data : {};
   const invalid = unknownFields(input, FIELDS);
@@ -94,21 +91,9 @@ export async function requestDeletion(backend: DeletionBackend, uid: string | un
   }
 }
 
-export const requestAccountDeletion = callable(OPERATION, async (request) => {
-  const uid = request.auth?.uid;
-  const caller = uid ?? 'none';
-  if (uid) await enforceRate(getFirestore(), uid, OPERATION);
-  try {
-    const state = await requestDeletion({ db: getFirestore(), auth: getAuth() }, uid, request.data);
-    logOperation({ operation: OPERATION, caller, outcome: state });
-    return { state };
-  } catch (error) {
-    if (error instanceof HttpsError) {
-      const details = error.details as { reason?: string } | undefined;
-      logOperation({ operation: OPERATION, caller, outcome: details?.reason ?? error.code });
-      throw error;
-    }
-    logOperation({ operation: OPERATION, caller, outcome: 'internal' });
-    throw cannotVerify();
-  }
+export const { call: requestAccountDeletion } = readerOperation({
+  name: OPERATION,
+  backend: firebaseBackend,
+  handler: async ({ uid, data, ...backend }) => ({ state: await requestDeletion(backend, uid, data) }),
+  outcome: ({ state }) => state,
 });

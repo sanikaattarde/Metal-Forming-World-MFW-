@@ -5,8 +5,9 @@ import 'package:mfw_app/features/downloads/downloads.dart';
 
 import 'download_test_support.dart';
 
-/// A DownloadManager over a real one, with failures the test turns on.
-final class _Flaky implements DownloadManager {
+/// A DownloadManager over a real one, with failures the test turns on. The
+/// screens here use nothing else of it.
+final class _Flaky extends Fake implements DownloadManager {
   _Flaky(this.inner);
 
   final DownloadManager inner;
@@ -27,27 +28,27 @@ final class _Flaky implements DownloadManager {
   Future<Result<void>> start(
     String issueId, {
     required bool mobileDataAccepted,
-  }) => inner.start(issueId, mobileDataAccepted: mobileDataAccepted);
-
-  @override
-  Future<Result<void>> cancel(String issueId) => inner.cancel(issueId);
+    bool temporary = false,
+  }) => inner.start(
+    issueId,
+    mobileDataAccepted: mobileDataAccepted,
+    temporary: temporary,
+  );
 
   @override
   Future<Result<void>> delete(String issueId) async =>
       deleteResult ?? await inner.delete(issueId);
 
   @override
-  Future<List<DownloadedIssue>> listDownloaded() async {
+  Stream<List<DownloadedIssue>> watchDownloaded() {
     if (listFailures > 0) {
       listFailures--;
-      throw Exception('synthetic list failure');
+      return Stream<List<DownloadedIssue>>.error(
+        Exception('synthetic list failure'),
+      );
     }
-    return inner.listDownloaded();
+    return inner.watchDownloaded();
   }
-
-  @override
-  Future<Result<LocalIssueFile>> openLocal(String issueId) =>
-      inner.openLocal(issueId);
 }
 
 Future<void> _pumpScreen(WidgetTester tester, DownloadManager downloads) =>

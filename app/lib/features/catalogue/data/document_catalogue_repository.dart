@@ -1,5 +1,6 @@
 import 'package:mfw_app/contracts/contracts.dart';
 
+import '../../../core/errors/database_failure.dart';
 import '../domain/catalogue_documents.dart';
 import '../domain/cover_urls.dart';
 import '../domain/issue_search.dart';
@@ -81,34 +82,15 @@ final class DocumentCatalogueRepository
     try {
       return await read();
     } on CatalogueReadError catch (error) {
-      return Err<T>(failureFromRead(error.code));
+      return Err<T>(
+        failureFromDatabase(
+          error.code,
+          call: DatabaseCall.catalogue,
+          subject: 'catalogue read',
+        ),
+      );
     }
   }
-}
-
-/// The failure for a read that failed with the database's [code].
-AppFailure failureFromRead(String code) {
-  final String detail = 'catalogue read $code';
-  return switch (code) {
-    'unavailable' => AppFailure(
-      FailureCode.network,
-      retryable: true,
-      detail: detail,
-    ),
-    'deadline-exceeded' => AppFailure(
-      FailureCode.timeout,
-      retryable: true,
-      detail: detail,
-    ),
-    'permission-denied' ||
-    'not-found' => AppFailure(FailureCode.notFound, detail: detail),
-    'resource-exhausted' || 'internal' || 'aborted' => AppFailure(
-      FailureCode.serviceUnavailable,
-      retryable: true,
-      detail: detail,
-    ),
-    _ => AppFailure(FailureCode.unknown, retryable: true, detail: detail),
-  };
 }
 
 /// Names in alphabetical order, ignoring case.

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../contracts/news.dart';
 import '../../../contracts/result.dart';
+import '../../../core/errors/database_failure.dart';
 
 /// OP-04 `listNewsControls` on Cloud Firestore (MOD09-P2-T03): a public
 /// read of `news_controls`, one record per WordPress post that an admin has
@@ -32,12 +33,10 @@ final class FirestoreNewsControlsService implements NewsControlsService {
       );
     } on FirebaseException catch (error) {
       return Err<NewsControls>(
-        AppFailure(
-          error.code == 'unavailable'
-              ? FailureCode.network
-              : FailureCode.serviceUnavailable,
-          retryable: true,
-          detail: 'news controls ${error.code}',
+        failureFromDatabase(
+          error.code,
+          call: DatabaseCall.needed,
+          subject: 'news controls',
         ),
       );
     }

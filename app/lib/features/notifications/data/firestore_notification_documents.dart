@@ -22,7 +22,7 @@ final class FirestoreNotificationDocuments implements NotificationDocuments {
     try {
       return await call();
     } on FirebaseException catch (error) {
-      throw NotificationDocumentsError(offline: error.code == 'unavailable');
+      throw NotificationDocumentsError(error.code);
     }
   }
 
