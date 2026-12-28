@@ -32,6 +32,27 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Handover: rebuild from a clean copy on the local emulators (AC-12.2, MOD20), 2026-12-28
+
+- **Done:** a fresh clone was installed, built, tested and run with the README files alone, on macOS: backend 1,371 of 1,371, admin 175 of 175, app 1,081 passed and 57 skipped, both builds, and `library_rules_test.dart` on an iPhone simulator.
+- **Corrected in the instructions:** `backend/README.md` now says how to run the backend, the panel and the app together and make the first admin. The format check in `app/README.md` names the folders, because on a Mac it also read other packages' files.
+- **Open:** the deploy into a fresh Firebase project.
+
+### App: build path, permissions, backup and the iOS privacy manifest (DEF-07, AND-08, IOS-07, IOS-09), 2026-12-28
+
+- **Fixed:** a release build no longer holds the folder path of the computer that built it. An Android bundle, or an iOS archive of the `prod` environment, that still holds the home folder is refused (`app/README.md`).
+- **Changed:** two biometric permissions that a package brought and the app never used are removed. Android no longer backs up the app's files or copies them to a new phone, so a reader signs in again there.
+- **Added:** the app's own iOS privacy manifest. Its data types must match MFW's privacy policy before submission (OQ-44).
+- **Not checked:** Google Sign-In and a push message on an Android phone with this build, and the release build on an iPhone.
+
+### Security: browser access, content security policy, deleted accounts, scheduled cleanup and npm updates (DEF-01, DEF-02, DEF-05, DEF-06), 2026-12-28
+
+- **Browser access (OQ-60):** every callable function is made in `backend/functions/src/callable.ts` and refuses a browser origin other than the panel's own. The admin panel sends a content security policy (`backend/firebase.json`).
+- **Deleted accounts (T25):** the Firestore rules accept a bookmark, favourite or notification preference only while the account record says active, at one more billed read for each write. PROPOSED until both developers agree. The app keeps a reader's notification choices on the device until the first profile save, then moves them to the account.
+- **Scheduled cleanup (OP-41):** `scheduledMaintenance` runs hourly: it corrects the admin count, marks old pending sends as unknown and finishes deletions that stopped part-way. The other OP-41 tasks are not built.
+- **npm packages:** updated in `admin/`, `backend/` and `backend/functions/`. `npm audit` reports 0 advisories in all three.
+- **Tests:** backend 1,371 of 1,371 and admin 175 of 175, on the emulators. Not deployed.
+
 ### Documentation: the security checklist, the local regression and the internal test summary (MOD17-P3-T02, MOD17-P3-T03, MOD17-P3-T04), 2026-12-24
 
 - **Records:** `SECURITY_CHECKLIST_EVIDENCE.md`, `REGRESSION_EVIDENCE.md`, `READER_ZOOM_EVIDENCE.md` and `INTERNAL_TEST_SUMMARY.md`, all in `Documentation/test-evidence/`. Every SEC-CHK item and every acceptance row has a result, or the reason it has none. `ACCEPTANCE_CRITERIA.md` section 9 and `TESTING_STRATEGY.md` section 9 link them.

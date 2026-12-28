@@ -35,7 +35,7 @@ Reading order
 | `admin/` | The admin panel: a React web app for Firebase Hosting (DEC-004, AGREED), with its tests on the local emulators (MOD12) | [admin/README.md](admin/README.md) |
 | `config/` | `config.example.env`: the configuration items CFG-01 to CFG-15 by name, with placeholder values and where each value comes from | Below |
 
-**`backend/`.** The access rules and the Cloud Functions in TypeScript on Node.js (DEC-025) run on the developer's machine against the Firebase Local Emulator Suite (ENV-LOCAL, DEC-023), with no login and no cloud project: `npm ci`, `npm --prefix functions ci` and `npm test` in `backend/`, with Node.js 22 or later and Java 21 or later (DEP-79 to DEP-83). ENV-TEST and ENV-PROD wait for MFW's cloud access (`Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md`) and MFW's answer to OQ-40.
+**`backend/`.** The access rules and the Cloud Functions in TypeScript on Node.js (DEC-025) run on the developer's machine against the Firebase Local Emulator Suite (ENV-LOCAL, DEC-023), with no login and no cloud project: `npm ci`, `npm --prefix functions ci` and `npm test` in `backend/`, with Node.js 22 or later and Java 21 or later (DEP-79 to DEP-83). To run the app and the panel against it, follow "Running it all locally" in [backend/README.md](backend/README.md). ENV-PROD is live since December 2026 (`Documentation/CLOUD_ACCESS_SETUP_CHECKLIST.md`); MFW declined a separate test project.
 
 **`admin/`.** A static single-page app in React and TypeScript, run locally against the same emulators. It holds no secret: every privileged operation is checked again on the backend (TD-14).
 

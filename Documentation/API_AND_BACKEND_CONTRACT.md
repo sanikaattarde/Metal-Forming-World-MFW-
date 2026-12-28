@@ -104,7 +104,7 @@ Callers
 1. Every server operation authenticates the caller first, with one exception. Check 0 of OP-11 answers GONE for an identifier on the deleted-issue list before the sign-in check, to a signed-out caller as well. The list is readable by anyone (`SYSTEM_ARCHITECTURE.md` section 10.2), so the answer reveals nothing new. This is PROPOSED. The backend spike follows it (emulator only), and `SYSTEM_ARCHITECTURE.md` sections 7.4 and 10.1 show check 0 as well.
 2. An admin operation reads the caller's role record and account status on this call. It does not trust a role claim, a cached role or anything held by the client (GS-Q20, INV-08). After the role check it also checks that the caller's email is verified, and refuses with FAILED_PRECONDITION and the reason EMAIL_NOT_VERIFIED if it is not (the OQ-20 working position; PROPOSED). The backend spike builds this check at the gate, and OP-14 returns `email_verified` (emulator only). The recent-sign-in check of OQ-20 is not part of the gate. It applies to adding and removing admins (OP-35, OP-37, AOQ-14, OQ-56). The panel hides controls by role as a convenience only.
 3. If the backend cannot verify the caller's current authorisation, the operation is refused and nothing changes. This is fail closed.
-4. A reader whose account is being deleted is refused by every server operation. The direct operations on the reader's own records stay open to the owner, because rules do not look up the account status (whether they could is NOT VERIFIED, Section 11). Those records are removed with the account. After a deletion has finished, a write from the old session is still accepted until its token expires, and it creates a record under a user that no longer exists. OP-41 removes such records. This is a known limit, and how long a token lasts is NOT VERIFIED (backend spike finding H-2, emulator only).
+4. A reader whose account is being deleted is refused by every server operation. The direct operations OP-07 to OP-09 let the owner read and delete, but a create or an update also needs the account record: each is accepted only while it says active, so the old session of a deleted account can store nothing. The rules read that one document for this, which is PROPOSED until both developers agree (emulator only). The records are removed with the account. The first profile save makes the account record; until then the app holds a reader's notification choices on the device. How long a token lasts is NOT VERIFIED (finding H-2).
 5. The intended guarantee is that an admin whose role record is removed is refused on the next privileged call, once the removal is visible to the check. How long a token stays valid and whether a read made right after the change always sees it are NOT VERIFIED (Section 11). A test for a removed admin is proposed (CT-07; `TESTING_STRATEGY.md` section 9).
 6. A privileged operation is an admin operation. A refusal writes nothing, because the change record covers only admin adds and removes (GS-Q44).
 
@@ -396,7 +396,7 @@ Direct operations
 │   └── Requirements: FR-PROF-006 (CONFIRMED); NFR-SEC-006 (ASSUMPTION)
 ├── OP-07 manageBookmarks                            [direct; Reader, own records]
 │   ├── In: add (issue_id, page_number, file_revision), remove (bookmark_id), or list
-│   ├── Checks: the rules allow only the owner (INV-11). page_number is at least 1. file_revision is at least 1 (PROPOSED;
+│   ├── Checks: the rules allow only the owner (INV-11), and an add needs an active account (section 2.3 rule 4; PROPOSED). page_number is at least 1. file_revision is at least 1 (PROPOSED;
 │   │   it needs no extra read). A bookmark for a missing issue is tolerated and cleaned up later (INV-13)
 │   ├── Repeat: harmless. The key is (user, issue, page)
 │   ├── App check: the bookmark module checks the page and the revision first, so a refusal on the write comes only from
@@ -405,13 +405,14 @@ Direct operations
 │       FR-BKM-008 (OPEN); OQ-10
 ├── OP-08 manageFavourites                           [direct; Reader, own records]
 │   ├── In: add (issue_id), remove (issue_id), or list
-│   ├── Checks: owner only (INV-11). Whether a reader without full access may favourite is OQ-12. A favourite for a missing issue is
+│   ├── Checks: owner only (INV-11). Whether a reader without full access may favourite is OQ-12. The account must be active (section 2.3
+│   │   rule 4; PROPOSED), so a reader who has never saved a profile is refused. A favourite for a missing issue is
 │   │   tolerated and cleaned up later, as a bookmark is (INV-13; PROPOSED). The backend spike's rules accept one (finding A-10, emulator only)
 │   ├── Repeat: harmless. The key is (user, issue)
 │   └── Requirements: FR-BKM-003, FR-BKM-004 to FR-BKM-006, NFR-SEC-005 (CONFIRMED); OQ-12
 └── OP-09 managePreferences                          [direct; Reader, own records]
     ├── In: add or remove a notification category, or list. The app also subscribes the device to the matching push topics (TD-13). A logged-out visitor can subscribe the device to the same topics without an account, and the backend stores nothing (GS-Q46)
-    ├── Checks: owner only (INV-11). A preference for a missing or inactive category is tolerated when it is written. Cleanup removes it only
+    ├── Checks: owner only (INV-11). The account must be active (section 2.3 rule 4; PROPOSED). A preference for a missing or inactive category is tolerated when it is written. Cleanup removes it only
     │   if the category is missing, so a preference for an inactive category stays (INV-13; PROPOSED). The backend spike's rules accept one
     │   (finding A-10, emulator only)
     ├── Repeat: harmless. The key is (user, category)
@@ -657,6 +658,8 @@ Triggered, scheduled and operator operations
 │   └── Requirements: FR-ADMIN-006, FR-ADMIN-007, NFR-SEC-007, NFR-SEC-008 (CONFIRMED); FR-ADMIN-008, FR-ADMIN-012 (OPEN); INV-01, INV-08
 ├── OP-41 scheduledMaintenance                        [schedule; runs under the backend's own credentials]
 │   ├── Every task is repeatable. A run that stops part-way continues on the next run
+│   ├── Built (PROPOSED): one hourly schedule runs the admin count repair, the stale pending sends and the account deletion cleanup, in that
+│   │   order (`backend/functions/src/maintenance.ts`). The other tasks below have no code yet
 │   ├── Daily: account deletion cleanup, which finishes deletions left in the deleting state (TD-19, GS-Q50); the holding area and finished upload
 │   │   jobs; superseded revisions after their retention period
 │   ├── Hourly (ASSUMPTION): the admin count repair (INV-03); marking stale pending sends as unknown (INV-17)
@@ -933,7 +936,8 @@ Firebase constraints and verification gaps
 │   └── How transactions behave when two changes touch one record is NOT VERIFIED (Technology Decisions §9.4, item 20)
 ├── Security rules
 │   ├── Rules do not join across collections, and the admin reads that needed a role lookup are functions instead (GS-Q20)
-│   └── How many documents a rule may read, and whether a rule can see a revoked token, are NOT VERIFIED (item 21). Nothing relies on them now
+│   └── A rule may read 10 documents for each request (the platform's documentation, 28 December 2026). OP-07 to OP-09 read one, the account record
+│       (section 2.3 rule 4; PROPOSED). Whether a rule can see a revoked token is NOT VERIFIED (item 21), and nothing relies on it
 ├── Server-side authorisation
 │   └── Every function checks the caller on every call, because the Admin SDK ignores rules (TD-03)
 ├── Signed URLs
