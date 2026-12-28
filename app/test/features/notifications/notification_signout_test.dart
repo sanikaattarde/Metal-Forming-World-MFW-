@@ -174,6 +174,26 @@ void main() {
       expect(push.registered, isFalse);
     });
 
+    testWidgets('choices held before the profile was saved go to the account '
+        'with full access [T25]', (WidgetTester tester) async {
+      device.record = DeviceChoicesRecord(
+        held: HeldChoices(
+          userId: uid,
+          categories: const <String>{'notif-major-news'},
+        ),
+      );
+      auth = AccountAuthService(
+        identity,
+        backend: backend,
+        profileStatus: () =>
+            Stream<ProfileStatus>.value(ProfileStatus.complete),
+      );
+      await pumpAppWithNotifications(tester, auth, service);
+      expect(documents.stored[uid], <String>{'notif-major-news'});
+      expect(device.record.held, isNull);
+      expect(push.topics, <String>{'notif-major-news'});
+    });
+
     testWidgets('a visitor at start-up is not unregistered', (
       WidgetTester tester,
     ) async {

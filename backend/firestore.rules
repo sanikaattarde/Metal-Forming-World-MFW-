@@ -7,13 +7,28 @@ rules_version = '2';
 //
 // Deny by default (SC-05): a path that no rule below lists is refused to every client.
 // Admins have no special direct access (GS-Q20). No rule reads a role or any other claim from
-// the token (SC-04). No rule reads another document (SECURITY_AND_ACCESS_CONTROL.md section 13).
+// the token (SC-04). One other document is read, and only for a reader's own write: the account record
+// users/{uid}, to refuse an account that is being deleted (threat T25, finding A-10). PROPOSED until both
+// developers agree, because it changes the position of SECURITY_AND_ACCESS_CONTROL.md section 13. No rule
+// reads the issue or the category that a record names.
 // What these rules do not do is listed in backend/README.md, section "Known limits".
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    // The account record of a reader who saves something. saveProfile (OP-10) creates it as active, and an
+    // account deletion (OP-12) marks it deleting first and removes it last. Each check costs one billed read
+    // for each write, also for a refused one.
+    function accountPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // The account exists and is active. A token issued before a deletion then creates nothing.
+    function accountActive(uid) {
+      return exists(accountPath(uid)) && get(accountPath(uid)).data.status == 'active';
     }
 
     // ---- Public read, no client write. Every write is made by a function. ----
@@ -86,11 +101,12 @@ service cloud.firestore {
         }
 
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && validBookmark();
+        allow create: if isOwner(uid) && validBookmark() && accountActive(uid);
         // Bookmarking a page that is already bookmarked changes nothing, so the bookmark keeps the
         // revision it was first made on (section 10.1). A replayed write with the same values passes.
         // Any other change is refused.
-        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0;
+        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0
+          && accountActive(uid);
         allow delete: if isOwner(uid);
       }
 
@@ -106,10 +122,11 @@ service cloud.firestore {
         }
 
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && validFavourite();
+        allow create: if isOwner(uid) && validFavourite() && accountActive(uid);
         // As for bookmarks: a replayed write with the same values passes, and any change,
         // created_at included, is refused (review of pull request #66).
-        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0;
+        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0
+          && accountActive(uid);
         allow delete: if isOwner(uid);
       }
 
@@ -125,10 +142,12 @@ service cloud.firestore {
         }
 
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && validPreference();
+        // The app holds a reader's choices on the device until the first profile save makes the account record.
+        allow create: if isOwner(uid) && validPreference() && accountActive(uid);
         // The record holds only its owner, its category and created_at, so an update that changes
         // nothing is the only one allowed (review of pull request #66).
-        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0;
+        allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().size() == 0
+          && accountActive(uid);
         allow delete: if isOwner(uid);
       }
     }

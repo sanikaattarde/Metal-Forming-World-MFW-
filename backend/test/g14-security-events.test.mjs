@@ -40,7 +40,7 @@ async function logOf(run) {
   return { raw, events: lines.filter((line) => line.event).map(({ event, operation, caller, outcome, severity }) => ({ event, operation, caller, outcome, severity })) };
 }
 
-const callAs = (fn, uid, data) => fn.run({ auth: uid ? { uid, token: {} } : undefined, data, rawRequest: {} });
+const callAs = (fn, uid, data) => fn.run({ auth: uid ? { uid, token: {} } : undefined, data, rawRequest: { headers: {} } });
 
 before(async () => {
   env = await newTestEnv();

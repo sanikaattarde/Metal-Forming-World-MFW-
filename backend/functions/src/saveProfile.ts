@@ -4,14 +4,14 @@
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
-import { onCall } from 'firebase-functions/v2/https';
+import { callable } from './callable.js';
 import { accountClosed, cannotVerify, emailNotVerified, invalidArgument, unauthenticated } from './errors.js';
 import { checkProfile, ConfigError, consentId, parsePublicConfig, versionsMatch } from './profile.js';
 import { enforceRate } from './rateLimits.js';
 import { logSecurityRefusals } from './safeLog.js';
 import { isDocumentId, isObject } from './validation.js';
 
-export const saveProfile = onCall((request) =>
+export const saveProfile = callable('saveProfile', (request) =>
   logSecurityRefusals('saveProfile', request.auth?.uid, async () => {
     const uid = request.auth?.uid;
     if (!uid) throw unauthenticated();

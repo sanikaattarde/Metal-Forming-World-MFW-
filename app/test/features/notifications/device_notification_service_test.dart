@@ -178,6 +178,86 @@ void main() {
     });
   });
 
+  group('a signed-in reader without full access (T25, A-10)', () {
+    late bool ready;
+
+    setUp(() {
+      ready = false;
+      userId = 'uid-1';
+      service = serviceOver(
+        push: push,
+        documents: documents,
+        device: device,
+        userId: () => userId,
+        accountReady: () => ready,
+      );
+    });
+
+    test('choices are held on the device and work at once; the account gets no '
+        'record', () async {
+      await service.savePreferences(choose(<String>['notif-major-news']));
+      expect(documents.calls, isEmpty);
+      expect(device.record.held?.userId, 'uid-1');
+      expect(push.topics, <String>{'notif-major-news'});
+      expect((await preferences()).categoryIds, <String>['notif-major-news']);
+      // Also after a restart.
+      await service.syncTo('uid-1');
+      expect(push.topics, <String>{'notif-major-news'});
+    });
+
+    test('with full access they move to the account, once', () async {
+      documents.stored['uid-1'] = <String>{'notif-new-issues'};
+      await service.savePreferences(choose(<String>['notif-major-news']));
+      await service.adoptHeldChoices();
+      expect(documents.calls, isEmpty, reason: 'not before full access');
+
+      ready = true;
+      expect(await service.adoptHeldChoices(), isA<Ok<void>>());
+      expect(documents.stored['uid-1'], <String>{'notif-major-news'});
+      expect(device.record.held, isNull);
+      expect(push.topics, <String>{'notif-major-news'});
+
+      documents.calls.clear();
+      await service.adoptHeldChoices();
+      expect(documents.calls, isEmpty);
+    });
+
+    test('a move that fails keeps them for the next try', () async {
+      await service.savePreferences(choose(<String>['notif-major-news']));
+      ready = true;
+      documents.failNext = true;
+      final Result<void> result = await service.adoptHeldChoices();
+      expect((result as Err<void>).failure.code, FailureCode.network);
+      expect(device.record.held?.categories, <String>{'notif-major-news'});
+      await service.adoptHeldChoices();
+      expect(documents.stored['uid-1'], <String>{'notif-major-news'});
+    });
+
+    test('nothing chosen yet shows what the account holds', () async {
+      documents.stored['uid-1'] = <String>{'notif-new-issues'};
+      await service.syncTo('uid-1');
+      expect((await preferences()).categoryIds, <String>['notif-new-issues']);
+      expect(push.topics, <String>{'notif-new-issues'});
+    });
+
+    test('another reader never gets them, and the end of the session forgets '
+        'them', () async {
+      await service.savePreferences(choose(<String>['notif-major-news']));
+      userId = 'uid-2';
+      ready = true;
+      await service.adoptHeldChoices();
+      expect(documents.calls, isEmpty);
+      await service.syncTo('uid-2');
+      expect(device.record.held, isNull);
+      expect(push.topics, isEmpty);
+
+      ready = false;
+      await service.savePreferences(choose(<String>['notif-major-news']));
+      await service.clearDevice();
+      expect(device.record.held, isNull);
+    });
+  });
+
   group('FR-NOTIF-005: a tapped notification opens its target', () {
     test('an issue, a post, and nothing for a send with no target', () async {
       final List<NotificationTarget> targets = <NotificationTarget>[];

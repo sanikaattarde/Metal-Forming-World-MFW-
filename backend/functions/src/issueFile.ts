@@ -5,7 +5,8 @@ import { getAuth } from 'firebase-admin/auth';
 import type { Auth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { callable } from './callable.js';
 import {
   accountClosed,
   cannotVerify,
@@ -151,7 +152,7 @@ export async function releaseIssueFile(backend: IssueFileBackend, uid: string | 
 }
 
 // The rate limit comes first, before check 0, so that a refusal for it shows nothing about the issue (SC-18).
-export const getIssueFile = onCall(async (request) => {
+export const getIssueFile = callable(OPERATION, async (request) => {
   const uid = request.auth?.uid;
   if (uid) await enforceRate(getFirestore(), uid, OPERATION);
   return releaseIssueFile({ db: getFirestore(), auth: getAuth(), issuer: grantIssuer() }, uid, request.data);

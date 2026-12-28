@@ -119,7 +119,7 @@ export interface RepairReport {
 // The repair task of OP-41 (DM section 10.3): recomputes the count, reports any difference and
 // corrects it. An outside change, such as disabling an account in the console, is detected here and
 // not prevented (INV-03). It reports numbers only. It does not create a missing guard record,
-// because the bootstrap step does that. Not scheduled yet.
+// because the bootstrap step does that. Run by maintenance.ts.
 export async function repairAdminCount({ db, auth }: Backend): Promise<RepairReport> {
   const report = await db.runTransaction(async (tx): Promise<RepairReport> => {
     const guard = db.doc(GUARD_PATH);

@@ -19,7 +19,7 @@ test('every function runs in asia-south1, the region of the database and the buc
   assert.ok(functions.onUploadFinalized.__endpoint.eventTrigger, 'the upload trigger is checked as well');
 });
 
-test('every callable takes the CPU share of its memory, so 26 functions fit the 20 vCPU quota', async () => {
+test('every callable takes the CPU share of its memory, so 27 functions fit the 20 vCPU quota', async () => {
   const functions = await import('../functions/dist/index.js');
   for (const [name, fn] of Object.entries(functions)) {
     if (name === 'onUploadFinalized') continue;

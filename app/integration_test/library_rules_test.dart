@@ -33,6 +33,7 @@ void main() {
   late FirebaseAuth auth;
   late FirestoreLibraryDocuments documents;
   late DocumentLibraryRepository library;
+  final EmulatorAdmin admin = EmulatorAdmin(host: emulatorHost);
   final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
 
   Future<String> signUp(String name) async {
@@ -40,7 +41,11 @@ void main() {
       email: '$name-$stamp@example.com',
       password: 'synthetic-password-1',
     );
-    return made.user!.uid;
+    // The rules accept a reader's records only while the account is active
+    // (threat T25). The first profile save makes this record.
+    final String uid = made.user!.uid;
+    await admin.put('users/$uid', <String, Object?>{'status': 'active'});
+    return uid;
   }
 
   setUpAll(() async {
@@ -56,13 +61,13 @@ void main() {
     await auth.useAuthEmulator(emulatorHost, 9099);
     final FirebaseFirestore firestore = FirebaseFirestore.instance;
     firestore.useFirestoreEmulator(emulatorHost, 8080);
-    await EmulatorAdmin(host: emulatorHost).clear();
+    await admin.clear();
     documents = FirestoreLibraryDocuments(firestore);
     library = DocumentLibraryRepository(
       documents,
       currentUserId: () => auth.currentUser?.uid,
       // Full access is the app's check (section 4.1); the rules check the
-      // owner only, which is what this test is about.
+      // owner and that the account is active.
       accessState: () => AccessState.fullAccess,
       userChanges: auth.userChanges().map((User? user) => user?.uid),
     );

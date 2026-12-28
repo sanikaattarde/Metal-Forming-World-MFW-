@@ -92,9 +92,11 @@ function watch(firestore, path) {
   return { until, stop };
 }
 
+// The account record is the one the first profile save makes, which the rules look for (firestore.rules).
 async function reader(email) {
   const account = await signUp(email);
   await verifyEmail(account.uid);
+  await db.doc(`users/${account.uid}`).set({ user_id: account.uid, status: 'active', created_at: new Date() });
   return account;
 }
 

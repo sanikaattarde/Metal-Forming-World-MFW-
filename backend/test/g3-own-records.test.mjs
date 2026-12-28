@@ -203,15 +203,39 @@ test('G3 the owner cannot create a consent record, a profile or a new account re
 
 // ---- Behaviour the documents describe or leave open. The tests name it; they do not hide it. ----
 
-test('G3 A-5: a reader whose account is being deleted can still use the direct operations (documented, SECURITY T25)', async () => {
-  await env.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), 'users/reader-a'), { user_id: 'reader-a', status: 'deleting' });
+// T25: a token issued before a deletion. The rules read the reader's account record on a create and an update.
+const setAccount = (data) =>
+  env.withSecurityRulesDisabled(async (context) => {
+    const account = doc(context.firestore(), 'users/reader-a');
+    await (data === null ? deleteDoc(account) : setDoc(account, data));
   });
-  const db = actors.readerA(env).firestore();
-  await assertSucceeds(setDoc(doc(db, 'users/reader-a/bookmarks/i-pub_3'), bookmark('reader-a', 'i-pub_3')));
-});
 
-test('G3 A-10 known gap: the rules do not check that the issue or category exists (no rule reads another document)', async () => {
+for (const { name, existing, fresh, make } of OWNED) {
+  const col = `users/reader-a/${name}`;
+
+  for (const status of ['deleting', 'something-else', null]) {
+    test(`G3 T25 ${name}: with the account status ${status ?? 'missing'}, no write is accepted, and the owner can still read and delete`, async () => {
+      const stored = make('reader-a', existing);
+      await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), `${col}/${existing}`), stored));
+      await setAccount({ user_id: 'reader-a', ...(status === null ? {} : { status }) });
+      const db = actors.readerA(env).firestore();
+      await assertFails(setDoc(doc(db, `${col}/${fresh}`), make('reader-a', fresh)));
+      await assertFails(setDoc(doc(db, `${col}/${existing}`), stored)); // also a replay that changes nothing
+      await assertSucceeds(getDocs(collection(db, col)));
+      await assertSucceeds(deleteDoc(doc(db, `${col}/${existing}`)));
+    });
+  }
+}
+
+for (const { name, fresh, make } of OWNED) {
+  test(`G3 T25 ${name}: with no account record, no write is accepted`, async () => {
+    await setAccount(null);
+    const db = actors.readerA(env).firestore();
+    await assertFails(setDoc(doc(db, `users/reader-a/${name}/${fresh}`), make('reader-a', fresh)));
+  });
+}
+
+test('G3 A-10 known gap: the rules do not check that the issue or category exists (no rule reads the record that is named)', async () => {
   const db = actors.readerA(env).firestore();
   await assertSucceeds(setDoc(doc(db, 'users/reader-a/favourites/no-such-issue'), favourite('reader-a', 'no-such-issue')));
   await assertSucceeds(
