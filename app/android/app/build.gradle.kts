@@ -1,5 +1,6 @@
 import java.util.Base64
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -109,6 +110,57 @@ gradle.taskGraph.whenReady {
         throw GradleException(
             "No bundle for Google Play: ${problems.joinToString("; ")} (app/README.md, Android release signing).",
         )
+    }
+}
+
+// Flutter compiles the address of its generated plugin registrant into the app, by default with this
+// computer's folder path. A release build gives it an address without one first (DEF-07).
+tasks.matching { it.name == "compileFlutterBuildRelease" }.configureEach {
+    doFirst {
+        val flutterSdk =
+            Properties().apply { rootProject.file("local.properties").inputStream().use { load(it) } }
+                .getProperty("flutter.sdk")
+        val dart = if (System.getProperty("os.name").startsWith("Windows")) "dart.exe" else "dart"
+        val result =
+            ProcessBuilder("$flutterSdk/bin/cache/dart-sdk/bin/$dart", "tool/registrant_address.dart", ".")
+                .directory(rootProject.file(".."))
+                .redirectErrorStream(true)
+                .start()
+        val output = result.inputStream.bufferedReader().readText()
+        if (result.waitFor() != 0) throw GradleException("tool/registrant_address.dart failed: $output")
+    }
+}
+
+// The bundle's resource table would otherwise list the full path of every resource file on this computer.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.androidResources.aaptAdditionalParameters.add("--exclude-sources")
+    }
+}
+
+// No file of the bundle for Google Play may hold the home folder of the computer that built it, and so a
+// user name (DEF-07, SEC-CHK-09).
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doLast {
+        val bundle = layout.buildDirectory.file("outputs/bundle/release/app-release.aab").get().asFile
+        val home = File(System.getProperty("user.home"))
+        val spellings =
+            setOf(home.path, home.invariantSeparatorsPath, home.toURI().rawPath.trimEnd('/'))
+                .map { String(it.toByteArray(), Charsets.ISO_8859_1) }
+        val holders =
+            ZipFile(bundle).use { zip ->
+                zip.entries().asSequence().filter { entry ->
+                    val content = zip.getInputStream(entry).use { String(it.readBytes(), Charsets.ISO_8859_1) }
+                    spellings.any { it in content }
+                }.map { it.name }.toList()
+            }
+        if (holders.isNotEmpty()) {
+            bundle.delete()
+            throw GradleException(
+                "No bundle for Google Play: this computer's home folder is in ${holders.joinToString(", ")} " +
+                    "(app/README.md, Android release signing).",
+            )
+        }
     }
 }
 
