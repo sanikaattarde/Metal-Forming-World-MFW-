@@ -1,6 +1,6 @@
 // Small shared pieces of the panel's look (PROVISIONAL, 15 November 2026; styles.css).
 import type { ReactNode } from 'react';
-import type { Issue } from './data';
+import type { Issue, UploadJob } from './data';
 
 // A page heading with the website's short red rule under it, and the page's main actions beside it.
 export function PageHead({ title, eyebrow, children }: { title: string; eyebrow?: string; children?: ReactNode }) {
@@ -43,3 +43,40 @@ export function IssueBadges({ issue }: { issue: Issue }) {
     </span>
   );
 }
+
+// GMT, so that two admins see the same time.
+export const showTime = (millis: number | null): string => (millis === null ? '' : `${new Date(millis).toISOString().slice(0, 16).replace('T', ' ')} GMT`);
+
+export const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+// What went wrong, read out at once by a screen reader.
+export const Alert = ({ text }: { text: string | null }) =>
+  text && (
+    <p role="alert" className="message">
+      {text}
+    </p>
+  );
+
+// The uploads of an issue's PDF or cover, newest first.
+export const UploadJobs = ({ caption, jobs, result }: { caption: string; jobs: UploadJob[]; result: (job: UploadJob) => string }) =>
+  jobs.length > 0 && (
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Started</th>
+          <th scope="col">Size</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {jobs.map((job) => (
+          <tr key={job.job_id}>
+            <td>{showTime(job.created_at)}</td>
+            <td>{megabytes(job.declared_size_bytes)}</td>
+            <td>{result(job)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );

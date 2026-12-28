@@ -46,36 +46,81 @@ export const ERRORS = {
   other: 'The change could not be saved. Try again.',
 } as const;
 
-export function describeError(error: unknown): string {
+// The panel's words for each reason the server can give (backend/functions/src/adminContract.ts). The backend's U15
+// test compares the two, both ways. The reasons that end the session have no words here (adminApi.ts).
+export const REASON_TEXTS: Record<string, string> = {
+  STALE_RECORD: ERRORS.stale,
+  NAME_TAKEN: ERRORS.nameTaken,
+  IN_USE: ERRORS.inUse,
+  NO_ACCEPTED_FILE: ERRORS.noAcceptedFile,
+  NO_COVER: ERRORS.noCover,
+  GONE: ERRORS.gone,
+  SITE_UNAVAILABLE: ERRORS.siteUnavailable,
+  TARGET_NOT_AVAILABLE: ERRORS.targetNotAvailable,
+  NOT_RETRYABLE: ERRORS.notRetryable,
+  ATTEMPT_IN_PROGRESS: ERRORS.attemptInProgress,
+  PUSH_FAILED: ERRORS.pushFailed,
+  EXPORT_TOO_LARGE: ERRORS.exportTooLarge,
+  NOT_UNPUBLISHED: ERRORS.notUnpublished,
+  CONFIRMATION_MISMATCH: ERRORS.confirmationMismatch,
+  FEATURE_OFF: ERRORS.featureOff,
+  RECENT_SIGN_IN_REQUIRED: ERRORS.recentSignIn,
+  ALREADY_ADMIN: ERRORS.alreadyAdmin,
+  NOT_AN_ADMIN: ERRORS.notAnAdmin,
+  LAST_ADMIN: ERRORS.lastAdmin,
+  TARGET_ACCOUNT_CLOSED: ERRORS.targetClosed,
+  TARGET_EMAIL_NOT_VERIFIED: ERRORS.targetUnverified,
+  STALE_ADMIN_STATE: ERRORS.staleAdmins,
+  RATE_LIMITED: ERRORS.rateLimited,
+};
+
+// For a refusal with no reason, or one this build does not know.
+const CODE_TEXTS: Record<string, string> = {
+  'functions/resource-exhausted': ERRORS.rateLimited,
+  'functions/not-found': ERRORS.notFound,
+};
+
+// What a server refusal says about itself: the callable's code, the reason, and the fields it names.
+export interface Refusal {
+  code?: string;
+  reason?: string;
+  fields?: string[];
+}
+
+export function refusalOf(error: unknown): Refusal {
   const { code, details } = (error ?? {}) as { code?: unknown; details?: { reason?: unknown; fields?: unknown } };
-  const reason = typeof details?.reason === 'string' ? details.reason : undefined;
-  if (code === 'functions/invalid-argument' && Array.isArray(details?.fields)) {
-    const labels = details.fields.map((field) => FIELD_LABELS[String(field)] ?? 'another field');
+  return {
+    code: typeof code === 'string' ? code : undefined,
+    reason: typeof details?.reason === 'string' ? details.reason : undefined,
+    fields: Array.isArray(details?.fields) ? details.fields.map(String) : undefined,
+  };
+}
+
+export function describeError(error: unknown): string {
+  const { code = '', reason = '', fields } = refusalOf(error);
+  if (code === 'functions/invalid-argument' && fields) {
+    const labels = fields.map((field) => FIELD_LABELS[field] ?? 'another field');
     return ERRORS.fields + [...new Set(labels)].join(', ') + '.';
   }
-  if (reason === 'STALE_RECORD') return ERRORS.stale;
-  if (reason === 'NAME_TAKEN') return ERRORS.nameTaken;
-  if (reason === 'IN_USE') return ERRORS.inUse;
-  if (reason === 'NO_ACCEPTED_FILE') return ERRORS.noAcceptedFile;
-  if (reason === 'NO_COVER') return ERRORS.noCover;
-  if (reason === 'GONE') return ERRORS.gone;
-  if (reason === 'SITE_UNAVAILABLE') return ERRORS.siteUnavailable;
-  if (reason === 'TARGET_NOT_AVAILABLE') return ERRORS.targetNotAvailable;
-  if (reason === 'NOT_RETRYABLE') return ERRORS.notRetryable;
-  if (reason === 'ATTEMPT_IN_PROGRESS') return ERRORS.attemptInProgress;
-  if (reason === 'PUSH_FAILED') return ERRORS.pushFailed;
-  if (reason === 'EXPORT_TOO_LARGE') return ERRORS.exportTooLarge;
-  if (reason === 'NOT_UNPUBLISHED') return ERRORS.notUnpublished;
-  if (reason === 'CONFIRMATION_MISMATCH') return ERRORS.confirmationMismatch;
-  if (reason === 'FEATURE_OFF') return ERRORS.featureOff;
-  if (reason === 'RECENT_SIGN_IN_REQUIRED') return ERRORS.recentSignIn;
-  if (reason === 'ALREADY_ADMIN') return ERRORS.alreadyAdmin;
-  if (reason === 'NOT_AN_ADMIN') return ERRORS.notAnAdmin;
-  if (reason === 'LAST_ADMIN') return ERRORS.lastAdmin;
-  if (reason === 'TARGET_ACCOUNT_CLOSED') return ERRORS.targetClosed;
-  if (reason === 'TARGET_EMAIL_NOT_VERIFIED') return ERRORS.targetUnverified;
-  if (reason === 'STALE_ADMIN_STATE') return ERRORS.staleAdmins;
-  if (reason === 'RATE_LIMITED' || code === 'functions/resource-exhausted') return ERRORS.rateLimited;
-  if (code === 'functions/not-found') return ERRORS.notFound;
-  return ERRORS.other;
+  return REASON_TEXTS[reason] ?? CODE_TEXTS[code] ?? ERRORS.other;
 }
+
+// Why the server deleted an uploaded file (OP-40). It says so on the upload job, not in a refusal.
+export const REJECTIONS: Record<string, string> = {
+  NOT_A_PDF: 'The file is not a usable PDF, so it was deleted.',
+  PDF_PROTECTED: 'The PDF needs a password to open, so it was deleted. Save it without a password and upload it again.',
+  OVER_LIMIT: 'The file is larger than the upload limit, so it was deleted.',
+  UPLOADER_NOT_AUTHORISED: 'Your admin access had ended when the file arrived, so it was deleted.',
+  ISSUE_NOT_FOUND: 'The issue no longer exists, so the file was deleted.',
+};
+
+// A cover's reason COVER_INVALID comes with a detail; the first four are those.
+export const COVER_REJECTIONS: Record<string, string> = {
+  FORMAT: 'The image is not a JPEG or PNG file, so it was deleted.',
+  UNREADABLE: 'The image could not be read. It may be damaged, or too large in pixels. It was deleted.',
+  TOO_NARROW: 'The image is narrower than the minimum width, so it was deleted.',
+  SHAPE: 'The image is not a portrait close to A4 in shape, so it was deleted.',
+  OVER_LIMIT: 'The image is larger than the cover limit, so it was deleted.',
+  UPLOADER_NOT_AUTHORISED: 'Your admin access had ended when the image arrived, so it was deleted.',
+  ISSUE_NOT_FOUND: 'The issue no longer exists, so the image was deleted.',
+};

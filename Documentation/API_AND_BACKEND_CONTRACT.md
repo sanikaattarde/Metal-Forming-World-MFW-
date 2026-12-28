@@ -153,7 +153,9 @@ Error categories
 └── INTERNAL               an unexpected failure. Nothing was changed, or the change is repeatable (Section 2.4)
 ```
 
-A rejected upload is not an error to the caller. It is reported on the upload job with the reason NOT_A_PDF, OVER_LIMIT, UPLOADER_NOT_AUTHORISED or COVER_INVALID (OP-40). OVER_LIMIT and NOT_A_PDF are the same conditions as FILE_TOO_LARGE and NOT_A_PDF in `API_AND_MODULE_CONTRACTS.md` section 4.2. The app maps each category and reason to the prompts in System Architecture §7.4 and to the states in FR-STATE-001 to FR-STATE-007 (ASSUMPTION), and the app-side `FailureCode` mapping stays in `API_AND_MODULE_CONTRACTS.md`.
+A rejected upload is not an error to the caller. It is reported on the upload job with the reason NOT_A_PDF, PDF_PROTECTED, OVER_LIMIT, UPLOADER_NOT_AUTHORISED, ISSUE_NOT_FOUND or COVER_INVALID (OP-40). OVER_LIMIT and NOT_A_PDF are the same conditions as FILE_TOO_LARGE and NOT_A_PDF in `API_AND_MODULE_CONTRACTS.md` section 4.2. The app maps each category and reason to the prompts in System Architecture §7.4 and to the states in FR-STATE-001 to FR-STATE-007 (ASSUMPTION), and the app-side `FailureCode` mapping stays in `API_AND_MODULE_CONTRACTS.md`.
+
+**The admin operations in code (PROPOSED).** `backend/functions/src/adminContract.ts` lists each admin operation with the reasons it can refuse with, the callable code of each reason, and the limits the panel also holds. The server makes its refusals from it, and a test (U15, `backend/README.md`) compares it with the operations and with the panel. A change to this section for an admin operation changes that file.
 
 **Open: a category in use, and a duplicate name.** Two cases have no agreed code. The app-side contract calls a category in use `CONFLICT` (OP-ADM-04), while OP-17 and OP-18, which are one entry in section 5.1, list FAILED_PRECONDITION with the reason IN_USE, and CONFLICT for a duplicate name. CONFLICT is defined above only as a stale screen (STALE_RECORD, STALE_ADMIN_STATE), and no reason code names a duplicate name. The backend spike used the reason NAME_TAKEN (finding D-2, emulator only, not merged). Which category an "in use" refusal belongs to, and the name of the duplicate-name reason, are open for both developers. OP-ADM-04 and the `conflict` row of the mapping table in `API_AND_MODULE_CONTRACTS.md` section 4.2 follow when they are settled.
 
@@ -653,7 +655,8 @@ Triggered, scheduled and operator operations
 │   │       size and the page count on the issue, and set the job to accepted (INV-01)
 │   ├── Rejects (job rejected, object removed): upload_rejected, with the reason NOT_A_PDF, OVER_LIMIT, UPLOADER_NOT_AUTHORISED or COVER_INVALID.
 │   │   Added 14 November 2026 (PROPOSED): PDF_PROTECTED for a PDF that needs a password to open (OQ-30 working position), ISSUE_NOT_FOUND,
-│   │   and a detail for COVER_INVALID (FORMAT, UNREADABLE, TOO_NARROW or SHAPE)
+│   │   and a detail for COVER_INVALID (FORMAT, UNREADABLE, TOO_NARROW or SHAPE). A file with no pending job is removed and logged as
+│   │   upload_rejected with NO_PENDING_JOB, which is never a job's reason
 │   ├── Failure: if the database write fails after the move, an orphan file remains and cleanup removes it
 │   └── Requirements: FR-ADMIN-006, FR-ADMIN-007, NFR-SEC-007, NFR-SEC-008 (CONFIRMED); FR-ADMIN-008, FR-ADMIN-012 (OPEN); INV-01, INV-08
 ├── OP-41 scheduledMaintenance                        [schedule; runs under the backend's own credentials]

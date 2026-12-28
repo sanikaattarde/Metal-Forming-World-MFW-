@@ -1,15 +1,12 @@
 // The dashboard, the first screen after sign-in (PROPOSED, 15 November 2026: the screen inventory has no
 // SCR-W entry for it; MFW sees it at M2). Counts of issues by state and of issues not ready to publish, the
 // latest issues and notification sends, and shortcuts. It reads OP-15 and OP-27 only and changes nothing.
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { issuesForDashboard, listSends } from './data';
-import type { Issue, SendRecord } from './data';
-import { describeError } from './describeError';
-import { OUTCOME_LABELS, showTime } from './SendLogPage';
-import { CoverThumb, IssueBadges, missingFor, PageHead } from './ui';
+import { usePageRequest } from './pageRequest';
+import { OUTCOME_LABELS } from './SendLogPage';
+import { Alert, CoverThumb, IssueBadges, missingFor, PageHead, showTime } from './ui';
 
 interface Props {
   api: CallFn;
@@ -31,22 +28,12 @@ export const DASHBOARD_TEXT = {
 const count = (n: number, complete: boolean) => (complete ? String(n) : `${n}+`);
 
 export function DashboardPage({ api }: Props) {
-  const [issues, setIssues] = useState<{ issues: Issue[]; complete: boolean } | null>(null);
-  const [sends, setSends] = useState<SendRecord[] | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [sendsMessage, setSendsMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    issuesForDashboard(api).then(setIssues, (error) => {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    });
-    listSends(api).then(
-      (page) => setSends(page.items.slice(0, PLACEHOLDER_RECENT_ITEMS)),
-      (error) => {
-        if (!(error instanceof AccessLost)) setSendsMessage(DASHBOARD_TEXT.sendsFailed);
-      },
-    );
-  }, [api]);
+  const { data: issues, message } = usePageRequest(() => issuesForDashboard(api), [api]);
+  const { data: sends, message: sendsMessage } = usePageRequest(
+    async () => (await listSends(api)).items.slice(0, PLACEHOLDER_RECENT_ITEMS),
+    [api],
+    { loadFailed: DASHBOARD_TEXT.sendsFailed },
+  );
 
   const all = issues?.issues ?? [];
   const complete = issues?.complete ?? true;
@@ -64,11 +51,7 @@ export function DashboardPage({ api }: Props) {
         </Link>
       </PageHead>
 
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      <Alert text={message} />
 
       <div className="stats" aria-busy={issues === null}>
         <Link className="stat" to="/issues">

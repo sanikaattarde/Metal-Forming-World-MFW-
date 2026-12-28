@@ -1,81 +1,64 @@
 // SCR-W-05 Categories (FR-ADMIN-010): issue categories only, through OP-17 and OP-18.
 // Segments and notification categories are seeded by the developers (GS-Q47, GS-Q56). A category in use
 // cannot be deleted, and deleting asks for confirmation first. PROVISIONAL look of 15 November 2026.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { deleteCategory, newRequestId, saveCategory } from './data';
 import type { Category, Reads } from './data';
-import { describeError } from './describeError';
-import { PageHead } from './ui';
+import { usePageRequest } from './pageRequest';
+import { Alert, PageHead } from './ui';
 
 interface Props {
   api: CallFn;
   read: Reads;
 }
 
-interface Row {
-  name: string;
-  display_order: string;
+interface Row extends Category {
+  typedName: string;
+  typedOrder: string;
 }
 
 export function CategoriesPage({ api, read }: Props) {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [rows, setRows] = useState<Record<string, Row>>({});
+  // Each category with what its two inputs hold.
+  const { data, setData, busy, message, status, act } = usePageRequest(
+    async () => (await read.categories()).map((c): Row => ({ ...c, typedName: c.name, typedOrder: String(c.display_order) })),
+    [read],
+    { loadFailed: 'The categories could not be loaded.' },
+  );
+  const categories = data ?? [];
   const [newName, setNewName] = useState('');
   const [newOrder, setNewOrder] = useState('');
-  const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
   // One request identifier per new category, so a retry finds the record the first try made (OP-17).
   const createRequest = useRef(newRequestId());
-
-  const reload = useCallback(async () => {
-    try {
-      const list = await read.categories();
-      setCategories(list);
-      setRows(Object.fromEntries(list.map((c) => [c.category_id, { name: c.name, display_order: String(c.display_order) }])));
-    } catch {
-      setMessage('The categories could not be loaded.');
-    }
-  }, [read]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  async function run(action: () => Promise<unknown>, done: string) {
-    if (busy) return false;
-    setBusy(true);
-    setMessage(null);
-    setSaved(null);
-    try {
-      await action();
-      setSaved(done);
-      await reload();
-      return true;
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
 
   // An order that is not a whole number is sent as typed, so the server names the field.
   const orderOf = (text: string) => (/^-?\d+$/.test(text.trim()) ? Number(text.trim()) : (text as unknown as number));
 
-  async function add(event: FormEvent<HTMLFormElement>) {
+  function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextOrder = newOrder.trim() === '' ? Math.max(0, ...categories.map((c) => c.display_order)) + 1 : orderOf(newOrder);
-    const ok = await run(() => saveCategory(api, { name: newName, display_order: nextOrder }, createRequest.current), 'Category added.');
-    if (ok) {
-      setNewName('');
-      setNewOrder('');
-      createRequest.current = newRequestId();
-    }
+    void act(() => saveCategory(api, { name: newName, display_order: nextOrder }, createRequest.current), {
+      done: () => {
+        setNewName('');
+        setNewOrder('');
+        createRequest.current = newRequestId();
+        return 'Category added.';
+      },
+      reload: true,
+    });
+  }
+
+  const save = (c: Row) =>
+    act(() => saveCategory(api, { category_id: c.category_id, name: c.typedName, display_order: orderOf(c.typedOrder) }), {
+      done: () => 'Category saved.',
+      reload: true,
+    });
+
+  function remove(c: Row) {
+    setConfirmingDelete(null);
+    void act(() => deleteCategory(api, c.category_id), { done: () => 'Category deleted.', reload: true });
   }
 
   return (
@@ -96,36 +79,22 @@ export function CategoriesPage({ api, read }: Props) {
           </thead>
           <tbody>
             {categories.map((c) => {
-              const row = rows[c.category_id] ?? { name: c.name, display_order: String(c.display_order) };
-              const setRow = (change: Partial<Row>) => setRows((all) => ({ ...all, [c.category_id]: { ...row, ...change } }));
+              const type = (change: Partial<Row>) => setData((all) => all && all.map((row) => (row.category_id === c.category_id ? { ...row, ...change } : row)));
               return (
                 <tr key={c.category_id}>
                   <td>
-                    <input aria-label={`Name of ${c.name}`} value={row.name} onChange={(e) => setRow({ name: e.target.value })} />
+                    <input aria-label={`Name of ${c.name}`} value={c.typedName} onChange={(e) => type({ typedName: e.target.value })} />
                   </td>
                   <td>
-                    <input aria-label={`Order of ${c.name}`} inputMode="numeric" value={row.display_order} onChange={(e) => setRow({ display_order: e.target.value })} />
+                    <input aria-label={`Order of ${c.name}`} inputMode="numeric" value={c.typedOrder} onChange={(e) => type({ typedOrder: e.target.value })} />
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => void run(() => saveCategory(api, { category_id: c.category_id, name: row.name, display_order: orderOf(row.display_order) }), 'Category saved.')}
-                    >
+                    <button type="button" className="secondary" disabled={busy} onClick={() => void save(c)}>
                       Save
                     </button>
                     {confirmingDelete === c.category_id ? (
                       <>
-                        <button
-                          type="button"
-                          className="danger"
-                          disabled={busy}
-                          onClick={() => {
-                            setConfirmingDelete(null);
-                            void run(() => deleteCategory(api, c.category_id), 'Category deleted.');
-                          }}
-                        >
+                        <button type="button" className="danger" disabled={busy} onClick={() => remove(c)}>
                           {`Confirm delete of ${c.name}`}
                         </button>
                         <button type="button" className="secondary" onClick={() => setConfirmingDelete(null)}>
@@ -157,12 +126,8 @@ export function CategoriesPage({ api, read }: Props) {
         </button>
       </form>
 
-      {saved && <p role="status">{saved}</p>}
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      {status && <p role="status">{status}</p>}
+      <Alert text={message} />
     </section>
   );
 }

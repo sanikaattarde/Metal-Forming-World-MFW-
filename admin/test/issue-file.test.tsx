@@ -4,7 +4,8 @@
 // backend's G10 and in upload.emulator.test.ts; the resumable sending in upload.test.ts.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { acceptedText, PLACEHOLDER_POLL_TIMES, REJECTIONS, UPLOAD_TEXT } from '../src/IssueFileSection';
+import { REJECTIONS } from '../src/describeError';
+import { acceptedText, PLACEHOLDER_POLL_TIMES, UPLOAD_TEXT } from '../src/IssueFileSection';
 import type { FileSender } from '../src/services';
 import { UploadError } from '../src/upload';
 import { fakeDeps } from './fakes';
@@ -60,6 +61,19 @@ test('AC-8.3: a PDF goes through OP-19 and the sender, then OP-20 shows it accep
   await waitFor(() => expect(screen.getByText(/File revision 1/)).toBeTruthy());
   const table = screen.getByRole('table', { name: 'Uploads of this issue' });
   expect(within(table).getByText('Accepted, revision 1')).toBeTruthy();
+});
+
+test('a PDF accepted while the details are being changed does not make their save stale: the record keeps its version', async () => {
+  const { server, deps } = setUp();
+  await signedInApp(deps, '/issues/i-1');
+  await screen.findByLabelText('PDF file');
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'November, revised' } });
+  choose(pdf());
+  fireEvent.click(button('Upload'));
+  await screen.findByText(/File revision 1/);
+  fireEvent.click(button('Save changes'));
+  expect(await screen.findByText('Saved.')).toBeTruthy();
+  expect(server.calls('saveIssue')[0].data).toMatchObject({ title: 'November, revised', expected_updated_at: 1 });
 });
 
 test('AC-8.4: a file the server finds is not a PDF is reported as deleted, and the issue keeps no file', async () => {

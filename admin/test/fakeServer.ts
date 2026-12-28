@@ -2,6 +2,7 @@
 // screen tests. It refuses the way the backend does, with the same codes and reasons. The emulator
 // tests check the real operations.
 import type { CallFn } from '../src/adminApi';
+import { COVER_TYPES, PDF_TYPE, PLACEHOLDER_MAX_BODY_LENGTH, PLACEHOLDER_MAX_TITLE_LENGTH } from '../src/data';
 import type { Category, Issue, NewsControl, NotificationCategory, Post, ReaderRow, Reads, Segment, SendRecord, UploadJob } from '../src/data';
 import { serverError } from './fakes';
 
@@ -215,8 +216,8 @@ export function fakeServer({
       case 'sendNotification': {
         const missing: string[] = [];
         if (!state.notificationCategories.some((c) => c.category_id === data.category_id && c.is_active)) missing.push('category_id');
-        if (typeof data.title !== 'string' || !data.title.trim() || data.title.trim().length > 100) missing.push('title');
-        if (typeof data.body !== 'string' || !data.body.trim() || data.body.trim().length > 400) missing.push('body');
+        if (typeof data.title !== 'string' || !data.title.trim() || data.title.trim().length > PLACEHOLDER_MAX_TITLE_LENGTH) missing.push('title');
+        if (typeof data.body !== 'string' || !data.body.trim() || data.body.trim().length > PLACEHOLDER_MAX_BODY_LENGTH) missing.push('body');
         if (missing.length) throw invalid(missing);
         const repeat = created.get(String(data.request_id));
         if (repeat) {
@@ -267,7 +268,7 @@ export function fakeServer({
       }
       case 'requestUpload': {
         const cover = data.kind === 'cover';
-        const types = cover ? ['image/jpeg', 'image/png'] : ['application/pdf'];
+        const types: readonly string[] = cover ? COVER_TYPES : [PDF_TYPE];
         if (!types.includes(String(data.content_type))) throw invalid(['content_type']);
         const limit = cover ? state.coverLimit : state.uploadLimit;
         if (typeof data.declared_size_bytes !== 'number' || data.declared_size_bytes > limit) throw invalid(['declared_size_bytes']);
@@ -298,7 +299,7 @@ export function fakeServer({
         if (state.limitsFail) throw serverError('internal');
         return {
           pdf_max_bytes: state.uploadLimit,
-          cover: { max_bytes: state.coverLimit, min_width_px: 600, min_height_ratio: 1.27, max_height_ratio: 1.56, content_types: ['image/jpeg', 'image/png'] },
+          cover: { max_bytes: state.coverLimit, min_width_px: 600, min_height_ratio: 1.27, max_height_ratio: 1.56, content_types: [...COVER_TYPES] },
         };
       case 'listUploadJobs': {
         const strip = ({ polls, ...job }: UploadJob & { polls?: number }) => ({ ...job });
@@ -335,16 +336,16 @@ export function fakeServer({
       Object.assign(job, { status: 'rejected', reason: state.nextCheck.reason, detail: state.nextCheck.detail ?? null });
       return;
     }
+    // An accepted file does not change the record's version, as on the server.
     const issue = find(job.issue_id)!;
     if (job.kind === 'cover') {
-      // A cover does not change the record's version, as on the server.
       Object.assign(job, { status: 'accepted' });
       Object.assign(issue, { cover_path: `covers/${issue.issue_id}/${job.job_id}`, cover_url: `https://covers.example.test/${issue.issue_id}/${job.job_id}` });
       return;
     }
     const revision = (issue.current_revision ?? 0) + 1;
     Object.assign(job, { status: 'accepted', revision });
-    Object.assign(issue, { current_revision: revision, updated_at: ++clock });
+    Object.assign(issue, { current_revision: revision });
   }
 
   // The file reached the upload address: the check starts, and finishes after `checkPolls` looks.

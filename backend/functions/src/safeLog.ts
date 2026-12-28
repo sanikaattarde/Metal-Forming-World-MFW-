@@ -7,6 +7,7 @@
 // was refused or failed.
 import * as logger from 'firebase-functions/logger';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { isUploadSecurityEvent } from './uploadOutcomes.js';
 
 const ALLOWED = new Set(['operation', 'caller', 'outcome']);
 
@@ -47,16 +48,16 @@ export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
 const WARNINGS = new Set<SecurityEvent>(['access_refused', 'check_failed', 'upload_rejected', 'rate_limited']);
 const ACCESS_REFUSALS = new Set(['unauthenticated', 'permission-denied', 'ACCOUNT_CLOSED', 'EMAIL_NOT_VERIFIED', 'ORIGIN_NOT_ALLOWED']);
-const UPLOAD_REJECTIONS = new Set(['NOT_A_PDF', 'OVER_LIMIT', 'UPLOADER_NOT_AUTHORISED', 'ISSUE_NOT_FOUND', 'NO_PENDING_JOB']);
 
 // Which security event an operation's outcome is, if any. Ordinary refusals of the input are not events.
 export function securityEventFor(operation: string | undefined, outcome: string | undefined): SecurityEvent | null {
   if (outcome === undefined) return null;
   if (ACCESS_REFUSALS.has(outcome)) return 'access_refused';
   if (outcome === 'internal') return 'check_failed';
+  if (outcome === 'RATE_LIMITED') return 'rate_limited';
   if (operation === 'getIssueFile' && outcome === 'OK') return 'grant_issued';
   if (operation === 'requestAccountDeletion' && (outcome === 'deleted' || outcome === 'deleting')) return 'account_deleted';
-  if (operation === 'onUploadFinalized' && UPLOAD_REJECTIONS.has(outcome)) return 'upload_rejected';
+  if (operation === 'onUploadFinalized' && isUploadSecurityEvent(outcome)) return 'upload_rejected';
   return null;
 }
 
@@ -98,13 +99,31 @@ export function outcomeOf(error: unknown): string {
 }
 
 // Runs an operation and logs its refusal when the refusal is a security event (access refused, a check
-// failed). Other refusals, about the input, are not logged.
+// failed, over the rate limit). Other refusals, about the input, are not logged.
 export async function logSecurityRefusals<T>(operation: string, caller: string | undefined, run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
     const outcome = outcomeOf(error);
     if (securityEventFor(operation, outcome) !== null) logOperation({ operation, caller: caller ?? 'none', outcome });
+    throw error;
+  }
+}
+
+// Runs an operation and logs its outcome whatever it is. `outcomeOfResult` names the outcome of a call that passed.
+export async function logEveryOutcome<T>(
+  operation: string,
+  caller: string | undefined,
+  run: () => Promise<T>,
+  outcomeOfResult: (result: T) => string,
+): Promise<T> {
+  const log = (outcome: string) => logOperation({ operation, caller: caller ?? 'none', outcome });
+  try {
+    const result = await run();
+    log(outcomeOfResult(result));
+    return result;
+  } catch (error) {
+    log(outcomeOf(error));
     throw error;
   }
 }

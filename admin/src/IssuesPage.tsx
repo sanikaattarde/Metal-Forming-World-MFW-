@@ -2,14 +2,13 @@
 // newest publication date first, a page at a time. Shown as cover cards or as a table (PROVISIONAL look of
 // 15 November 2026); the choice of view is kept in this browser, and is not personal data (CODING_STANDARDS.md
 // section 15 item 5).
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { listIssues } from './data';
-import type { Issue, PublicationState } from './data';
-import { describeError } from './describeError';
-import { CoverThumb, IssueBadges, PageHead } from './ui';
+import type { PublicationState } from './data';
+import { usePagedList } from './pageRequest';
+import { Alert, CoverThumb, IssueBadges, PageHead } from './ui';
 
 type View = 'grid' | 'table';
 const VIEW_KEY = 'mfw-admin-issues-view';
@@ -39,35 +38,13 @@ type Filter = 'all' | PublicationState;
 
 export function IssuesPage({ api }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [issues, setIssues] = useState<Issue[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState<string | null>(null);
+  const { items: issues, loading, message, more } = usePagedList(
+    (cursor) => listIssues(api, { state: filter === 'all' ? undefined : filter, cursor }),
+    [api, filter],
+  );
   const [view, setView] = useState<View>(savedView);
   // A notice handed over by the editor, such as after a deletion.
   const notice = (useLocation().state as { notice?: string } | null)?.notice ?? null;
-
-  const load = useCallback(
-    async (more: boolean, from: string | null) => {
-      setLoading(true);
-      setMessage(null);
-      try {
-        const page = await listIssues(api, { state: filter === 'all' ? undefined : filter, cursor: more ? from : null });
-        setIssues((shown) => (more ? [...shown, ...page.items] : page.items));
-        setCursor(page.next_cursor);
-      } catch (error) {
-        if (error instanceof AccessLost) return;
-        setMessage(describeError(error));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api, filter],
-  );
-
-  useEffect(() => {
-    void load(false, null);
-  }, [load]);
 
   const choose = (next: View) => {
     setView(next);
@@ -100,11 +77,7 @@ export function IssuesPage({ api }: Props) {
           </button>
         </div>
       </div>
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      <Alert text={message} />
       {!loading && issues.length === 0 && !message && <p>No issues.</p>}
       {issues.length > 0 && view === 'grid' && (
         <ul className="issue-grid" aria-label="Issues">
@@ -161,9 +134,9 @@ export function IssuesPage({ api }: Props) {
         </div>
       )}
       {loading && <p>Loading…</p>}
-      {!loading && cursor && (
+      {more && (
         <div className="actions">
-          <button type="button" className="secondary" onClick={() => void load(true, cursor)}>
+          <button type="button" className="secondary" onClick={more}>
             Show more
           </button>
         </div>

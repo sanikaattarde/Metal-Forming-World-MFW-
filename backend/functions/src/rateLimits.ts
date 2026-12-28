@@ -13,7 +13,6 @@
 // and the page sizes of each operation.
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { logSecurityEvent } from './safeLog.js';
 
 // PLACEHOLDER. One window for every class.
 export const PLACEHOLDER_WINDOW_SECONDS = 60;
@@ -72,7 +71,7 @@ export const rateLimited = (retryAfterSeconds: number) =>
   });
 
 // Counts one call by `uid` to `operation`, or refuses it. The count and the window are read and written in one
-// transaction, so calls at the same moment cannot pass the limit together.
+// transaction, so calls at the same moment cannot pass the limit together. The gate that calls this logs the refusal.
 export async function enforceRate(db: Firestore, uid: string, operation: string, now: () => number = Date.now): Promise<void> {
   const rateClass = OPERATION_CLASSES[operation];
   if (!rateClass) throw new Error(`no rate class for ${operation}`);
@@ -94,10 +93,7 @@ export async function enforceRate(db: Firestore, uid: string, operation: string,
     return null;
   });
 
-  if (retryAfter !== null) {
-    logSecurityEvent('rate_limited', { operation, caller: uid, outcome: 'RATE_LIMITED' });
-    throw rateLimited(retryAfter);
-  }
+  if (retryAfter !== null) throw rateLimited(retryAfter);
 }
 
 // The counters of an account, for its deletion (OP-12).

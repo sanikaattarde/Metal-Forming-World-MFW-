@@ -3,14 +3,12 @@
 // formula cells neutralised (SEC-CHK-12). PROVISIONAL: who may see it is OQ-51, the fields wait for OQ-01, and
 // whether this is the "subscriber list" is OQ-31. Any admin, on the working position (GS-Q49). The export is
 // handed to the admin as a file and nothing is kept in the browser. PROVISIONAL look of 15 November 2026; placeholder wording.
-import { useCallback, useEffect, useState } from 'react';
-import { AccessLost } from './adminApi';
 import type { CallFn } from './adminApi';
 import { exportReaders, listReaders } from './data';
-import type { Reads, ReaderRow } from './data';
-import { describeError } from './describeError';
+import type { Reads } from './data';
+import { usePagedList, usePageRequest } from './pageRequest';
 import type { SaveText } from './services';
-import { PageHead } from './ui';
+import { Alert, PageHead } from './ui';
 
 interface Props {
   api: CallFn;
@@ -30,70 +28,33 @@ const BOM = '﻿';
 const show = (value: string | number | null) => (value === null || value === '' ? '' : String(value));
 
 export function RegisteredUsersPage({ api, read, saveText }: Props) {
-  const [rows, setRows] = useState<ReaderRow[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [segments, setSegments] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-
-  const load = useCallback(
-    async (more: string | null) => {
-      setLoading(true);
-      setMessage(null);
-      try {
-        const page = await listReaders(api, more);
-        setRows((current) => (more ? [...current, ...page.items] : page.items));
-        setCursor(page.next_cursor);
-      } catch (error) {
-        if (!(error instanceof AccessLost)) setMessage(describeError(error));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api],
+  const { items: rows, loading, more, busy, message, status, act } = usePagedList((cursor) => listReaders(api, cursor), [api]);
+  // Without the names, the identifier is shown instead.
+  const { data: segments } = usePageRequest(
+    async () => Object.fromEntries((await read.segments()).map((segment) => [segment.segment_id, segment.name])),
+    [read],
   );
 
-  useEffect(() => {
-    void load(null);
-  }, [load]);
-
-  useEffect(() => {
-    read.segments().then(
-      (all) => setSegments(Object.fromEntries(all.map((segment) => [segment.segment_id, segment.name]))),
-      () => undefined, // the identifier is shown instead
+  // The file is handed over as part of the request, so the admin gets it also after leaving this page.
+  const exportAll = () =>
+    act(
+      async () => {
+        const file = await exportReaders(api);
+        saveText(file.file_name, BOM + file.csv, 'text/csv;charset=utf-8');
+        return file.row_count;
+      },
+      { done: READER_TEXT.exported },
     );
-  }, [read]);
-
-  async function exportAll() {
-    setExporting(true);
-    setMessage(null);
-    setStatus(null);
-    try {
-      const file = await exportReaders(api);
-      saveText(file.file_name, BOM + file.csv, 'text/csv;charset=utf-8');
-      setStatus(READER_TEXT.exported(file.row_count));
-    } catch (error) {
-      if (!(error instanceof AccessLost)) setMessage(describeError(error));
-    } finally {
-      setExporting(false);
-    }
-  }
 
   return (
     <section>
       <PageHead title="Registered readers" eyebrow="Readers">
-        <button type="button" disabled={exporting} onClick={() => void exportAll()}>
+        <button type="button" disabled={busy} onClick={() => void exportAll()}>
           Export as CSV
         </button>
       </PageHead>
       <p>{READER_TEXT.notice}</p>
-      {message && (
-        <p role="alert" className="message">
-          {message}
-        </p>
-      )}
+      <Alert text={message} />
       {status && <p role="status">{status}</p>}
       {!loading && rows.length === 0 && !message && <p>{READER_TEXT.empty}</p>}
       {rows.length > 0 && (
@@ -118,7 +79,7 @@ export function RegisteredUsersPage({ api, read, saveText }: Props) {
                 <td>{show(row.age_value)}</td>
                 <td>{show(row.gender)}</td>
                 <td>{show(row.job_title)}</td>
-                <td>{row.industry_segment_id ? (segments[row.industry_segment_id] ?? row.industry_segment_id) : ''}</td>
+                <td>{row.industry_segment_id ? (segments?.[row.industry_segment_id] ?? row.industry_segment_id) : ''}</td>
                 <td>{row.created_at === null ? '' : new Date(row.created_at).toISOString().slice(0, 10)}</td>
               </tr>
             ))}
@@ -127,8 +88,8 @@ export function RegisteredUsersPage({ api, read, saveText }: Props) {
         </div>
       )}
       {loading && <p>Loading…</p>}
-      {cursor && !loading && (
-        <button type="button" onClick={() => void load(cursor)}>
+      {more && (
+        <button type="button" onClick={more}>
           Load more
         </button>
       )}
