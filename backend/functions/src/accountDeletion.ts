@@ -1,14 +1,15 @@
 // PROVISIONAL (DEC-029, OQ-24). OP-12 requestAccountDeletion, from
 // API_AND_BACKEND_CONTRACT.md section 4, on the working position of immediate deletion (GS-Q50, TD-19).
 // OQ-24 (whether any record is kept) is OPEN, so nothing is kept. The backend stores no push token: the app ends
-// the device's topic subscriptions when the session ends (MOD11-P2-T04, OQ-55). Not built: the schedule of the
-// cleanup (OP-41).
+// the device's topic subscriptions when the session ends (MOD11-P2-T04, OQ-55). A deletion that stops
+// part-way is finished by scheduledMaintenance (maintenance.ts, OP-41).
 import type { Auth } from 'firebase-admin/auth';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
 import { applyAdminRemoval, planAdminRemoval } from './admin.js';
+import { callable } from './callable.js';
 import { alreadyDeleting, cannotVerify, invalidArgument, unauthenticated } from './errors.js';
 import { enforceRate, removeCounters } from './rateLimits.js';
 import { logOperation, logSecurityEvent } from './safeLog.js';
@@ -93,7 +94,7 @@ export async function requestDeletion(backend: DeletionBackend, uid: string | un
   }
 }
 
-export const requestAccountDeletion = onCall(async (request) => {
+export const requestAccountDeletion = callable(OPERATION, async (request) => {
   const uid = request.auth?.uid;
   const caller = uid ?? 'none';
   if (uid) await enforceRate(getFirestore(), uid, OPERATION);

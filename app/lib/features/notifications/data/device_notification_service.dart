@@ -15,6 +15,12 @@ import '../domain/push_messaging.dart';
 /// nothing else, so after a change only the new choice arrives
 /// (FR-NOTIF-003).
 ///
+/// The backend accepts a record only for an account whose record exists,
+/// which the first profile save makes, so that a deleted account's old
+/// session can store nothing (threat T25, finding A-10). Until the reader
+/// has full access, their choices are held on the device and work from
+/// there; [adoptHeldChoices] then moves them to the account (PROPOSED).
+///
 /// When a reader signs in, the account's choices replace the device's and a
 /// visitor's earlier choices are forgotten (PROPOSED). At sign-out and at
 /// account deletion, [clearDevice] ends everything (OQ-55 working position,
@@ -24,18 +30,21 @@ import '../domain/push_messaging.dart';
 /// reached, `unknown` otherwise.
 final class DeviceNotificationService implements NotificationService {
   /// Creates the service. [currentUserId] is the signed-in reader, or null
-  /// for a visitor.
+  /// for a visitor. [accountReady] says whether that reader has full access,
+  /// and false while it is not known.
   DeviceNotificationService({
     required this._push,
     required this._documents,
     required this._device,
     required this._currentUserId,
+    required this._accountReady,
   });
 
   final PushMessaging _push;
   final NotificationDocuments _documents;
   final DeviceChoices _device;
   final String? Function() _currentUserId;
+  final bool Function() _accountReady;
 
   // One change at a time, so two quick changes cannot interleave their
   // subscribe and unsubscribe calls. Each call makes its own futures, in the
@@ -72,7 +81,8 @@ final class DeviceNotificationService implements NotificationService {
     _ => _unknown,
   };
 
-  /// Whether a reader is signed in, so the choices are the account's.
+  /// Whether a reader is signed in, so the choices are the account's, now or
+  /// once the profile is complete.
   bool get signedIn => _currentUserId() != null;
 
   /// The categories offered (OP-05): the active ones, in their order.
@@ -138,12 +148,35 @@ final class DeviceNotificationService implements NotificationService {
         categoryIds: (chosen.toList()..sort()),
       );
 
-  Future<Set<String>> _chosen(String? userId) async => userId == null
-      ? (await _device.load()).visitorCategories
-      : await _documents.preferences(userId);
+  Future<Set<String>> _chosen(String? userId) async {
+    final DeviceChoicesRecord record = await _device.load();
+    if (userId == null) {
+      return record.visitorCategories;
+    }
+    final HeldChoices? held = record.held;
+    return held != null && held.userId == userId
+        ? held.categories
+        : await _documents.preferences(userId);
+  }
 
-  /// Saves [p]: the account's records for a reader, the device's for a
-  /// visitor; then the device's topics follow. Opting out keeps no category.
+  // Makes the account's records match [wanted]. What was held for it is
+  // forgotten only once they do.
+  Future<void> _store(String userId, Set<String> wanted) async {
+    final Set<String> stored = await _documents.preferences(userId);
+    for (final String id in wanted.difference(stored)) {
+      await _documents.addPreference(userId, id);
+    }
+    for (final String id in stored.difference(wanted)) {
+      await _documents.removePreference(userId, id);
+    }
+    final DeviceChoicesRecord record = await _device.load();
+    if (record.held != null) {
+      await _device.save(record.withHeld(null));
+    }
+  }
+
+  /// Saves [p]: the account's records for a reader with full access, the
+  /// device's for any other reader and for a visitor; then the device's topics follow. Opting out keeps no category.
   @override
   Future<Result<void>> savePreferences(NotificationPreferences p) => _serial(
     () async {
@@ -153,14 +186,13 @@ final class DeviceNotificationService implements NotificationService {
         if (userId == null) {
           final DeviceChoicesRecord record = await _device.load();
           await _device.save(record.copyWith(visitorCategories: wanted));
+        } else if (_accountReady()) {
+          await _store(userId, wanted);
         } else {
-          final Set<String> stored = await _documents.preferences(userId);
-          for (final String id in wanted.difference(stored)) {
-            await _documents.addPreference(userId, id);
-          }
-          for (final String id in stored.difference(wanted)) {
-            await _documents.removePreference(userId, id);
-          }
+          final DeviceChoicesRecord record = await _device.load();
+          await _device.save(
+            record.withHeld(HeldChoices(userId: userId, categories: wanted)),
+          );
         }
         await _subscribeTo(wanted);
         return const Ok<void>(null);
@@ -170,6 +202,22 @@ final class DeviceNotificationService implements NotificationService {
     },
   );
 
+  /// Moves the choices held for the signed-in reader to the account, once
+  /// the reader has full access. Does nothing when none are held. After a
+  /// failure they stay held, for the next start or the next change.
+  Future<Result<void>> adoptHeldChoices() => _serial(() async {
+    try {
+      final String? userId = _currentUserId();
+      final HeldChoices? held = (await _device.load()).held;
+      if (userId != null && held?.userId == userId && _accountReady()) {
+        await _store(userId, held!.categories);
+      }
+      return const Ok<void>(null);
+    } on Object catch (error) {
+      return Err<void>(_failureOf(error));
+    }
+  });
+
   /// Brings the device's topics in line with the choices of [userId], or a
   /// visitor's when null: at start-up and when a reader signs in (DATA-007).
   Future<Result<void>> syncTo(String? userId) => _serial(() async {
@@ -177,7 +225,9 @@ final class DeviceNotificationService implements NotificationService {
       if (userId != null) {
         final DeviceChoicesRecord record = await _device.load();
         await _device.save(
-          record.copyWith(visitorCategories: const <String>{}),
+          record
+              .copyWith(visitorCategories: const <String>{})
+              .withHeld(record.held?.userId == userId ? record.held : null),
         );
       }
       await _subscribeTo(await _chosen(userId));
@@ -188,7 +238,7 @@ final class DeviceNotificationService implements NotificationService {
   });
 
   /// Ends every subscription of this device, then its registration with the
-  /// push service, and forgets a visitor's choices, so the device receives
+  /// push service, and forgets a visitor's and a held choice, so the device receives
   /// nothing until someone chooses again (OQ-55 working position,
   /// MOD11-P2-T04). Each subscription is ended first, because whether
   /// unregistering ends them is what OQ-55 asks. The account's records are
@@ -198,7 +248,9 @@ final class DeviceNotificationService implements NotificationService {
   Future<Result<void>> clearDevice() => _serial(() async {
     try {
       final DeviceChoicesRecord record = await _device.load();
-      await _device.save(record.copyWith(visitorCategories: const <String>{}));
+      await _device.save(
+        record.copyWith(visitorCategories: const <String>{}).withHeld(null),
+      );
       await _subscribeTo(const <String>{});
       await _push.unregister();
       return const Ok<void>(null);

@@ -166,9 +166,11 @@ DeviceNotificationService serviceOver({
   required FakeNotificationDocuments documents,
   required MemoryDeviceChoices device,
   required String? Function() userId,
+  bool Function()? accountReady,
 }) => DeviceNotificationService(
   push: push,
   documents: documents,
   device: device,
   currentUserId: userId,
+  accountReady: accountReady ?? () => true,
 );

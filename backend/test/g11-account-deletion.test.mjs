@@ -3,7 +3,7 @@
 // INV-03, INV-18, SEC-CHK-11, PAC-06. Emulator only. OQ-24 is open, so nothing is kept.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertSucceeds } from '@firebase/rules-unit-testing';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, setDoc } from 'firebase/firestore';
 import { eraseAccount, OWN_COLLECTIONS, requestDeletion } from '../functions/dist/accountDeletion.js';
 import { removeAdminRole } from '../functions/dist/admin.js';
@@ -348,13 +348,62 @@ test(`${P} erasing an account twice is harmless`, async () => {
   assert.deepEqual(await holdings(readerA.uid), []);
 });
 
-// ---- KNOWN GAP (A-10, spike note 10) ----
+// ---- A token issued before the deletion (A-10, T25) ----
 
-test(`${P} KNOWN GAP: the rules still take a direct write from a deleted account's session, which leaves an orphan`, async () => {
+const sessionWrites = (uid) => {
+  const session = env.authenticatedContext(uid).firestore();
+  return {
+    bookmark: () => setDoc(doc(session, `users/${uid}/bookmarks/i-pub_9`), bookmark(uid, 'i-pub_9')),
+    favourite: () => setDoc(doc(session, `users/${uid}/favourites/i-new`), favourite(uid, 'i-new')),
+    preference: () => setDoc(doc(session, `users/${uid}/notification_preferences/notif-other`), preference(uid, 'notif-other')),
+  };
+};
+
+test(`${P} after a deletion, the old session can create none of the three records`, async () => {
+  const writes = sessionWrites(readerA.uid);
+  await assertSucceeds(writes.bookmark()); // the control: the same write passes before the deletion
   await del();
-  const session = env.authenticatedContext(readerA.uid).firestore();
-  await assertSucceeds(setDoc(doc(session, `users/${readerA.uid}/bookmarks/i-pub_9`), bookmark(readerA.uid, 'i-pub_9')));
-  // The deletion task cannot see it: there is no user record in the deleting state any more.
-  assert.deepEqual(await finishDeletions({ db, auth }), { finished: 0, failed: 0 });
-  assert.equal((await db.doc(`users/${readerA.uid}/bookmarks/i-pub_9`).get()).exists, true);
+  await assertFails(writes.bookmark());
+  await assertFails(writes.favourite());
+  await assertFails(writes.preference());
+  assert.deepEqual(await holdings(readerA.uid), []);
+});
+
+test(`${P} while a deletion is unfinished, the old session can create none of the three records`, async () => {
+  await requestDeletion({ db, auth: failOnce(auth, 'deleteUser') }, readerA.uid, DELETE);
+  for (const write of Object.values(sessionWrites(readerA.uid))) await assertFails(write());
+  assert.deepEqual(await finishDeletions({ db, auth }), { finished: 1, failed: 0 });
+  assert.deepEqual(await holdings(readerA.uid), []);
+});
+
+test(`${P} writes that arrive before and after every step of a deletion are refused, and leave no orphan`, async () => {
+  const { bookmark: addBookmark, favourite: addFavourite, preference: addPreference } = sessionWrites(readerA.uid);
+  const attempts = [];
+  let accountGone = false;
+  const attempt = async () => {
+    for (const write of [addBookmark, addFavourite, addPreference]) {
+      attempts.push(await write().then(() => 'accepted', (error) => error.code));
+    }
+  };
+  const watched = (target, names) =>
+    new Proxy(target, {
+      get: (object, property) => {
+        const value = object[property];
+        if (typeof value !== 'function') return value;
+        if (!names.includes(property)) return value.bind(object);
+        return async (...args) => {
+          await attempt();
+          const result = await value.apply(object, args);
+          accountGone = !(await db.doc(`users/${readerA.uid}`).get()).exists;
+          await attempt();
+          return result;
+        };
+      },
+    });
+  const backendWatched = { db: watched(db, ['recursiveDelete']), auth: watched(auth, ['revokeRefreshTokens', 'deleteUser']) };
+  assert.equal(await requestDeletion(backendWatched, readerA.uid, DELETE), 'deleted');
+  assert.ok(accountGone);
+  assert.ok(attempts.length > 40, String(attempts.length));
+  assert.deepEqual([...new Set(attempts)], ['permission-denied']);
+  assert.deepEqual(await holdings(readerA.uid), []);
 });

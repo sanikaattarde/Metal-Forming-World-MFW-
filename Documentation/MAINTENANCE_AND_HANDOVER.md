@@ -71,7 +71,7 @@ Delivered as technical documentation, which S2 Handover requires to cover set-up
 | Data model | `DATABASE_AND_DATA_MODEL.md` (draft exists; brought up to date at handover) | PLANNED |
 | Security rules | `backend/` access rules and `SECURITY_AND_ACCESS_CONTROL.md` (draft exists; brought up to date at handover) | PLANNED |
 | Third-party licences | `DEPENDENCY_REGISTER.md`; the in-app licence page | PLANNED |
-| Clean-copy rebuild check | AC-12.2 | NOT STARTED |
+| Clean-copy rebuild check | AC-12.2. On 28 December 2026 a fresh clone was installed, built, tested and run on the local emulators from the README files alone (macOS). The deploy into a fresh project is open: MFW declined a second project | IN PROGRESS |
 
 ## 6. Environment and Configuration Documentation
 

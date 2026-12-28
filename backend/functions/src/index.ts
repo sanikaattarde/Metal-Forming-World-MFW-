@@ -13,6 +13,7 @@ export { deleteIssue } from './issueDeletion.js';
 export { getIssueFile } from './issueFile.js';
 export { getMyAdminRole } from './getMyAdminRole.js';
 export { listIssuesForAdmin, publishIssue, saveIssue, unpublishIssue } from './issues.js';
+export { scheduledMaintenance } from './maintenance.js';
 export { setNewsControl } from './newsControls.js';
 export { listNotificationSends, retryNotification, sendNotification } from './notifications.js';
 export { listWordPressPosts } from './wordpress.js';

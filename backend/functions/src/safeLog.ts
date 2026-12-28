@@ -34,7 +34,7 @@ export function cleanLogFields(input: Record<string, unknown>): CleanedLog {
 }
 
 export const SECURITY_EVENTS = [
-  'access_refused', // not signed in, not an admin, a closed account or an unverified email
+  'access_refused', // not signed in, not an admin, a closed account, an unverified email or a browser origin that is not allowed
   'check_failed', // a check could not be made, so the call was refused (SC-03)
   'grant_issued', // a signed link to an issue file was given out (OP-11)
   'account_deleted', // a reader deleted their account (OP-12)
@@ -46,7 +46,7 @@ export const SECURITY_EVENTS = [
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
 const WARNINGS = new Set<SecurityEvent>(['access_refused', 'check_failed', 'upload_rejected', 'rate_limited']);
-const ACCESS_REFUSALS = new Set(['unauthenticated', 'permission-denied', 'ACCOUNT_CLOSED', 'EMAIL_NOT_VERIFIED']);
+const ACCESS_REFUSALS = new Set(['unauthenticated', 'permission-denied', 'ACCOUNT_CLOSED', 'EMAIL_NOT_VERIFIED', 'ORIGIN_NOT_ALLOWED']);
 const UPLOAD_REJECTIONS = new Set(['NOT_A_PDF', 'OVER_LIMIT', 'UPLOADER_NOT_AUTHORISED', 'ISSUE_NOT_FOUND', 'NO_PENDING_JOB']);
 
 // Which security event an operation's outcome is, if any. Ordinary refusals of the input are not events.
@@ -75,6 +75,18 @@ export function logOperation(input: Record<string, unknown>): void {
 export function logSecurityEvent(event: SecurityEvent, input: Record<string, unknown>): void {
   const { fields, refused } = cleanLogFields(input);
   write((SECURITY_EVENTS as readonly string[]).includes(event) ? event : null, fields, refused);
+}
+
+// The result of one scheduled task (OP-41): the operation, the task, whether it finished, and numbers. A value
+// that is not a whole number is dropped and only its name is noted, so no identifier can be logged as a count.
+export function logTask(input: { operation: string; task: string; outcome: 'done' | 'failed'; counts?: Record<string, unknown> }): void {
+  const { operation, task, outcome, counts = {} } = input;
+  const numbers = Object.entries(counts).filter(([, value]) => Number.isSafeInteger(value));
+  const refused = Object.keys(counts).filter((name) => !Number.isSafeInteger(counts[name])).sort();
+  const line = { operation, task, outcome, counts: Object.fromEntries(numbers), ...(refused.length > 0 ? { refused_fields: refused } : {}) };
+  const incomplete = outcome === 'failed' || Number(counts.failed ?? 0) > 0;
+  if (incomplete) logger.warn('scheduled task', line);
+  else logger.info('scheduled task', line);
 }
 
 // The outcome category of an error: the reason when there is one, the code otherwise, and "internal" for

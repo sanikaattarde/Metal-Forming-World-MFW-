@@ -41,6 +41,19 @@ void main() {
     expect(await File('${file().path}.tmp').exists(), isFalse);
   });
 
+  test('choices held for a reader are read back, and their end too', () async {
+    await store().save(
+      const DeviceChoicesRecord(
+        held: HeldChoices(userId: 'uid-1', categories: <String>{'a'}),
+      ),
+    );
+    final DeviceChoicesRecord again = await store().load();
+    expect(again.held?.userId, 'uid-1');
+    expect(again.held?.categories, <String>{'a'});
+    await store().save(again.withHeld(null));
+    expect((await store().load()).held, isNull);
+  });
+
   test('a damaged file counts as empty', () async {
     await file().writeAsString('{not json');
     expect((await store().load()).explained, isFalse);

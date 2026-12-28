@@ -1,5 +1,19 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- AND-08: the permissions come from the packages: network access and
+         network state, notifications, and what push needs to receive one.
+         These two come with androidx.credentials, which uses them only in an
+         app that stores passwords for other apps. This app does not, and
+         Google Sign-In shows its own screens. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove"/>
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove"/>
+    <!-- No backup and no copy to a new phone: what is kept outside the
+         no-backup folder is the sign-in session, the saved copy of the
+         reader's records and the push identity of this phone. The account
+         holds the records, so signing in brings them back. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Metal Forming World"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"

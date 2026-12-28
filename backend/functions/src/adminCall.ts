@@ -6,8 +6,8 @@
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
-import { onCall } from 'firebase-functions/v2/https';
 import { requireAdmin } from './admin.js';
+import { callable } from './callable.js';
 import { enforceRate } from './rateLimits.js';
 import { unauthenticated } from './errors.js';
 import { logSecurityRefusals } from './safeLog.js';
@@ -22,7 +22,7 @@ export interface AdminContext {
 }
 
 export function adminCall<T>(operation: string, handler: (context: AdminContext) => Promise<T>) {
-  return onCall((request) => {
+  return callable(operation, (request) => {
     const uid = request.auth?.uid;
     return logSecurityRefusals(operation, uid, async () => {
       if (!uid) throw unauthenticated();

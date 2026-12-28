@@ -45,7 +45,7 @@ const assertLimited = (reply) => {
 };
 
 test('G18 every callable operation has a rate class, and every class has a limit', () => {
-  const callables = Object.keys(operations).filter((name) => name !== 'onUploadFinalized');
+  const callables = Object.keys(operations).filter((name) => operations[name].__endpoint.callableTrigger);
   assert.deepEqual(callables.filter((name) => !(name in OPERATION_CLASSES)), []);
   assert.deepEqual(Object.keys(OPERATION_CLASSES).filter((name) => !callables.includes(name)), []);
   for (const rateClass of RATE_CLASSES) assert.ok(PLACEHOLDER_RATE_LIMITS[rateClass] > 0, rateClass);

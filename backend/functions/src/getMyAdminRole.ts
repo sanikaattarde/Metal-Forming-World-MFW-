@@ -4,13 +4,13 @@
 // and `is_active` is false. The panel should go by `is_active`.
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { onCall } from 'firebase-functions/v2/https';
 import { readStanding } from './admin.js';
+import { callable } from './callable.js';
 import { accountClosed, unauthenticated } from './errors.js';
 import { enforceRate } from './rateLimits.js';
 import { logSecurityRefusals } from './safeLog.js';
 
-export const getMyAdminRole = onCall((request) =>
+export const getMyAdminRole = callable('getMyAdminRole', (request) =>
   logSecurityRefusals('getMyAdminRole', request.auth?.uid, async () => {
     const uid = request.auth?.uid;
     if (!uid) throw unauthenticated();

@@ -269,7 +269,7 @@ export const listNotificationSends = adminCall('listNotificationSends', async ({
 });
 
 // The OP-41 task that marks the attempts still pending past the window as unknown (DATABASE_AND_DATA_MODEL.md
-// section 9, hourly, an ASSUMPTION). The schedule is not built, as for the other OP-41 tasks; a test runs it.
+// section 9, hourly, an ASSUMPTION). Run by maintenance.ts.
 export async function markStaleSends(db: Firestore, now = Date.now()): Promise<number> {
   const cutoff = Timestamp.fromMillis(now - PLACEHOLDER_PENDING_WINDOW_MS);
   const stale = await sends(db).where('outcome', '==', 'pending').where('last_attempt_at', '<', cutoff).limit(PLACEHOLDER_MAX_PAGE_SIZE).get();

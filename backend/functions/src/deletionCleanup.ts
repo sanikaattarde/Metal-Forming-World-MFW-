@@ -1,6 +1,6 @@
 // PROVISIONAL (DEC-029, OQ-24). The account-deletion task of OP-41
-// scheduledMaintenance: it finishes every deletion left in the deleting state (TD-19, GS-Q50). The schedule
-// itself is not built, and the other OP-41 tasks wait. A test runs this task directly.
+// scheduledMaintenance: it finishes every deletion left in the deleting state (TD-19, GS-Q50). maintenance.ts
+// runs it every hour.
 import { eraseAccount } from './accountDeletion.js';
 import type { DeletionBackend } from './accountDeletion.js';
 

@@ -9,6 +9,10 @@ export const unauthenticated = () => new HttpsError('unauthenticated', 'Sign-in 
 
 export const forbidden = () => new HttpsError('permission-denied', 'You do not have access to this.');
 
+// A browser call from an address that is not the admin panel's (callable.ts, SC-22).
+export const originNotAllowed = () =>
+  new HttpsError('permission-denied', 'This address may not call the service.', { reason: 'ORIGIN_NOT_ALLOWED' });
+
 export const invalidArgument = (fields: string[]) =>
   new HttpsError('invalid-argument', 'One or more values are missing or not valid.', { fields });
 

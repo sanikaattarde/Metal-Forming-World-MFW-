@@ -193,6 +193,8 @@ final Provider<DeviceNotificationService?> notificationServiceProvider =
         documents: FirestoreNotificationDocuments(firebase.firestore),
         device: JsonDeviceChoices(storage.issueDirectory),
         currentUserId: () => firebase.identity.currentUser?.uid,
+        accountReady: () =>
+            ref.read(accessStateProvider).value == AccessState.fullAccess,
       );
     });
 
@@ -509,6 +511,13 @@ class MfwApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AccessState> accessState = ref.watch(accessStateProvider);
+    // Full access means the account can hold the notification choices made
+    // before the profile was saved (threat T25).
+    ref.listen<AsyncValue<AccessState>>(accessStateProvider, (_, next) {
+      if (next.value == AccessState.fullAccess) {
+        unawaited(ref.read(notificationServiceProvider)?.adoptHeldChoices());
+      }
+    });
     final ThemeData theme = buildMfwTheme();
     if (accessState.hasValue) {
       final DownloadManager? downloads = ref.read(downloadManagerProvider);

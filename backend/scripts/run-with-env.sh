@@ -6,7 +6,7 @@
 #
 # 1. Emulator downloads stay inside this folder's ignored node_modules, not in the
 #    home directory (firebase-tools reads FIREBASE_EMULATORS_PATH).
-# 2. The emulators need Java 21 or newer (firebase-tools 15.34.2). Homebrew's
+# 2. The emulators need Java 21 or newer (firebase-tools 15.39.0). Homebrew's
 #    openjdk@21 is keg-only and is not on PATH, so it is put first for this command only.
 set -eu
 

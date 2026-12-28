@@ -26,6 +26,13 @@ final class JsonDeviceChoices implements DeviceChoices {
         }
       : <String>{};
 
+  static HeldChoices? _held(Object? value) {
+    final Object? userId = value is Map ? value['user_id'] : null;
+    return value is Map && userId is String && userId.isNotEmpty
+        ? HeldChoices(userId: userId, categories: _texts(value['categories']))
+        : null;
+  }
+
   @override
   Future<DeviceChoicesRecord> load() async {
     final DeviceChoicesRecord? known = _record;
@@ -42,6 +49,7 @@ final class JsonDeviceChoices implements DeviceChoices {
             explained: json['explained'] == true,
             visitorCategories: _texts(json['visitor_categories']),
             subscribedTopics: _texts(json['subscribed_topics']),
+            held: _held(json['held']),
           );
         }
       }
@@ -56,6 +64,7 @@ final class JsonDeviceChoices implements DeviceChoices {
   @override
   Future<void> save(DeviceChoicesRecord record) {
     _record = record;
+    final HeldChoices? held = record.held;
     final Future<void> next = (_writing ?? Future<void>.value()).then((
       _,
     ) async {
@@ -66,6 +75,11 @@ final class JsonDeviceChoices implements DeviceChoices {
           'explained': record.explained,
           'visitor_categories': (record.visitorCategories.toList()..sort()),
           'subscribed_topics': (record.subscribedTopics.toList()..sort()),
+          if (held != null)
+            'held': <String, Object>{
+              'user_id': held.userId,
+              'categories': (held.categories.toList()..sort()),
+            },
         }),
         flush: true,
       );

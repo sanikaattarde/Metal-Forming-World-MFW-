@@ -4,7 +4,7 @@
 // admin and a reader carrying admin-looking claims. Each cell is checked against the expected result, and
 // the run prints the matrix (lines starting "MATRIX ") for the evidence record.
 //
-// The rules know only the signed-in identity: whether the address is verified, the profile complete or the
+// The rules know only the signed-in identity and, for a reader's own writes, that the account is active: whether the address is verified, the profile complete or the
 // sign-in made with Google changes nothing at this level. Those steps are enforced by the app and the
 // functions (SECURITY_AND_ACCESS_CONTROL.md section 13; threat T25). Admins have no direct access (GS-Q20).
 // Synthetic data only. Emulator only.
