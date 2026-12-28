@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:mfw_app/contracts/contracts.dart';
 import 'package:mfw_app/features/downloads/domain/download_ports.dart';
 import 'package:mfw_app/features/downloads/domain/file_names.dart';
@@ -10,10 +11,10 @@ import 'package:mfw_app/features/downloads/domain/file_names.dart';
 // WaitingForNetwork while the network is down, asks for a new grant after
 // expiry (DEC-020), and resumes a stopped download the next time the app is
 // open (rule 6, OQ-54 working position).
-// MOD06-P3-T01 adds the temporary copy kind (TemporaryCopies), on the OQ-08
+// MOD06-P3-T01 adds the temporary copy kind, on the OQ-08
 // working position of 12 November 2026 (PROVISIONAL).
 // MOD06-P3-T02 adds what happens to copies when their reader or their issue
-// goes (KeptCopyLifecycle), on the OQ-11 working position.
+// goes, on the OQ-11 working position.
 
 /// [DownloadManager] over the MOD-06 ports (API_AND_MODULE_CONTRACTS
 /// section 6.6; PDF_READER_AND_OFFLINE_DESIGN section 4).
@@ -21,12 +22,7 @@ import 'package:mfw_app/features/downloads/domain/file_names.dart';
 /// Copies are kept per reader (rule 7): [listDownloaded] and [openLocal]
 /// see only the signed-in reader's copies. A copy is listed only after its
 /// size and hash match (rule 4, invariant I-1).
-final class IssueDownloadManager
-    implements
-        DownloadManager,
-        ResumableDownloads,
-        KeptCopyLifecycle,
-        TemporaryCopies {
+final class IssueDownloadManager implements DownloadManager {
   /// Creates the manager. [currentUserId] gives the signed-in reader's ID,
   /// or null when signed out.
   IssueDownloadManager({
@@ -156,30 +152,31 @@ final class IssueDownloadManager
   Future<Result<void>> start(
     String issueId, {
     required bool mobileDataAccepted,
+    bool temporary = false,
   }) {
     final String? userId = _currentUserId();
     if (userId == null) {
       return Future<Result<void>>.value(_unauthenticated);
     }
     final (String, String) key = (userId, issueId);
+    if (temporary) {
+      return _startTemporary(key, mobileDataAccepted);
+    }
     // Download while reading a temporary copy keeps that copy.
     _temporaryWanted.remove(key);
     final DownloadedIssue? reading = _temporary.remove(key);
     if (reading != null) {
       return _keep(key, reading);
     }
-    final Future<Result<void>>? running = _running[key];
-    if (running != null) {
-      return running;
-    }
-    final Future<Result<void>> download = _guarded(key, mobileDataAccepted)
-        .whenComplete(() {
-          _running.remove(key);
-          _cancelRequested.remove(key);
-        });
-    _running[key] = download;
-    return download;
+    return _running[key] ?? _run(key, mobileDataAccepted);
   }
+
+  Future<Result<void>> _run((String, String) key, bool mobileDataAccepted) =>
+      _running[key] = _guarded(key, mobileDataAccepted).whenComplete(() {
+        _running.remove(key);
+        _cancelRequested.remove(key);
+        _temporaryWanted.remove(key);
+      });
 
   Future<Result<void>> _keep((String, String) key, DownloadedIssue copy) async {
     await _registry.save(copy);
@@ -188,17 +185,11 @@ final class IssueDownloadManager
     return const Ok<void>(null);
   }
 
-  @override
-  Future<Result<void>> startTemporary(
-    String issueId, {
-    required bool mobileDataAccepted,
-  }) async {
+  Future<Result<void>> _startTemporary(
+    (String, String) key,
+    bool mobileDataAccepted,
+  ) async {
     await _ready;
-    final String? userId = _currentUserId();
-    if (userId == null) {
-      return _unauthenticated;
-    }
-    final (String, String) key = (userId, issueId);
     if (_copies.containsKey(key) || _temporary.containsKey(key)) {
       return const Ok<void>(null);
     }
@@ -207,42 +198,42 @@ final class IssueDownloadManager
       return running;
     }
     _temporaryWanted.add(key);
-    final Future<Result<void>> download = _guarded(key, mobileDataAccepted)
-        .whenComplete(() {
-          _running.remove(key);
-          _cancelRequested.remove(key);
-          _temporaryWanted.remove(key);
-        });
-    _running[key] = download;
-    return download;
+    return _run(key, mobileDataAccepted);
   }
 
+  /// The copies are found by their issue, not by the signed-in reader: the
+  /// session may have ended before the reader closed.
   @override
-  bool isTemporary(String issueId) {
+  Future<void> closeLocal(String issueId) => _discard(<(String, String)>{
+    for (final (String, String) key in <(String, String)>{
+      ..._temporary.keys,
+      ..._temporaryWanted,
+    })
+      if (key.$2 == issueId) key,
+  });
+
+  @override
+  Future<AppFailure> removeDamaged(String issueId) async {
     final String? userId = _currentUserId();
-    if (userId == null) {
-      return false;
+    if (userId != null && _temporary.containsKey((userId, issueId))) {
+      await _discard(<(String, String)>{(userId, issueId)});
+      return const AppFailure(FailureCode.notFound);
     }
-    final (String, String) key = (userId, issueId);
-    return !_copies.containsKey(key) &&
-        (_temporary.containsKey(key) || _temporaryWanted.contains(key));
+    await delete(issueId);
+    return const AppFailure(FailureCode.fileCorrupt, retryable: true);
   }
 
-  @override
-  Future<void> discardTemporary(String issueId) async {
-    final String? userId = _currentUserId();
-    if (userId == null) {
+  /// Removes the temporary copies of [keys], and stops any being fetched.
+  Future<void> _discard(Set<(String, String)> keys) async {
+    if (keys.isEmpty) {
       return;
     }
-    final (String, String) key = (userId, issueId);
-    if (_temporaryWanted.contains(key)) {
-      await _cancelWhere(((String, String) k) => k == key);
-    }
-    final DownloadedIssue? copy = _temporary.remove(key);
-    if (copy != null) {
-      await _store.deleteFile(copy.localFile.path);
-    }
-    _status.remove(key);
+    await _cancelWhere(
+      ((String, String) key) =>
+          keys.contains(key) && _temporaryWanted.contains(key),
+    );
+    await _dropTemporaries(keys.contains);
+    keys.forEach(_status.remove);
     _notify();
   }
 
@@ -384,6 +375,12 @@ final class IssueDownloadManager
             .toList(),
       );
     }
+    return _keptCopies();
+  }
+
+  /// The signed-in reader's copies in memory, by issue.
+  List<DownloadedIssue> _keptCopies() {
+    final String? userId = _currentUserId();
     return _copies.values
         .where((DownloadedIssue copy) => copy.ownerUserId == userId)
         .toList()
@@ -391,6 +388,47 @@ final class IssueDownloadManager
         (DownloadedIssue a, DownloadedIssue b) =>
             a.issueId.compareTo(b.issueId),
       );
+  }
+
+  /// Follows the copies in memory after the first list, so the progress of
+  /// a download costs no file check and emits nothing.
+  @override
+  Stream<List<DownloadedIssue>> watchDownloaded() {
+    StreamSubscription<void>? subscription;
+    bool cancelled = false;
+    late final StreamController<List<DownloadedIssue>> out;
+    Future<void> follow() async {
+      try {
+        await listDownloaded();
+      } on Object catch (error, stackTrace) {
+        if (!cancelled) {
+          out.addError(error, stackTrace);
+          unawaited(out.close());
+        }
+        return;
+      }
+      if (cancelled) {
+        return;
+      }
+      List<DownloadedIssue> last = _keptCopies();
+      out.add(last);
+      subscription = _changes.stream.listen((_) {
+        final List<DownloadedIssue> now = _keptCopies();
+        if (!listEquals(now, last)) {
+          last = now;
+          out.add(now);
+        }
+      });
+    }
+
+    out = StreamController<List<DownloadedIssue>>(
+      onListen: () => unawaited(follow()),
+      onCancel: () {
+        cancelled = true;
+        return subscription?.cancel();
+      },
+    );
+    return out.stream;
   }
 
   /// Hands a complete copy to MOD-07. The length is checked again on open;
@@ -718,6 +756,8 @@ final class IssueDownloadManager
   @override
   Future<void> resumePending() async {
     await _ready;
+    // The signed-in reader may be another one than before.
+    _notify();
     final String? userId = _currentUserId();
     if (userId == null) {
       return;
@@ -847,10 +887,13 @@ final class IssueDownloadManager
     if (userId == null) {
       return const NotDownloaded();
     }
-    final DownloadedIssue? copy =
-        _copies[(userId, issueId)] ?? _temporary[(userId, issueId)];
+    final DownloadedIssue? copy = _copies[(userId, issueId)];
     if (copy != null) {
       return Downloaded(copy);
+    }
+    final DownloadedIssue? temporary = _temporary[(userId, issueId)];
+    if (temporary != null) {
+      return Downloaded(temporary, kept: false);
     }
     return _status[(userId, issueId)] ?? const NotDownloaded();
   }

@@ -34,23 +34,8 @@ class DownloadsScreen extends StatefulWidget {
 }
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
-  late Future<List<DownloadedIssue>> _copies = widget.downloads
-      .listDownloaded();
-
-  /// Whether the screen was in view at the last check.
-  bool _inView = true;
-
-  /// The screen stays alive out of view as a tab, so the list is read again
-  /// each time it comes back into view: a copy finished meanwhile shows.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool inView = TickerMode.valuesOf(context).enabled;
-    if (inView && !_inView) {
-      _copies = widget.downloads.listDownloaded();
-    }
-    _inView = inView;
-  }
+  late Stream<List<DownloadedIssue>> _copies = widget.downloads
+      .watchDownloaded();
 
   Future<void> _delete(String issueId) async {
     final Result<void> result = await widget.downloads.delete(issueId);
@@ -62,21 +47,22 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         context,
       )?.showSnackBar(SnackBar(content: Text(DownloadsText.failure(failure))));
     }
-    _reload();
   }
 
   void _reload() {
     setState(() {
-      _copies = widget.downloads.listDownloaded();
+      _copies = widget.downloads.watchDownloaded();
     });
   }
 
-  /// Pull to refresh: the list is read when the screen opens, so a copy
-  /// finished elsewhere shows after a refresh. A live list needs a change
-  /// stream on `DownloadManager`, which the contract does not have.
+  /// Pull to refresh: the list follows the copies on its own, and this
+  /// checks each one against its file again.
   Future<void> _refresh() async {
     _reload();
-    await _copies.then((_) {}, onError: (Object _) {});
+    await widget.downloads.listDownloaded().then(
+      (_) {},
+      onError: (Object _) {},
+    );
   }
 
   @override
@@ -85,8 +71,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       appBar: AppBar(title: const Text(DownloadsText.title)),
       body: ReadableWidth(
         maxWidth: 720,
-        child: FutureBuilder<List<DownloadedIssue>>(
-          future: _copies,
+        child: StreamBuilder<List<DownloadedIssue>>(
+          stream: _copies,
           builder:
               (
                 BuildContext context,

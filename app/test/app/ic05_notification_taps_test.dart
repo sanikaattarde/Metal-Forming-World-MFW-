@@ -1,6 +1,6 @@
 // MOD01-P3-T01: the IC-05 consumer check end to end. Each payload of
 // FX-NTF-01 to FX-NTF-08 is tapped on the device's push client and goes
-// through MOD-11's service, the notification bridge, the access guard and
+// through MOD-11's service, the app's own wiring, the access guard and
 // the real router (RS FR-NOTIF-005, BR-005; TEST_DATA_AND_FIXTURES section
 // 11). The payload reaches the app as OP-25 sends it: string values under
 // `target_type` and `target_ref`. On a device this needs push in MFW's

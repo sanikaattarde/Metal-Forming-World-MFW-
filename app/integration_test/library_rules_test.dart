@@ -8,6 +8,8 @@
 //     --only firestore,auth --project demo-mfw
 // then, from `app/`:
 //   flutter test integration_test/library_rules_test.dart -d <id>
+// It empties the local database first, so write the settings again before a
+// test that needs them (`backend/README.md`).
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';

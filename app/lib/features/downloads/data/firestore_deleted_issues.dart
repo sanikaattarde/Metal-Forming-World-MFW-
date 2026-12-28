@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mfw_app/contracts/contracts.dart';
 
+import '../../../core/errors/database_failure.dart';
 import '../domain/download_ports.dart';
 
 /// OP-03 on Cloud Firestore (MOD06-P3-T02): the IDs of the records in
@@ -27,12 +28,10 @@ final class FirestoreDeletedIssues implements DeletedIssueList {
       });
     } on FirebaseException catch (error) {
       return Err<Set<String>>(
-        AppFailure(
-          error.code == 'unavailable'
-              ? FailureCode.network
-              : FailureCode.serviceUnavailable,
-          retryable: true,
-          detail: 'deleted issues ${error.code}',
+        failureFromDatabase(
+          error.code,
+          call: DatabaseCall.needed,
+          subject: 'deleted issues',
         ),
       );
     }
@@ -43,7 +42,7 @@ final class FirestoreDeletedIssues implements DeletedIssueList {
 /// Returns how many copies went; none when the list cannot be read.
 Future<int> sweepDeletedIssues(
   DeletedIssueList deleted,
-  KeptCopyLifecycle copies,
+  DownloadManager copies,
 ) async {
   final Result<Set<String>> listed = await deleted.deletedIssueIds();
   return switch (listed) {

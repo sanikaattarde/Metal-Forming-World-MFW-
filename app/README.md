@@ -8,7 +8,7 @@ The Flutter app for Android and iOS (WS-B, `TASK_OWNERSHIP_MATRIX.md`). The iden
 |---|---|
 | `lib/contracts/` | The shared contracts of `API_AND_MODULE_CONTRACTS.md` (MOD-00) |
 | `lib/app/` | The app root and the theme on MFW's website colours and fonts (`DESIGN_TOKENS.md`) |
-| `lib/core/` | Configuration and the HTTPS client |
+| `lib/core/` | Configuration, the HTTPS client, the mapping of errors to failures, and `JsonFile` (`storage/json_file.dart`), which keeps the app's small JSON files |
 | `lib/features/` | One folder for each feature module, for example `news/` and `account/` (MOD-03, MOD-04) |
 | `test/` | Unit and widget tests, the fakes of the contracts and the synthetic fixtures (`TEST_DATA_AND_FIXTURES.md`) |
 | `tool/` | Development scripts, not part of the app |

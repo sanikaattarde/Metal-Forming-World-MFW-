@@ -41,12 +41,12 @@ abstract interface class NotificationDocuments {
   Future<void> removePreference(String userId, String categoryId);
 }
 
-/// A read or write of the records that failed. [offline] when the device
-/// has no connection.
+/// A read or write of the records that failed, with the database's error
+/// code, such as `unavailable`.
 final class NotificationDocumentsError implements Exception {
   /// Creates the error.
-  const NotificationDocumentsError({this.offline = false});
+  const NotificationDocumentsError(this.code);
 
-  /// Whether the failure was the connection.
-  final bool offline;
+  /// The database's error code.
+  final String code;
 }

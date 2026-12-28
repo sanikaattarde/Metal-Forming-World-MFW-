@@ -128,7 +128,7 @@ Not run: `notifications_device_test.dart` and `reader_mfw_samples_test.dart`, wh
 | PAC-16, PAC-18 | Withdrawn | Nothing to test |
 | PAC-17 | LOCAL | `sign_in_test.dart`, `account_registration_test.dart` |
 | PAC-19 | LOCAL | G22. Switched off until MFW confirms (OQ-58) |
-| PAC-20 | LOCAL | `copy_kinds_test.dart`, `download_resumer_test.dart` |
+| PAC-20 | LOCAL | `copy_kinds_test.dart`, `reader_session_test.dart` |
 
 ## 5. Still to Run, in One Session on Phones and Production
 

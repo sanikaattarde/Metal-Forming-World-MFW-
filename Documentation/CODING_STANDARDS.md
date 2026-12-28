@@ -66,7 +66,8 @@ AGREED (DEC-012, `DECISION_LOG.md` section 5.6). The paths below are the boundar
 │   │   │   ├── config/             Environment configuration, no secrets (MOD-01)
 │   │   │   ├── network/            HTTP client wrapper, connectivity (MOD-01)
 │   │   │   ├── errors/             Failure-to-message mapping (MOD-02). AppFailure is in contracts/
-│   │   │   └── logging/            Logger, crash-reporting and usage-event facades (MOD-02)
+│   │   │   ├── logging/            Logger, crash-reporting and usage-event facades (MOD-02)
+│   │   │   └── storage/            One JSON file in app-private storage (`JsonFile`)
 │   │   └── features/
 │   │       ├── auth/               MOD-03
 │   │       ├── profile/            MOD-04: profile, settings, consent

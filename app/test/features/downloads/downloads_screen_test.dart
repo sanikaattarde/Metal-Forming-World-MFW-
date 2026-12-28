@@ -64,6 +64,24 @@ void main() {
       expect(find.text(DownloadsText.empty), findsOneWidget);
     });
 
+    testWidgets('a copy finished while the list is open shows at once, and a '
+        'temporary one does not [FR-DL-008]', (WidgetTester tester) async {
+      final DownloadRig rig = DownloadRig();
+      await pumpScreen(tester, rig);
+      await tester.pumpAndSettle();
+      expect(find.text(DownloadsText.empty), findsOneWidget);
+
+      await rig.manager.start(
+        'fx-iss-02',
+        mobileDataAccepted: false,
+        temporary: true,
+      );
+      await rig.manager.start('fx-iss-01', mobileDataAccepted: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Title of fx-iss-01'), findsOneWidget);
+      expect(find.text('Title of fx-iss-02'), findsNothing);
+    });
+
     testWidgets('with nothing downloaded it says so [FR-STATE-002]', (
       WidgetTester tester,
     ) async {

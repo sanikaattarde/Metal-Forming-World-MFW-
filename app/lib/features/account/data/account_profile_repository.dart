@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+
 import '../../../contracts/contracts.dart';
 import '../../../core/errors/backend_failure.dart';
+import '../../../core/errors/database_failure.dart';
 import '../domain/backend_calls.dart';
 import '../domain/identity_provider.dart';
 import '../domain/profile_form.dart';
@@ -42,6 +45,15 @@ final class AccountProfileRepository
     retryable: true,
     detail: 'profile unreadable',
   );
+
+  /// The failure for a read that failed with [error]. Always retryable.
+  static AppFailure _failureOf(Object error) => error is FirebaseException
+      ? failureFromDatabase(
+          error.code,
+          call: DatabaseCall.needed,
+          subject: 'profile',
+        )
+      : _unreadable;
 
   @override
   Stream<ProfileStatus> watchStatus() {
@@ -187,8 +199,8 @@ final class AccountProfileRepository
           .watchProfile(uid)
           .first;
       return Ok<ReaderProfile?>(data == null ? null : profileOf(data));
-    } on Object {
-      return const Err<ReaderProfile?>(_unreadable);
+    } on Object catch (error) {
+      return Err<ReaderProfile?>(_failureOf(error));
     }
   }
 
@@ -215,8 +227,8 @@ final class AccountProfileRepository
           needsConsent: data == null && _consentFrom != uid,
         ),
       );
-    } on Object {
-      return const Err<ProfileFormSpec>(_unreadable);
+    } on Object catch (error) {
+      return Err<ProfileFormSpec>(_failureOf(error));
     }
   }
 
@@ -236,8 +248,8 @@ final class AccountProfileRepository
       final Map<String, Object?>? config;
       try {
         config = await _documents.readPublicConfig();
-      } on Object {
-        return const Err<ProfileSaveResult>(_unreadable);
+      } on Object catch (error) {
+        return Err<ProfileSaveResult>(_failureOf(error));
       }
       final Object? versions = config?['policy_versions'];
       if (versions is! Map) {

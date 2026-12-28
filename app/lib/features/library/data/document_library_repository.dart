@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mfw_app/contracts/contracts.dart';
 
+import '../../../core/errors/database_failure.dart';
 import '../domain/library_documents.dart';
 
 /// MOD-08's [LibraryRepository] over the reader's own documents
@@ -243,26 +244,8 @@ Bookmark? bookmarkFrom(Map<String, Object?> row) {
 }
 
 /// The failure for a library read or write that failed with [code].
-AppFailure failureFromLibrary(String code) {
-  final String detail = 'library $code';
-  return switch (code) {
-    'unavailable' => AppFailure(
-      FailureCode.network,
-      retryable: true,
-      detail: detail,
-    ),
-    'deadline-exceeded' => AppFailure(
-      FailureCode.timeout,
-      retryable: true,
-      detail: detail,
-    ),
-    'permission-denied' => AppFailure(FailureCode.forbidden, detail: detail),
-    'unauthenticated' => AppFailure(
-      FailureCode.unauthenticated,
-      detail: detail,
-    ),
-    'not-found' => AppFailure(FailureCode.notFound, detail: detail),
-    'invalid-argument' => AppFailure(FailureCode.invalidInput, detail: detail),
-    _ => AppFailure(FailureCode.unknown, retryable: true, detail: detail),
-  };
-}
+AppFailure failureFromLibrary(String code) => failureFromDatabase(
+  code,
+  call: DatabaseCall.ownRecords,
+  subject: 'library',
+);

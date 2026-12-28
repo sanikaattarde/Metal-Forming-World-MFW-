@@ -187,6 +187,21 @@ The retryable flag belongs to the category, with the exceptions listed above. In
 
 `network`, `insufficientStorage`, `fileCorrupt`, `invalidResponse` and `cancelled` arise on the device.
 
+**Direct database reads and writes (PROPOSED).** The catalogue, the library, the profile, the news controls, the deleted-issue list and the notification choices reach the database without a callable operation, and get its own error code. `failureFromDatabase` in `app/lib/core/errors/database_failure.dart` maps it for all of them, by what the call was for:
+
+| Database code | The reader's own records (library, notification choices) | Published catalogue | Records the app needs (profile, news controls, deleted-issue list) |
+|---|---|---|---|
+| `unavailable` (the device is offline) | `network` | `network` | `network` |
+| `deadline-exceeded` | `timeout` | `timeout` | `timeout` |
+| `resource-exhausted`, `internal`, `aborted` | `serviceUnavailable` | `serviceUnavailable` | `serviceUnavailable` |
+| `permission-denied` | `forbidden` | `notFound`, because the rules refuse a hidden issue and a missing one alike | `serviceUnavailable` |
+| `not-found` | `notFound` | `notFound` | `serviceUnavailable` |
+| `unauthenticated` | `unauthenticated` | `unknown` | `serviceUnavailable` |
+| `invalid-argument` | `invalidInput` | `unknown` | `serviceUnavailable` |
+| Any other | `unknown` | `unknown` | `serviceUnavailable` |
+
+`network`, `timeout`, `serviceUnavailable` and `unknown` are retryable here, and the others are not.
+
 PROVISIONAL example: if DEC-003 chooses Firebase callable functions, the backend codes above can travel in the error details, alongside the platform's own codes.
 
 ### 4.3 Identifiers and data formats
@@ -309,7 +324,7 @@ final class IssueFileGrant {
 | Data owned | None |
 | Tests | Unit tests of guard decisions for each access state; widget test of the navigation shell |
 | Integration acceptance | IC-01, IC-05 |
-| Implemented | MOD01-P2-T01: the routes below in `app/lib/app/routes.dart` and `router.dart`, the guard in `access_guard.dart` (`redirectFor`, on `watchAccessState`), SCR-A-22 in `placeholder_screens.dart`, and `RouterAppNavigator`. The reader, `/downloads` and `/library` need `fullAccess` (SCR-A-14 to SCR-A-16; favourites are OQ-12, kept copies after sign-out OQ-11). A step route the reader no longer needs moves on, and `from` accepts only an in-app path. Until MOD-03 provides `AuthService`, the app runs as a visitor. The IC-01 consumer check passes on the fake with FX-USR-01 to FX-USR-05 and FX-USR-09; ICP-02 needs the real `AuthService` (MOD03-P2-T03). MOD01-P2-T03: `ConnectivityService` is `PluginConnectivityService` in `app/lib/core/network/connectivity_service.dart`, on `connectivity_plus` (DEP-50). With several connections listed, Wi-Fi comes first, then Ethernet (`other`), then mobile; a satellite link is `mobile`; a VPN or Bluetooth link alone is `other`; a platform failure reads as `mobile`, so the reader is warned rather than surprised (PROPOSED). The HTTPS-only client is `HttpsGetClient` (#58). Cleartext is off on both platforms (SEC-CHK-01). `FakeConnectivityService` is in `app/test/fakes/`. MOD01-P2-T04: `AppConfig` in `app/lib/core/config/app_config.dart` reads CFG-03, CFG-04, CFG-07 and CFG-08 from build-time defines (`--dart-define-from-file`), and `MFW_ENV` picks ENV-LOCAL, ENV-TEST or ENV-PROD (DEC-023). A setting left as `replace-me` is not set. A production build without the site, its categories or the two policy addresses, or with an address that is not HTTPS, stops at start-up. Native flavours wait for OQ-42. |
+| Implemented | MOD01-P2-T01: the routes below in `app/lib/app/routes.dart` and `router.dart`, the guard in `access_guard.dart` (`redirectFor`, on `watchAccessState`), SCR-A-22 in `placeholder_screens.dart`, and `RouterAppNavigator`. The reader, `/downloads` and `/library` need `fullAccess` (SCR-A-14 to SCR-A-16; favourites are OQ-12, kept copies after sign-out OQ-11). A step route the reader no longer needs moves on, and `from` accepts only an in-app path. Until MOD-03 provides `AuthService`, the app runs as a visitor. The IC-01 consumer check passes on the fake with FX-USR-01 to FX-USR-05 and FX-USR-09; ICP-02 needs the real `AuthService` (MOD03-P2-T03). MOD01-P2-T03: `ConnectivityService` is `PluginConnectivityService` in `app/lib/core/network/connectivity_service.dart`, on `connectivity_plus` (DEP-50). With several connections listed, Wi-Fi comes first, then Ethernet (`other`), then mobile; a satellite link is `mobile`; a VPN or Bluetooth link alone is `other`; a platform failure reads as `mobile`, so the reader is warned rather than surprised (PROPOSED). The HTTPS-only client is `HttpsGetClient` (#58). Cleartext is off on both platforms (SEC-CHK-01). `FakeConnectivityService` is in `app/test/fakes/`. MOD01-P2-T04: `AppConfig` in `app/lib/core/config/app_config.dart` reads CFG-03, CFG-04, CFG-07 and CFG-08 from build-time defines (`--dart-define-from-file`), and `MFW_ENV` picks ENV-LOCAL, ENV-TEST or ENV-PROD (DEC-023). A setting left as `replace-me` is not set. A production build without the site, its categories or the two policy addresses, or with an address that is not HTTPS, stops at start-up. Native flavours wait for OQ-42. `ReaderSession` in `app/lib/app/reader_session.dart` (PROPOSED, 28 December 2026) is the one place that says what the app does at the start, at a sign-in, at full access, at the end of a session, at a deletion and on return to the foreground, and in which order; a reaction that fails does not stop the others. It is plain Dart (DEC-013), and `readerSessionProvider` connects it. |
 
 ```dart
 enum ConnectionType { none, wifi, mobile, other }
@@ -353,7 +368,7 @@ PROPOSED routes:
 | Errors | Never throws. Reporting failures are swallowed after one local log line. |
 | Data owned | Crash reports and usage events (RS DATA-014), with no personal data |
 | Tests | Every `FailureCode` has a message. Redaction rules are tested. Usage events outside the approved list are rejected (PAC-09). |
-| Implemented | MOD02-P1-T01: `messageFor` in `app/lib/core/errors/failure_messages.dart`, with placeholder wording until the M2 designs; the section 4.2 table as `failureFromBackend(category, reason: ...)` in `app/lib/core/errors/backend_failure.dart`; `AppLogger` and `RedactingLogger` in `app/lib/core/logging/`, with the redaction rules of `CODING_STANDARDS.md` section 6.2 in `redaction.dart`; `RecordingAppLogger` in `app/test/fakes/`. `CrashReporter` and `UsageEvents` are MOD02-P2-T01 and MOD02-P2-T02. |
+| Implemented | MOD02-P1-T01: `messageFor` in `app/lib/core/errors/failure_messages.dart`, with placeholder wording until the M2 designs; the section 4.2 table as `failureFromBackend(category, reason: ...)` in `app/lib/core/errors/backend_failure.dart`; its table for direct database calls as `failureFromDatabase(code, call: ..., subject: ...)` in `app/lib/core/errors/database_failure.dart`; `AppLogger` and `RedactingLogger` in `app/lib/core/logging/`, with the redaction rules of `CODING_STANDARDS.md` section 6.2 in `redaction.dart`; `RecordingAppLogger` in `app/test/fakes/`. `CrashReporter` and `UsageEvents` are MOD02-P2-T01 and MOD02-P2-T02. |
 
 ```dart
 abstract interface class AppLogger {
@@ -551,8 +566,9 @@ final class WaitingForNetwork extends DownloadStatus {
 }
 final class Verifying extends DownloadStatus { const Verifying(); }
 final class Downloaded extends DownloadStatus {
-  const Downloaded(this.issue);
+  const Downloaded(this.issue, {this.kept = true});
   final DownloadedIssue issue;
+  final bool kept;             // false for a temporary copy (PROVISIONAL, OQ-08)
 }
 final class Failed extends DownloadStatus {
   const Failed(this.failure);
@@ -569,13 +585,21 @@ final class DownloadPlan {
 abstract interface class DownloadManager {
   Stream<DownloadStatus> watch(String issueId);
   Future<Result<DownloadPlan>> prepare(String issueId);
-  Future<Result<void>> start(String issueId, {required bool mobileDataAccepted}); // a copy kind, kept or temporary, is proposed: GS-Q43, OQ-08
+  Future<Result<void>> start(String issueId, {required bool mobileDataAccepted, bool temporary = false}); // temporary: PROVISIONAL, OQ-08
   Future<Result<void>> cancel(String issueId);
   Future<Result<void>> delete(String issueId);
   Future<List<DownloadedIssue>> listDownloaded();
+  Stream<List<DownloadedIssue>> watchDownloaded();
   Future<Result<LocalIssueFile>> openLocal(String issueId); // only for MOD-07
+  Future<void> closeLocal(String issueId);                  // the reader closed it
+  Future<AppFailure> removeDamaged(String issueId);         // MOD-07 could not open it
+  Future<void> resumePending();
+  Future<void> removeReader(String userId);                 // after account deletion (IC-08)
+  Future<int> removeIssues(Set<String> issueIds);           // deleted for good (OP-03)
 }
 ```
+
+**One interface for downloads (PROPOSED, 28 December 2026; DEC-034; both developers' agreement is needed, sections 4.5 and 12).** `DownloadManager` is the whole of MOD-06 for its callers. The `temporary` argument, `Downloaded.kept`, `watchDownloaded`, `closeLocal`, `removeDamaged`, `resumePending`, `removeReader` and `removeIssues` were added. For a caller the change is additive: every earlier call keeps its meaning. A class that implements the interface must add the new methods. They replace three interfaces inside the feature (`ResumableDownloads`, `KeptCopyLifecycle`, `TemporaryCopies`), which callers had to look for at run time. Whether a copy is temporary is MOD-06's own business: the reader calls `closeLocal` whatever the copy is. `app/test/contracts/download_manager_contract_test.dart` runs the same checks on the real manager and on `FakeDownloadManager`.
 
 **Behaviour rules (PROPOSED)**
 
@@ -583,7 +607,7 @@ abstract interface class DownloadManager {
 2. If the grant has expired, the manager requests a new one through OP-FILE-01 and continues from the same offset.
 3. When the transfer completes, the manager checks the size and `contentHash`. On a mismatch it deletes the partial file and reports `fileCorrupt` with a retry (RS FR-READ-010, FR-STATE-006).
 4. A partial file is never listed as downloaded (RS FR-STATE-004).
-5. On the working position there are two actions (GS-Q43, reported as MFW's answer and not filed). Read downloads a complete copy that is temporary and is removed when the reader leaves the issue, or at the next start of the app after a crash. Download keeps the copy until the reader deletes it. `listDownloaded` returns only kept copies. The `kind` parameter on `start` waits for MFW's written answer to OQ-08.
+5. On the working position there are two actions (GS-Q43, reported as MFW's answer and not filed). Read downloads a complete copy that is temporary and is removed when the reader leaves the issue, or at the next start of the app after a crash. Download keeps the copy until the reader deletes it. `listDownloaded` returns only kept copies. The working position of 12 November 2026 is built (MOD06-P3-T01, PROVISIONAL): `start` with `temporary` fetches a copy for one reading, `closeLocal` removes it even when the session ended first, and `start` without it while reading keeps the copy already here. The argument stays PROVISIONAL until MFW's written answer to OQ-08.
 6. Downloads run only while the app is in the foreground. A stopped download resumes the next time the app is open (GS-Q60).
 7. Each stored copy records the reader who downloaded it (`ownerUserId`). `listDownloaded` returns only copies owned by the signed-in reader. `openLocal` refuses a copy owned by any other reader (`PDF_READER_AND_OFFLINE_DESIGN.md` invariant I-2). On the OQ-11 working position, sign-out hides a reader's copies until the same reader signs in again. Whether a second reader on the same device downloads a second copy is RD-05 in that document.
 8. Each stored copy records the file revision it was downloaded at (`fileRevision`), and the grant carries the current revision. A copy at an older revision still opens, and the app shows an updated badge. The app never replaces a copy silently (`PDF_READER_AND_OFFLINE_DESIGN.md` section 5; the space and display questions are RD-03). If MFW does not allow replacement (OQ-21), only revision 1 exists.

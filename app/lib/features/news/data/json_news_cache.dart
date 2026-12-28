@@ -1,71 +1,21 @@
-import 'dart:convert';
 import 'dart:io';
 
 import '../../../contracts/news.dart';
+import '../../../core/storage/json_file.dart';
 import '../domain/news_cache.dart';
 
 /// [NewsCacheStore] as a JSON file in the app's private folder, next to the
-/// download records (MOD09-P2-T02). Written to a temporary file and
-/// renamed, so a write cut short leaves the last whole record. A file that
-/// cannot be read counts as empty, and so does a post in it that has lost
-/// a field. The articles are public, so the file holds no personal data.
+/// download records (MOD09-P2-T02). A file that cannot be read counts as
+/// empty, and so does a post in it that has lost a field. The articles are
+/// public, so the file holds no personal data.
 final class JsonNewsCache implements NewsCacheStore {
   /// Creates the store in the folder that [directory] gives.
-  JsonNewsCache(this._directory);
-
-  final Future<Directory> Function() _directory;
-  NewsCacheRecord? _record;
-  Future<void>? _writing;
-
-  static const String _fileName = 'news_cache.json';
-
-  Future<File> _file() async => File('${(await _directory()).path}/$_fileName');
-
-  @override
-  Future<NewsCacheRecord> load() async {
-    final NewsCacheRecord? known = _record;
-    if (known != null) {
-      return known;
-    }
-    NewsCacheRecord record = const NewsCacheRecord();
-    try {
-      final File file = await _file();
-      if (await file.exists()) {
-        final Object? json = jsonDecode(await file.readAsString());
-        if (json is Map) {
-          final Object? lists = json['lists'];
-          record = NewsCacheRecord(
-            recent: _posts(json['recent']),
-            saved: _posts(json['saved']),
-            lists: lists is Map
-                ? <String, List<NewsPost>>{
-                    for (final MapEntry<Object?, Object?> entry
-                        in lists.entries)
-                      if (entry.key is String)
-                        entry.key! as String: _posts(entry.value),
-                  }
-                : const <String, List<NewsPost>>{},
-          );
-        }
-      }
-    } on FormatException {
-      // An unreadable file counts as empty.
-    } on FileSystemException {
-      // So does one that cannot be opened.
-    }
-    return _record = record;
-  }
-
-  @override
-  Future<void> save(NewsCacheRecord record) {
-    _record = record;
-    final Future<void> next = (_writing ?? Future<void>.value()).then((
-      _,
-    ) async {
-      final File file = await _file();
-      final File temporary = File('${file.path}.tmp');
-      await temporary.writeAsString(
-        jsonEncode(<String, Object>{
+  JsonNewsCache(Future<Directory> Function() directory)
+    : _file = JsonFile<NewsCacheRecord>(
+        directory: directory,
+        name: 'news_cache.json',
+        decode: _recordFrom,
+        encode: (NewsCacheRecord record) => <String, Object>{
           'recent': record.recent.map(newsPostToJson).toList(),
           'saved': record.saved.map(newsPostToJson).toList(),
           'lists': <String, Object>{
@@ -73,13 +23,32 @@ final class JsonNewsCache implements NewsCacheStore {
                 in record.lists.entries)
               entry.key: entry.value.map(newsPostToJson).toList(),
           },
-        }),
-        flush: true,
+        },
+        unopenableIsEmpty: true,
       );
-      await temporary.rename(file.path);
-    });
-    _writing = next.then<void>((_) {}, onError: (Object _) {});
-    return next;
+
+  final JsonFile<NewsCacheRecord> _file;
+
+  @override
+  Future<NewsCacheRecord> load() => _file.load();
+
+  @override
+  Future<void> save(NewsCacheRecord record) => _file.save(record);
+
+  static NewsCacheRecord _recordFrom(Object? json) {
+    if (json is! Map) {
+      return const NewsCacheRecord();
+    }
+    final Object? lists = json['lists'];
+    return NewsCacheRecord(
+      recent: _posts(json['recent']),
+      saved: _posts(json['saved']),
+      lists: <String, List<NewsPost>>{
+        if (lists is Map)
+          for (final MapEntry<Object?, Object?> entry in lists.entries)
+            if (entry.key case final String key) key: _posts(entry.value),
+      },
+    );
   }
 
   static List<NewsPost> _posts(Object? value) => value is List

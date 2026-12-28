@@ -86,8 +86,8 @@ void main() {
       expect(find.text('Test Issue 01'), findsOneWidget);
     });
 
-    testWidgets('with no copy it offers the download in place, and opens '
-        'the reader when it completes [DEC-033 pending OQ-08]', (
+    testWidgets('with no copy it offers Read now in place, and opens the '
+        'reader when the copy is here [DEC-033 pending OQ-08]', (
       WidgetTester tester,
     ) async {
       final FakeDownloadManager downloads = downloadsFor(fxUsr01);
@@ -99,9 +99,10 @@ void main() {
       expect(find.text(ReaderRouteText.downloadFirstHeading), findsOneWidget);
       expect(find.byType(DownloadPanel), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Download'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Read now'));
       await tester.pumpAndSettle();
       expect(find.text('1 / 2'), findsOneWidget);
+      expect(await downloads.listDownloaded(), isEmpty);
     });
 
     testWidgets('a copy the reader cannot open is removed and offered '
