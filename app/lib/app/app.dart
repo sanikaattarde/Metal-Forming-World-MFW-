@@ -151,6 +151,7 @@ final Provider<DownloadManager?> downloadManagerProvider =
         connectivity: ref.watch(connectivityServiceProvider),
         currentUserId: ref.watch(currentUserIdProvider),
         pending: JsonPendingDownloads(storage),
+        removals: JsonOwedRemovals(storage),
       );
     });
 

@@ -129,6 +129,34 @@ final class MemoryPendingDownloads implements PendingDownloads {
   }) async => _rows.remove((ownerUserId, issueId));
 }
 
+/// The readers whose copies are still to be removed (IC-08), kept across a
+/// restart. A reader is noted before the removal starts and forgotten once it
+/// is done, so one that failed or was cut short is finished later.
+abstract interface class OwedRemovals {
+  /// The IDs of those readers.
+  Future<Set<String>> load();
+
+  /// Notes that the copies of [userId] are to go.
+  Future<void> add(String userId);
+
+  /// The copies of [userId] are gone.
+  Future<void> remove(String userId);
+}
+
+/// [OwedRemovals] held in memory only.
+final class MemoryOwedRemovals implements OwedRemovals {
+  final Set<String> _owed = <String>{};
+
+  @override
+  Future<Set<String>> load() async => Set<String>.of(_owed);
+
+  @override
+  Future<void> add(String userId) async => _owed.add(userId);
+
+  @override
+  Future<void> remove(String userId) async => _owed.remove(userId);
+}
+
 /// OP-03 `listDeletedIssues`: the issues deleted for good, a public read
 /// (`DATABASE_AND_DATA_MODEL.md` section 12).
 abstract interface class DeletedIssueList {

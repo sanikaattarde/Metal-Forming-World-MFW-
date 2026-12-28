@@ -263,7 +263,12 @@ abstract interface class DownloadManager {
   /// Removes every copy and download of [userId], as after account deletion
   /// (IC-08; OQ-11 working position). Other readers' copies stay. Sign-out
   /// needs no call: the copies are hidden until the same reader is back.
+  /// Fails when something could not be removed; [finishRemovals] tries again.
   Future<void> removeReader(String userId);
+
+  /// Finishes every [removeReader] that failed or was cut short, also before
+  /// a restart. Does nothing when none is owed.
+  Future<void> finishRemovals();
 
   /// Removes every reader's copies and downloads of [issueIds], which were
   /// deleted for good (OP-03). Returns how many copies went.

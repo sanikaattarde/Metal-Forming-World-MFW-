@@ -91,6 +91,81 @@ void main() {
       expect(_ids(await rig.manager.listDownloaded()), <String>['fx-iss-01']);
     });
 
+    test('a file that cannot be deleted holds back no other one', () async {
+      final DownloadRig rig = DownloadRig();
+      await _keep(rig, 'fx-iss-01');
+      await _keep(rig, 'fx-iss-02');
+      rig.store.locked.add(rig.store.files.keys.first);
+
+      await expectLater(
+        rig.manager.removeReader(fxUsr01.userId),
+        throwsException,
+      );
+
+      expect(rig.store.files.keys, rig.store.locked);
+    });
+
+    test('a removal that failed is finished later, also after a restart, and '
+        'is then forgotten', () async {
+      final DownloadRig rig = DownloadRig();
+      await _keep(rig, 'fx-iss-01');
+      await rig.auth.signOut();
+      rig.auth.signInAs(fxUsr06);
+      await _keep(rig, 'fx-iss-02');
+      final String others = rig.store.files.keys.last;
+      rig.store.locked.add(rig.store.files.keys.first);
+      await expectLater(
+        rig.manager.removeReader(fxUsr01.userId),
+        throwsException,
+      );
+
+      await expectLater(rig.manager.finishRemovals(), throwsException);
+      expect(await rig.removals.load(), <String>{fxUsr01.userId});
+
+      rig
+        ..store.locked.clear()
+        ..manager = rig.newManager();
+      await rig.manager.finishRemovals();
+
+      expect(rig.store.files.keys, <String>[others]);
+      expect(await rig.removals.load(), isEmpty);
+      expect(_ids(await rig.manager.listDownloaded()), <String>['fx-iss-02']);
+    });
+
+    test('a removal is owed too when the list of copies cannot be read, and '
+        'one that worked is not', () async {
+      final DownloadRig rig = DownloadRig();
+      await _keep(rig, 'fx-iss-01');
+      rig
+        ..manager = rig.newManager()
+        ..registry.loadFailures = 1;
+      await expectLater(
+        rig.manager.removeReader(fxUsr01.userId),
+        throwsException,
+      );
+      expect(rig.store.files, hasLength(1));
+
+      await rig.manager.finishRemovals();
+      expect(rig.store.files, isEmpty);
+      expect(await rig.removals.load(), isEmpty);
+
+      await rig.manager.removeReader(fxUsr06.userId);
+      expect(await rig.removals.load(), isEmpty);
+    });
+
+    test('a removal that cannot be noted is still made', () async {
+      final DownloadRig rig = DownloadRig();
+      await _keep(rig, 'fx-iss-01');
+      rig.removals.failing = true;
+
+      await expectLater(
+        rig.manager.removeReader(fxUsr01.userId),
+        throwsException,
+      );
+
+      expect(rig.store.files, isEmpty);
+    });
+
     test('a download under way stops and leaves no partial file', () async {
       final DownloadRig rig = DownloadRig(
         sizes: const <String, int>{'fx-iss-01': 400000},
@@ -202,6 +277,20 @@ void main() {
         expect(rig.store.partials, isEmpty);
       },
     );
+
+    test('a file that cannot be deleted holds back no other one', () async {
+      final DownloadRig rig = DownloadRig();
+      await _keep(rig, 'fx-iss-01');
+      await _keep(rig, 'fx-iss-02');
+      rig.store.locked.add(rig.store.files.keys.first);
+
+      await expectLater(
+        rig.manager.removeIssues(<String>{'fx-iss-01', 'fx-iss-02'}),
+        throwsException,
+      );
+
+      expect(rig.store.files.keys, rig.store.locked);
+    });
 
     test('a list that cannot be read removes nothing', () async {
       final DownloadRig rig = DownloadRig();

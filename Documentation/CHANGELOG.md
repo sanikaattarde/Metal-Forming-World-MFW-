@@ -32,6 +32,12 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: a deleted reader's downloads are removed even when the first try fails (IC-08, FR-DL-010), 2026-12-28
+
+- **Before:** when removing a deleted reader's copies failed, nothing tried again, so files could stay on the device. One file that could not be deleted also held back the rest.
+- **Now:** the app notes the reader before it removes the copies (`removals.json`, reader IDs only) and forgets the reader when all are gone. `finishRemovals` finishes what is owed at each start and each return to the app. One file that cannot be deleted holds back no other, also for an issue deleted for good.
+- **Tests:** six new; app 1,172 passed and 57 skipped. Not checked on a phone.
+
 ### Changed: nine parts of the code that were spread out now have one place each (DEC-034, DEC-035), 2026-12-28
 
 - **App, fixed:** a copy opened with Read goes when the reader closes, also when the session ended first. On a tablet, a reader who signed in with Google confirms an account deletion with Google. Two quick changes to the reading mode, or to the lists of downloads, no longer undo each other.
