@@ -37,6 +37,9 @@ final class _Downloads extends Fake implements DownloadManager {
   Future<void> removeReader(String userId) => _call('remove reader $userId');
 
   @override
+  Future<void> finishRemovals() => _call('finish removals');
+
+  @override
   Future<int> removeIssues(Set<String> issueIds) async {
     await _call('remove issues ${issueIds.join(' ')}');
     return issueIds.length;
@@ -98,11 +101,14 @@ void main() {
     return session;
   }
 
-  test('at the start the copies of deleted issues go, and a visitor is not '
-      'unregistered', () async {
+  test('at the start owed removals and the copies of deleted issues go, and a '
+      'visitor is not unregistered', () async {
     start();
     await becomes(null);
-    expect(downloads.calls, <String>['remove issues fx-iss-09']);
+    expect(downloads.calls, <String>[
+      'finish removals',
+      'remove issues fx-iss-09',
+    ]);
     expect(push.calls, isEmpty);
     expect(push.registered, isTrue);
     expect(session.access.value, AccessState.signedOut);
@@ -188,14 +194,18 @@ void main() {
     await deleted;
   });
 
-  test('back in the foreground, downloads resume and then the copies of '
-      'deleted issues go [rule 6, OP-03]', () async {
+  test('back in the foreground, owed removals are finished, downloads resume '
+      'and the copies of deleted issues go [IC-08, rule 6, OP-03]', () async {
     start();
     await pumpEventQueue();
     downloads.calls.clear();
     session.returned();
     await pumpEventQueue();
-    expect(downloads.calls, <String>['resume', 'remove issues fx-iss-09']);
+    expect(downloads.calls, <String>[
+      'finish removals',
+      'resume',
+      'remove issues fx-iss-09',
+    ]);
   });
 
   test('a reaction that fails stops no other one, and the log names neither '
@@ -215,6 +225,7 @@ void main() {
         'remove copies of deleted issues',
         'resume downloads',
         'remove copies',
+        'finish removing copies',
       },
     );
     for (final LogRecord record in logger.records) {

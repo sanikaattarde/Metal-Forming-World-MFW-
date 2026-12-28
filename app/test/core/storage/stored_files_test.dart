@@ -87,6 +87,17 @@ void main() {
       expect(await file('pending.json').readAsString(), stored);
     });
 
+    test('removals.json', () async {
+      const String stored = '["reader-a"]';
+      await file('removals.json').writeAsString(stored);
+      final JsonOwedRemovals store = JsonOwedRemovals(_Storage(folder));
+      expect(await store.load(), <String>{'reader-a'});
+      await store.remove('reader-a');
+      expect(await file('removals.json').readAsString(), '[]');
+      await store.add('reader-a');
+      expect(await file('removals.json').readAsString(), stored);
+    });
+
     test('titles.json', () async {
       await file('titles.json').writeAsString('{"a":"Title A"}');
       final IssueTitles titles = IssueTitles(_Storage(folder));
@@ -216,6 +227,7 @@ void main() {
       for (final String name in <String>[
         'registry.json',
         'pending.json',
+        'removals.json',
         'titles.json',
       ]) {
         await spoil(name);
@@ -227,6 +239,7 @@ void main() {
       await expectLater(registry.load(), fails);
       await expectLater(registry.save(copy('a')), fails);
       await expectLater(JsonPendingDownloads(_Storage(folder)).load(), fails);
+      await expectLater(JsonOwedRemovals(_Storage(folder)).load(), fails);
       await expectLater(IssueTitles(_Storage(folder)).load(), fails);
       expect(await file('registry.json').length(), 3);
     });

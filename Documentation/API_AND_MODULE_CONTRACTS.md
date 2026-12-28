@@ -595,11 +595,12 @@ abstract interface class DownloadManager {
   Future<AppFailure> removeDamaged(String issueId);         // MOD-07 could not open it
   Future<void> resumePending();
   Future<void> removeReader(String userId);                 // after account deletion (IC-08)
+  Future<void> finishRemovals();                            // one that failed, at the start and on return
   Future<int> removeIssues(Set<String> issueIds);           // deleted for good (OP-03)
 }
 ```
 
-**One interface for downloads (PROPOSED, 28 December 2026; DEC-034; both developers' agreement is needed, sections 4.5 and 12).** `DownloadManager` is the whole of MOD-06 for its callers. The `temporary` argument, `Downloaded.kept`, `watchDownloaded`, `closeLocal`, `removeDamaged`, `resumePending`, `removeReader` and `removeIssues` were added. For a caller the change is additive: every earlier call keeps its meaning. A class that implements the interface must add the new methods. They replace three interfaces inside the feature (`ResumableDownloads`, `KeptCopyLifecycle`, `TemporaryCopies`), which callers had to look for at run time. Whether a copy is temporary is MOD-06's own business: the reader calls `closeLocal` whatever the copy is. `app/test/contracts/download_manager_contract_test.dart` runs the same checks on the real manager and on `FakeDownloadManager`.
+**One interface for downloads (PROPOSED, 28 December 2026; DEC-034; both developers' agreement is needed, sections 4.5 and 12).** `DownloadManager` is the whole of MOD-06 for its callers. The `temporary` argument, `Downloaded.kept`, `watchDownloaded`, `closeLocal`, `removeDamaged`, `resumePending`, `removeReader`, `finishRemovals` and `removeIssues` were added. For a caller the change is additive: every earlier call keeps its meaning. A class that implements the interface must add the new methods. They replace three interfaces inside the feature (`ResumableDownloads`, `KeptCopyLifecycle`, `TemporaryCopies`), which callers had to look for at run time. Whether a copy is temporary is MOD-06's own business: the reader calls `closeLocal` whatever the copy is. `app/test/contracts/download_manager_contract_test.dart` runs the same checks on the real manager and on `FakeDownloadManager`.
 
 **Behaviour rules (PROPOSED)**
 

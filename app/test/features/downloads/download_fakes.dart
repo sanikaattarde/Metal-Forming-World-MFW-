@@ -94,8 +94,16 @@ final class FakeFileStore implements FileStore {
   @override
   Future<int?> fileLength(String path) async => files[path]?.length;
 
+  /// Complete files that cannot be deleted for now.
+  final Set<String> locked = <String>{};
+
   @override
-  Future<void> deleteFile(String path) async => files.remove(path);
+  Future<void> deleteFile(String path) async {
+    if (locked.contains(path)) {
+      throw Exception('synthetic delete failure');
+    }
+    files.remove(path);
+  }
 
   /// How many more calls of [completeFiles] fail, to test the repair.
   int completeFilesFailures = 0;
@@ -236,4 +244,33 @@ final class FakeDownloadRegistry implements DownloadRegistry {
     required String ownerUserId,
     required String issueId,
   }) async => rows.remove((ownerUserId, issueId));
+}
+
+/// In-memory OwedRemovals that can fail to write.
+final class FakeOwedRemovals implements OwedRemovals {
+  final MemoryOwedRemovals _inner = MemoryOwedRemovals();
+
+  /// While true, nothing can be written.
+  bool failing = false;
+
+  void _check() {
+    if (failing) {
+      throw Exception('synthetic removals failure');
+    }
+  }
+
+  @override
+  Future<Set<String>> load() => _inner.load();
+
+  @override
+  Future<void> add(String userId) async {
+    _check();
+    await _inner.add(userId);
+  }
+
+  @override
+  Future<void> remove(String userId) async {
+    _check();
+    await _inner.remove(userId);
+  }
 }

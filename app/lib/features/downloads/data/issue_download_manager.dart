@@ -35,10 +35,12 @@ final class IssueDownloadManager implements DownloadManager {
     required this._currentUserId,
     DateTime Function()? clock,
     PendingDownloads? pending,
+    OwedRemovals? removals,
     Future<void> Function(Duration delay)? sleep,
     this.maxAttemptsWithoutProgress = 5,
   }) : _clock = clock ?? _utcNow,
        _pending = pending ?? MemoryPendingDownloads(),
+       _removals = removals ?? MemoryOwedRemovals(),
        _sleep = sleep ?? _delay;
 
   static Future<void> _delay(Duration delay) => Future<void>.delayed(delay);
@@ -48,6 +50,7 @@ final class IssueDownloadManager implements DownloadManager {
   final int maxAttemptsWithoutProgress;
 
   final PendingDownloads _pending;
+  final OwedRemovals _removals;
   final Future<void> Function(Duration delay) _sleep;
   final Map<(String, String), Completer<void>> _wakers =
       <(String, String), Completer<void>>{};
@@ -278,18 +281,64 @@ final class IssueDownloadManager implements DownloadManager {
   /// their partial files, as after account deletion (IC-08). A partial
   /// file that another reader's stopped download of the same issue may
   /// share is left to that download.
+  ///
+  /// The removal is noted first, so [finishRemovals] can finish one that
+  /// fails here. One that cannot be noted is still made.
   @override
   Future<void> removeReader(String userId) async {
+    try {
+      await _removals.add(userId);
+    } on Exception {
+      // The removal itself matters more than the note.
+    }
+    await _removeReader(userId);
+  }
+
+  @override
+  Future<void> finishRemovals() async => _all(<Future<void> Function()>[
+    for (final String userId in await _removals.load())
+      () => _removeReader(userId),
+  ]);
+
+  Future<void> _removeReader(String userId) async {
     await _ready;
     await _cancelWhere(((String, String) key) => key.$1 == userId);
-    for (final DownloadedIssue copy
-        in _copies.values
-            .where((DownloadedIssue c) => c.ownerUserId == userId)
-            .toList()) {
-      await _store.deleteFile(copy.localFile.path);
-      await _forget(copy);
+    await _all(<Future<void> Function()>[
+      ..._removalsOf((DownloadedIssue copy) => copy.ownerUserId == userId),
+      () => _dropTemporaries(((String, String) key) => key.$1 == userId),
+      () => _dropPendingOf(userId),
+    ]);
+    await _removals.remove(userId);
+  }
+
+  /// One step for each kept copy that [matches], to remove it.
+  List<Future<void> Function()> _removalsOf(
+    bool Function(DownloadedIssue copy) matches,
+  ) => <Future<void> Function()>[
+    for (final DownloadedIssue copy in _copies.values.where(matches).toList())
+      () async {
+        await _store.deleteFile(copy.localFile.path);
+        await _forget(copy);
+      },
+  ];
+
+  /// Runs [steps] one after another. One that fails holds back no other, and
+  /// the first failure is thrown at the end.
+  static Future<void> _all(List<Future<void> Function()> steps) async {
+    (Object, StackTrace)? failed;
+    for (final Future<void> Function() step in steps) {
+      try {
+        await step();
+      } on Exception catch (error, stackTrace) {
+        failed ??= (error, stackTrace);
+      }
     }
-    await _dropTemporaries(((String, String) key) => key.$1 == userId);
+    if (failed != null) {
+      Error.throwWithStackTrace(failed.$1, failed.$2);
+    }
+  }
+
+  Future<void> _dropPendingOf(String userId) async {
     final List<PendingDownload> pending = await _pending.load();
     final Set<String> others = <String>{
       for (final PendingDownload p in pending)
@@ -297,10 +346,11 @@ final class IssueDownloadManager implements DownloadManager {
     };
     for (final PendingDownload p in pending) {
       if (p.ownerUserId == userId) {
-        await _pending.remove(ownerUserId: userId, issueId: p.issueId);
+        // The record goes last: it is how a second try finds the files.
         if (!others.contains(p.issueId)) {
           await _dropPartials(p.issueId);
         }
+        await _pending.remove(ownerUserId: userId, issueId: p.issueId);
       }
     }
     _status.removeWhere(
@@ -318,18 +368,15 @@ final class IssueDownloadManager implements DownloadManager {
     }
     await _ready;
     await _cancelWhere(((String, String) key) => issueIds.contains(key.$2));
-    int removed = 0;
-    for (final DownloadedIssue copy
-        in _copies.values
-            .where((DownloadedIssue c) => issueIds.contains(c.issueId))
-            .toList()) {
-      await _store.deleteFile(copy.localFile.path);
-      await _forget(copy);
-      removed += 1;
-    }
-    removed += await _dropTemporaries(
-      ((String, String) key) => issueIds.contains(key.$2),
+    final List<Future<void> Function()> kept = _removalsOf(
+      (DownloadedIssue copy) => issueIds.contains(copy.issueId),
     );
+    await _all(kept);
+    final int removed =
+        kept.length +
+        await _dropTemporaries(
+          ((String, String) key) => issueIds.contains(key.$2),
+        );
     for (final PendingDownload p in await _pending.load()) {
       if (issueIds.contains(p.issueId)) {
         await _pending.remove(ownerUserId: p.ownerUserId, issueId: p.issueId);

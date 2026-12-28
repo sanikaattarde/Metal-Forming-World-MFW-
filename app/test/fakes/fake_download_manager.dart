@@ -254,6 +254,10 @@ final class FakeDownloadManager implements DownloadManager {
   @override
   Future<void> removeReader(String userId) async => _removeReader(userId);
 
+  /// A removal never fails here, so none is owed.
+  @override
+  Future<void> finishRemovals() async {}
+
   @override
   Future<int> removeIssues(Set<String> issueIds) async {
     bool listed((String, String) key) => issueIds.contains(key.$2);

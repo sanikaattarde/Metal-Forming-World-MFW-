@@ -84,9 +84,13 @@ final class DownloadRig {
     currentUserId: () => auth.currentUserId,
     clock: () => DateTime.utc(2026),
     pending: pending,
+    removals: removals,
     sleep: (Duration _) async {},
   );
 
   /// Downloads started and not finished, which outlive a manager.
   final MemoryPendingDownloads pending = MemoryPendingDownloads();
+
+  /// Readers whose copies are still to be removed, which outlive a manager.
+  final FakeOwedRemovals removals = FakeOwedRemovals();
 }

@@ -11,9 +11,10 @@ import '../features/notifications/notifications.dart';
 /// changes (PROPOSED, 28 December 2026). It takes its modules through its
 /// constructor and does not know Riverpod (DEC-013).
 ///
-/// - The app starts: the copies of issues deleted for good go (OP-03). Once
-///   the session is known, the device's topics follow the reader, or the
-///   visitor (DATA-007). Nothing is unregistered.
+/// - The app starts: the removal of a deleted reader's copies is finished if
+///   it failed before (IC-08), and the copies of issues deleted for good go
+///   (OP-03). Once the session is known, the device's topics follow the
+///   reader, or the visitor (DATA-007). Nothing is unregistered.
 /// - A reader signs in, or replaces another one: the device's topics follow
 ///   that reader.
 /// - Full access is reached: the notification choices held on the device move
@@ -23,8 +24,9 @@ import '../features/notifications/notifications.dart';
 ///   is back (OQ-11 working position).
 /// - The account is deleted: that reader's copies go before the sign-out
 ///   (IC-08, DEC-029). Then the session ends, as above.
-/// - The app returns to the foreground: stopped downloads resume (OQ-54
-///   working position), then the copies of issues deleted for good go.
+/// - The app returns to the foreground: a removal that failed is finished,
+///   stopped downloads resume (OQ-54 working position), then the copies of
+///   issues deleted for good go.
 ///
 /// Each reaction is started in that order and none waits for the one before
 /// it, so a slow or failed one never holds back the rest: a topic call can
@@ -47,6 +49,7 @@ final class ReaderSession {
     this._notifications,
     this._deletedIssues,
   }) {
+    _finishRemovals();
     unawaited(_react('remove copies of deleted issues', _sweep));
     if (_notifications != null) {
       _sessions = sessions().listen(
@@ -92,6 +95,7 @@ final class ReaderSession {
 
   /// The app came back to the foreground.
   void returned() {
+    _finishRemovals();
     unawaited(_react('resume downloads', () => _downloads?.resumePending()));
     unawaited(_react('remove copies of deleted issues', _sweep));
   }
@@ -120,6 +124,10 @@ final class ReaderSession {
             ),
     );
   }
+
+  void _finishRemovals() => unawaited(
+    _react('finish removing copies', () => _downloads?.finishRemovals()),
+  );
 
   Future<Object?>? _sweep() {
     final DownloadManager? downloads = _downloads;
