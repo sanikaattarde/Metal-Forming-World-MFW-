@@ -27,6 +27,32 @@ void main() {
       expect(find.text(DownloadsText.download), findsOneWidget);
     });
 
+    testWidgets('the waiting circle keeps its shape in a stretched sheet', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                DownloadPanel(
+                  downloads: DownloadRig().manager,
+                  issueId: 'fx-iss-01',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(CircularProgressIndicator)),
+        const Size.square(24),
+      );
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('shows progress, then Downloaded [FR-DL-005, AC-4.1]', (
       WidgetTester tester,
     ) async {

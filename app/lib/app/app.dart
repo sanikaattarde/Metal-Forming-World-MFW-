@@ -179,7 +179,7 @@ final Provider<LibraryRepository?> libraryRepositoryProvider =
         currentUserId: ref.watch(currentUserIdProvider),
         accessState: () =>
             ref.read(accessStateProvider).value ?? AccessState.signedOut,
-        userChanges: firebase.identity.userChanges().map(
+        userChanges: () => firebase.identity.userChanges().map(
           (IdentityUser? user) => user?.uid,
         ),
       );

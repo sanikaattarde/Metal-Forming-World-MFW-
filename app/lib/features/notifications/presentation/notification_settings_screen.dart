@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/mfw_tokens.dart';
@@ -121,14 +122,26 @@ class _NotificationSettingsScreenState
         categoryIds: after.toList()..sort(),
       ),
     );
+    // The choice is stored before the push service is asked, so after a
+    // failure the stored choice says which of the two did not work.
+    Set<String> stored = after;
+    if (saved is Err<void>) {
+      final Result<NotificationPreferences> now = await _service
+          .getPreferences();
+      stored = now is Ok<NotificationPreferences>
+          ? now.value.categoryIds.toSet()
+          : before;
+    }
     if (!mounted) {
       return;
     }
     setState(() {
       _busy = false;
+      _chosen = stored;
       if (saved is Err<void>) {
-        _chosen = before;
-        _saveError = NotificationText.saveFailed;
+        _saveError = setEquals(stored, after)
+            ? NotificationText.savedNotUpdated
+            : NotificationText.saveFailed;
       }
     });
   }
@@ -198,7 +211,13 @@ class _NotificationSettingsScreenState
               child: const Text(NotificationText.retry),
             ),
           ),
-        if (_saveError != null) ContentNotice(_saveError!),
+        if (_saveError != null)
+          ContentNotice(
+            _saveError!,
+            kind: _saveError == NotificationText.savedNotUpdated
+                ? NoticeKind.info
+                : NoticeKind.error,
+          ),
         if (_permission == PermissionOutcome.denied)
           const ContentNotice(NotificationText.blocked, kind: NoticeKind.info),
         if (_permission == PermissionOutcome.notDetermined)

@@ -32,6 +32,13 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Fixed: the library follows the next reader, and two smaller findings of the release check (SM-12, FR-NOTIF-003), 2026-12-29
+
+- **Library:** a list or favourite button left open on a shared device kept the earlier reader's records after another reader signed in, because all watches shared one sign-in stream that takes one listener. Each watch now has its own.
+- **Notification choices:** when the choice is saved but the push service refuses, as on an iPhone with no push credential (CFG-10), the switch stays as chosen and the screen says that the device follows later. A choice that is not saved still goes back.
+- **Download sheet:** the waiting circle is round again.
+- **Tests:** three new tests failed on the old behaviour. All app tests pass (1,175, with 57 skipped) and the analyser is clean. `integration_test/library_rules_test.dart` was changed to match and analysed, not run.
+
 ### Security: the fixes and the redesign are live on `mfw-magazine-prod` (DEF-01, DEF-02, DEF-05, DEF-06), 2026-12-29
 
 - **Deployed** from `ebbabd5`: the 26 functions, the hourly `scheduledMaintenance`, the Firestore and Storage rules, and the admin panel with its content security policy.

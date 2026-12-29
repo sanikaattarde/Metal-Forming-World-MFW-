@@ -241,11 +241,11 @@ From Sanika Attarde's account, with the Firebase command line tools and `--proje
 | A write refused from a deleted account's old session | NOT RUN | Emulator tests only. It needs a second device signed in to the same account |
 | Reader export | NOT RUN | No reader is registered after the deletion |
 
-**App findings, not fixed.** None comes from this release.
+**App findings.** None comes from this release. All three were fixed in the code on 29 December 2026 and reach readers with the next app build; not repeated on a device.
 
 | Finding | Effect |
 |---|---|
-| The library listens to the sign-in stream once for the whole app, so every later watch fails with "Stream has already been listened to" (`document_library_repository.dart`; in the code since 10 November 2026) | A Library or favourite button that is open when another reader signs in may keep the earlier reader's records. Read from the code and the log, not reproduced |
+| The library listens to the sign-in stream once for the whole app, so every later watch fails with "Stream has already been listened to" (`document_library_repository.dart`; in the code since 10 November 2026) | A Library or favourite button that is open when another reader signs in may keep the earlier reader's records. Reproduced in a test |
 | On an iPhone with no push credential (CFG-10), the notification settings say that the change could not be saved, although the account holds it | A wrong message, and the switch goes back until the page is opened again |
 | The progress circle of the download sheet is stretched to the width of the sheet | Appearance only |
 

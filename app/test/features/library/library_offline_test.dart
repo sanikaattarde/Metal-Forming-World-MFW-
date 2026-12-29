@@ -35,7 +35,7 @@ void main() {
       documents,
       currentUserId: () => uid,
       accessState: () => AccessState.fullAccess,
-      userChanges: users.stream,
+      userChanges: () => users.stream,
       clock: () => DateTime.utc(2026, 11, 12),
     );
   });
