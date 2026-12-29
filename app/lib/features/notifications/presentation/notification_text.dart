@@ -65,6 +65,11 @@ abstract final class NotificationText {
   static const String saveFailed =
       'The change could not be saved. Check the connection and try again.';
 
+  /// A change was saved, but the push service did not take it yet.
+  static const String savedNotUpdated =
+      'Your choice is saved, but this device could not update its '
+      'notifications. The app tries again each time it starts.';
+
   /// Retry.
   static const String retry = 'Retry';
 }

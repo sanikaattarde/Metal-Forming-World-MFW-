@@ -53,6 +53,19 @@ void main() {
     return router;
   }
 
+  Future<String> signInReader() async {
+    identity.addAccount(
+      'reader@example.test',
+      'right-password',
+      verified: true,
+    );
+    await identity.signIn(
+      email: 'reader@example.test',
+      password: 'right-password',
+    );
+    return identity.currentUser!.uid;
+  }
+
   SwitchListTile switchFor(WidgetTester tester, String name) =>
       tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, name));
 
@@ -98,16 +111,7 @@ void main() {
   testWidgets(
     'FR-NOTIF-003: a signed-in reader changes categories; the account and the device follow',
     (WidgetTester tester) async {
-      identity.addAccount(
-        'reader@example.test',
-        'right-password',
-        verified: true,
-      );
-      await identity.signIn(
-        email: 'reader@example.test',
-        password: 'right-password',
-      );
-      final String uid = identity.currentUser!.uid;
+      final String uid = await signInReader();
       documents.stored[uid] = <String>{'notif-new-issues'};
       push.status = PermissionOutcome.granted;
       await openChoices(tester);
@@ -167,13 +171,45 @@ void main() {
   testWidgets(
     'a change that cannot be saved says so, and the switch goes back',
     (WidgetTester tester) async {
+      await signInReader();
+      push.status = PermissionOutcome.granted;
+      await openChoices(tester);
+      documents.failNext = true;
+      await tester.tap(find.text('New issues'));
+      await tester.pumpAndSettle();
+      expect(find.text(NotificationText.saveFailed), findsOneWidget);
+      expect(find.text(NotificationText.savedNotUpdated), findsNothing);
+      expect(switchFor(tester, 'New issues').value, isFalse);
+    },
+  );
+
+  testWidgets(
+    'a change that is saved while the push service refuses stays on, and the '
+    'screen says that the device follows later [CFG-10]',
+    (WidgetTester tester) async {
+      final String uid = await signInReader();
       push.status = PermissionOutcome.granted;
       await openChoices(tester);
       push.failTopic = 'notif-new-issues';
       await tester.tap(find.text('New issues'));
       await tester.pumpAndSettle();
-      expect(find.text(NotificationText.saveFailed), findsOneWidget);
+      expect(documents.stored[uid], <String>{'notif-new-issues'});
+      expect(switchFor(tester, 'New issues').value, isTrue);
+      expect(find.text(NotificationText.savedNotUpdated), findsOneWidget);
+      expect(find.text(NotificationText.saveFailed), findsNothing);
+
+      // The next start brings the device in line.
+      expect(push.topics, isEmpty);
+      await service.syncTo(uid);
+      expect(push.topics, <String>{'notif-new-issues'});
+
+      // Turning it off while the service refuses is saved too.
+      push.failTopic = 'notif-new-issues';
+      await tester.tap(find.text('New issues'));
+      await tester.pumpAndSettle();
+      expect(documents.stored[uid], isEmpty);
       expect(switchFor(tester, 'New issues').value, isFalse);
+      expect(find.text(NotificationText.savedNotUpdated), findsOneWidget);
     },
   );
 

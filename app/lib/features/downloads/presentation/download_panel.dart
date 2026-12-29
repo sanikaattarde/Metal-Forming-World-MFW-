@@ -201,9 +201,13 @@ class _Busy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.square(
-      dimension: 24,
-      child: CircularProgressIndicator(strokeWidth: 2),
+    // Centred, so that a sheet that stretches its children keeps it round.
+    return const Center(
+      heightFactor: 1,
+      child: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
     );
   }
 }

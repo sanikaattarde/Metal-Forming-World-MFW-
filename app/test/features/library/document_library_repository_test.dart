@@ -164,7 +164,7 @@ void main() {
       documents,
       currentUserId: () => uid,
       accessState: () => access,
-      userChanges: users.stream,
+      userChanges: () => users.stream,
       clock: () => now,
     );
   });
@@ -297,7 +297,7 @@ void main() {
       currentUserId: () => uid,
       accessState: () => access,
       // Firebase repeats the signed-in reader to a new listener.
-      userChanges: Stream<String?>.value('fx-usr-01'),
+      userChanges: () => Stream<String?>.value('fx-usr-01'),
       clock: () => now,
     );
     final List<List<Bookmark>> seen = <List<Bookmark>>[];
@@ -308,6 +308,45 @@ void main() {
     expect(documents.bookmarkWatches, 1);
     expect(seen, hasLength(1));
     await watching.cancel();
+  });
+
+  test('every open watch follows the next reader, over a sign-in stream that '
+      'one listener uses up, as Firebase gives [SM-12]', () async {
+    documents.favourites['fx-usr-06'] = <String, Map<String, Object?>>{
+      'fx-iss-02': <String, Object?>{},
+    };
+    final DocumentLibraryRepository shared = DocumentLibraryRepository(
+      documents,
+      currentUserId: () => uid,
+      accessState: () => access,
+      userChanges: () {
+        // One listener only, unlike a broadcast stream.
+        final StreamController<String?> own = StreamController<String?>();
+        users.stream.listen(own.add);
+        return own.stream;
+      },
+      clock: () => now,
+    );
+    await shared.setFavourite('fx-iss-01', true);
+    final List<Set<String>> first = <Set<String>>[];
+    final List<Set<String>> second = <Set<String>>[];
+    final List<StreamSubscription<Set<String>>> watching =
+        <StreamSubscription<Set<String>>>[
+          shared.watchFavouriteIssueIds().listen(first.add),
+          shared.watchFavouriteIssueIds().listen(second.add),
+        ];
+    await settle();
+    expect(first.last, <String>{'fx-iss-01'});
+    expect(second.last, <String>{'fx-iss-01'});
+
+    uid = 'fx-usr-06';
+    users.add('fx-usr-06');
+    await settle();
+    expect(first.last, <String>{'fx-iss-02'});
+    expect(second.last, <String>{'fx-iss-02'});
+    for (final StreamSubscription<Set<String>> watch in watching) {
+      await watch.cancel();
+    }
   });
 
   group('Favourites [MOD08-P2-T02]', () {

@@ -71,7 +71,7 @@ void main() {
       // Full access is the app's check (section 4.1); the rules check the
       // owner and that the account is active.
       accessState: () => AccessState.fullAccess,
-      userChanges: auth.userChanges().map((User? user) => user?.uid),
+      userChanges: () => auth.userChanges().map((User? user) => user?.uid),
     );
   });
 

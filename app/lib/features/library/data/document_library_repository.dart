@@ -24,14 +24,16 @@ import '../domain/library_documents.dart';
 final class DocumentLibraryRepository
     implements LibraryRepository, LibrarySyncSource {
   /// Creates the repository over [documents], for the reader that
-  /// [currentUserId] names, whose access [accessState] gives.
+  /// [currentUserId] names, whose access [accessState] gives. [userChanges]
+  /// makes a sign-in stream for each watch, because one such stream takes
+  /// one listener only.
   DocumentLibraryRepository(
     this._documents, {
     required this._currentUserId,
     required this._accessState,
-    Stream<String?>? userChanges,
+    Stream<String?> Function()? userChanges,
     DateTime Function()? clock,
-  }) : _userChanges = userChanges ?? const Stream<String?>.empty(),
+  }) : _userChanges = userChanges ?? Stream<String?>.empty,
        _clock = clock ?? _utcNow;
 
   static DateTime _utcNow() => DateTime.now().toUtc();
@@ -39,7 +41,7 @@ final class DocumentLibraryRepository
   final LibraryDocuments _documents;
   final String? Function() _currentUserId;
   final AccessState Function() _accessState;
-  final Stream<String?> _userChanges;
+  final Stream<String?> Function() _userChanges;
   final DateTime Function() _clock;
 
   /// The identifier of the bookmark of [issueId] at [page] (rule 1).
@@ -207,7 +209,7 @@ final class DocumentLibraryRepository
     out = StreamController<T>(
       onListen: () {
         follow(_currentUserId());
-        users = _userChanges.listen(follow);
+        users = _userChanges().listen(follow);
       },
       onCancel: () async {
         await users?.cancel();
