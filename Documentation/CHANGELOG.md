@@ -32,6 +32,17 @@ AGREED (DEC-015, `DECISION_LOG.md` section 5.6).
 
 ## Unreleased
 
+### Security: the fixes and the redesign are live on `mfw-magazine-prod` (DEF-01, DEF-02, DEF-05, DEF-06), 2026-12-29
+
+- **Deployed** from `ebbabd5`: the 26 functions, the hourly `scheduledMaintenance`, the Firestore and Storage rules, and the admin panel with its content security policy.
+- **Checked:** signed-out and other-site calls refused, panel pages and uploads, the first scheduled run, and the app signed out and signed in, up to deleting the account (`CLOUD_ACCESS_SETUP_CHECKLIST.md` section 2.11).
+- **Not checked:** the refusal of a deleted account's old session on production, and the reader export. Three app findings are recorded there.
+
+### Documentation: the deleted-account rule is agreed (T25), 2026-12-29
+
+- **Agreed:** Sanika Attarde and Yuvraj Gaykhe agree that a reader can save a bookmark, favourite or notification preference only while the account record says active, at one more billed read for each write. Sanika Attarde reported both agreements on 29 December 2026.
+- **Not covered:** DEC-034 and DEC-035 stay PROPOSED.
+
 ### Fixed: a deleted reader's downloads are removed even when the first try fails (IC-08, FR-DL-010), 2026-12-28
 
 - **Before:** when removing a deleted reader's copies failed, nothing tried again, so files could stay on the device. One file that could not be deleted also held back the rest.

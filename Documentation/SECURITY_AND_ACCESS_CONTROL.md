@@ -231,7 +231,7 @@ Threats T1 to T17 are in [System Architecture](SYSTEM_ARCHITECTURE.md) §12.1 an
 | T22 | The change record is altered | The record is append-only, one module writes it, and no client can reach it (SC-13) | A person with project access can alter it. The retention value is OPEN | ST-10 |
 | T23 | A deleted issue's copy stays on devices | The deleted-issue list, which the app uses to remove copies (GS-Q24) | A copy cannot be recalled from a device that is offline or never opens the app (OQ-11) | ST-17 |
 | T24 | A notification is sent twice or sent with no record | The record is written first. A stale record becomes unknown. Only an admin retries (INV-17) | Whether the push service delivers a repeated send twice is NOT VERIFIED (item 22) | ST-16 |
-| T25 | An account that is being deleted is used to act | Every server operation is refused once the account is marked deleting. The account leaves the active admin count (SC-17) | The owner can still read and delete their own records. The rules read the account record on a create or an update: a bookmark, a favourite or a notification preference needs an active account, so the old session creates none during or after a deletion. The app holds a reader's notification choices on the device until the first profile save makes the record. This rule is PROPOSED until both developers agree (emulator only). How long a token lasts is NOT VERIFIED (backend spike finding H-2, emulator only, not merged) | ST-14 |
+| T25 | An account that is being deleted is used to act | Every server operation is refused once the account is marked deleting. The account leaves the active admin count (SC-17) | The owner can still read and delete their own records. The rules read the account record on a create or an update: a bookmark, a favourite or a notification preference needs an active account, so the old session creates none during or after a deletion. The app holds a reader's notification choices on the device until the first profile save makes the record. This rule is AGREED by both developers on 29 December 2026 (deployed on 29 December 2026). How long a token lasts is NOT VERIFIED (backend spike finding H-2, emulator only, not merged) | ST-14 |
 | T26 | Someone tests which email addresses have an account, through registration, sign-in or password reset | Sign-in gives one message for any wrong email or password. Password reset gives the same message whether or not the address has an account. All three are rate limited (SC-18, SC-21) | Registration tells the visitor that an account exists, by design (PROPOSED), so an address can be tested there, limited by the rate limit. The identity provider's behaviour is NOT VERIFIED | ST-21 |
 | T27 | A compromised admin account adds an attacker as an admin, or removes the other admins | A verified email on the person added, a recent sign-in, a confirmation that names the person before a removal, the last-admin guard, the change record, and a small number of admins (SC-09 to SC-11, SC-13) | Every admin has the same power, so one compromised account can add or remove admins. The change record shows it only afterwards. There is no second factor on the working position (GS-Q51, AOQ-03) | ST-02, ST-08 |
 | T28 | The admin panel's web surface is abused. Another website makes a signed-in admin's browser send a request, another website shows the panel inside its own frame to trick an admin into a click, a script that the panel did not load on purpose runs in it, or a browser call from an origin that should not reach the functions is allowed | SC-22 states the objectives. The server checks the admin role on every call (SC-02), but that does not stop a request made with an admin's own session, so the panel has to hold the objectives itself. The mechanism is OPEN (OQ-60); what is built is PROPOSED and named in SC-22 | A client that is not a browser can send any Origin header or none, so this is no replacement for the role check. Not yet seen on the real hosting: the checks ran on the emulators and in local tests | ST-22 |
@@ -251,7 +251,7 @@ Authentication and account status
 ├── Account states the backend checks
 │   ├── active
 │   ├── deleting            every server operation is refused with ACCOUNT_CLOSED. The reader can still read their own account (getMyAccount),
-│   │                       and the direct operations on their own records stay open to them, but the rules accept no new bookmark, favourite or preference (T25; PROPOSED)
+│   │                       and the direct operations on their own records stay open to them, but the rules accept no new bookmark, favourite or preference (T25; AGREED)
 │   └── The sign-in provider may also disable an account. The backend reads both
 ├── Tokens and sessions
 │   ├── Every call carries the provider's sign-in token, which rules and functions verify
@@ -682,7 +682,7 @@ Required database behaviour                            [SC-05, SC-06; PROVISIONA
 │   ├── Read and write the caller's own bookmarks, favourites and notification preferences. The user identifier in the path must equal
 │   │   the signed-in identifier (INV-11)
 │   ├── Create or update one of these three only while the account record says active.
-│   │   The owner's reads and deletes do not need it (T25; PROPOSED until both developers agree)
+│   │   The owner's reads and deletes do not need it (T25; AGREED)
 │   └── A client write may carry only the fields the entity allows. It cannot carry a role or any server-owned field (INV-05)
 ├── No client access at all
 │   ├── Unpublished issues, upload jobs and the send log
@@ -714,7 +714,7 @@ Everything in this section is PROVISIONAL. Firebase is the proposed baseline (TD
 Firebase mapping                                       [PROVISIONAL; TD-03 proposed, CONFLICT C-05]
 ├── Firestore security rules (TD-07)
 │   ├── Implement Section 12.1, deny by default, and are tested with the emulators (TD-17)
-│   └── Rules read one other document: the reader's own account record, when the reader creates or updates a bookmark, a favourite or a preference (threat T25), at one billed read for each write. This reverses the earlier position that no rule reads another document (GS-Q20) and is PROPOSED until both developers agree. No rule reads the record that is named, so one limit stays, for a later cleanup: a favourite or preference for a missing target is accepted (`DATABASE_AND_DATA_MODEL.md` INV-13)
+│   └── Rules read one other document: the reader's own account record, when the reader creates or updates a bookmark, a favourite or a preference (threat T25), at one billed read for each write. This reverses the earlier position that no rule reads another document (GS-Q20) and is AGREED by both developers on 29 December 2026. No rule reads the record that is named, so one limit stays, for a later cleanup: a favourite or preference for a missing target is accepted (`DATABASE_AND_DATA_MODEL.md` INV-13)
 ├── Cloud Storage security rules (TD-08): implement Section 12.2
 ├── Cloud Functions (TD-04)
 │   ├── Authorisation is in each function. The Admin SDK bypasses rules (TD-03), so each function reads the role record (SC-02)

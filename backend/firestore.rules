@@ -8,8 +8,8 @@ rules_version = '2';
 // Deny by default (SC-05): a path that no rule below lists is refused to every client.
 // Admins have no special direct access (GS-Q20). No rule reads a role or any other claim from
 // the token (SC-04). One other document is read, and only for a reader's own write: the account record
-// users/{uid}, to refuse an account that is being deleted (threat T25, finding A-10). PROPOSED until both
-// developers agree, because it changes the position of SECURITY_AND_ACCESS_CONTROL.md section 13. No rule
+// users/{uid}, to refuse an account that is being deleted (threat T25, finding A-10). AGREED by both
+// developers on 29 December 2026 (SECURITY_AND_ACCESS_CONTROL.md section 13). No rule
 // reads the issue or the category that a record names.
 // What these rules do not do is listed in backend/README.md, section "Known limits".
 service cloud.firestore {
