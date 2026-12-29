@@ -207,11 +207,51 @@ Reported by Sanika Attarde on 24 December 2026, not filed. No written answer fro
 | Industry segments (OQ-13) | Use the website's exact words | The 16 segments equal "Circulation by Industries" on https://metalformingworld.com/about/, read again on 24 December 2026: same words, order and spelling, "Dies & Molds" included. No change needed |
 | News categories (CFG-04) | Use the website's exact categories | The nine sections of the News menu are the WordPress categories 7 and 11 to 18, read again that day. The app shows their names as the website gives them. No change needed |
 | Notification categories (OQ-18, CFG-13) | Use the website's exact words | Event Coverage and Industry News are website sections. "New editions" is not a website wording, so Sanika Attarde chose "New Issue", after the site's "April-May 2026 Issue". The identifier stays `new-editions`, which readers never see, so existing choices keep working. Loaded in `mfw-magazine-prod` on 24 December 2026 at 07:07 UTC with `backend/scripts/write-reference-lists.mjs`, from Sanika Attarde's own Firebase sign-in on `main` at `f702bca`, and read back: only this name changed, and the 16 segments are the same as before |
-| The two temporary roles (section 4.2, step 4) | MFW removed them | Not checked |
+| The two temporary roles (section 4.2, step 4) | MFW removed them | Not removed: the IAM page on 29 December 2026 still shows Project IAM Admin and Cloud Run Admin for Sanika Attarde. MFW removes them after the release that creates the scheduled job (OP-41), which needs Cloud Run Admin |
 | Billing alerts and cost limit (CA-07, OQ-53) | Set by MFW | Not checked: an Editor cannot see them. The amount, who gets the alerts, and whether the limit only warns or stops the service are not known. A limit that stops the service would also stop the app for readers |
 | Backups (S-10, OQ-46) | Keep the weekly database backup. MFW keeps its own master copies of the issue PDFs | Read with the Firebase command line tools: a weekly backup on Sundays, kept for 14 weeks, set since 15 December 2026, and one backup of 20 December 2026 in state READY |
 
 What the weekly backup means: up to seven days of changes can be lost, a deleted reader's data stays in backups for up to 14 weeks, which the privacy policy must allow for (OQ-24), and the backup does not hold the sign-in accounts, the covers or the PDFs. No restore has been tested.
+
+### 2.11 Release of 29 December 2026
+
+From Sanika Attarde's account, with the Firebase command line tools and `--project mfw-magazine-prod`, from `main` at `ebbabd5`, after clean installs in `admin/`, `backend/` and `backend/functions/`. Both developers agreed the deleted-account rule first (threat T25; `SECURITY_AND_ACCESS_CONTROL.md` section 13).
+
+| Deploy | Result |
+|---|---|
+| The 26 existing functions, two first and then three groups of eight | All updated at the first try |
+| `scheduledMaintenance` (OP-41) | Created. The deploy turned on the Cloud Scheduler API and made one hourly job, so `firebase functions:list` now has 27 functions |
+| Firestore rules, Storage rules and indexes | Released. The Storage rules were already up to date |
+| Admin panel on Hosting | Released. The live script file equals the build |
+
+| Check | Result | Evidence |
+|---|---|---|
+| Signed-out calls | PASS | All 25 callables answer 401 to a call with no sign-in |
+| Browser origins (DEF-01, SEC-CHK-20) | PASS | None of the 25 allows the origin `https://example.com`, which `getMyAdminRole` did before the release. `getMyAdminRole` allows the panel's own |
+| Panel headers (SEC-CHK-20) | PASS | The page has the content security policy, `nosniff` and `DENY` |
+| Signed-out reads | PASS | A missing category answers 404 (public read allowed). `config/private`, `users/<missing>` and a bookmark under it answer 403 |
+| Packages (DEF-02, SEC-CHK-13) | PASS | `npm audit` reports 0 in the three folders the release was built from |
+| Panel signed in as FX-USR-08 | PASS | Dashboard, issues, categories, news, send log and readers load with the policy on. The password was entered by its holder only |
+| Uploads (FX-ADM-01) | PASS | The issue FX-ISS-02 "Release check" was created, unpublished, and the server accepted a synthetic cover and FX-PDF-01 as file revision 1 |
+| First scheduled run | PASS | 12:17 IST: `repairAdminCount`, `markStaleSends` and `finishDeletions` ended with "done", with one active admin and nothing to correct, mark or finish |
+| App signed out | PASS | A debug build on the iPhone 17 simulator shows the empty catalogue and the website's news |
+| App signed in, under the new rule (DEF-05, SEC-CHK-11) | PASS | On the simulator, with FX-ISS-02 published for about three hours, a test reader with a complete profile downloaded and opened it. A bookmark on page 2, a favourite and a notification choice were saved, and each was there when its screen was opened again |
+| Unpublish | PASS | A signed-out read of FX-ISS-02 answers 403 again |
+| Account deletion (SM-12, SEC-CHK-11, IC-08) | PASS | The reader deleted the account in the app with its password. Authentication holds only FX-USR-08, the `users` document and its collections are gone, and on the device the PDF is gone and `registry.json` and `removals.json` are empty |
+| A write refused from a deleted account's old session | NOT RUN | Emulator tests only. It needs a second device signed in to the same account |
+| Reader export | NOT RUN | No reader is registered after the deletion |
+
+**App findings, not fixed.** None comes from this release.
+
+| Finding | Effect |
+|---|---|
+| The library listens to the sign-in stream once for the whole app, so every later watch fails with "Stream has already been listened to" (`document_library_repository.dart`; in the code since 10 November 2026) | A Library or favourite button that is open when another reader signs in may keep the earlier reader's records. Read from the code and the log, not reproduced |
+| On an iPhone with no push credential (CFG-10), the notification settings say that the change could not be saved, although the account holds it | A wrong message, and the switch goes back until the page is opened again |
+| The progress circle of the download sheet is stretched to the width of the sheet | Appearance only |
+
+**Test data added for the launch wipe** (`DEPLOYMENT_PLAN.md` section 4.1): the unpublished issue FX-ISS-02 (id `ae17dc34f4d3330d043f3c01ae46c9b0`) with its cover, its PDF, two upload jobs and its change records.
+
+To go back: deploy the functions and the Firestore rules from the commits in sections 2.6 and 2.3, and roll the panel back in the Hosting release history.
 
 ## 3. Ask MFW When Access Is Granted
 

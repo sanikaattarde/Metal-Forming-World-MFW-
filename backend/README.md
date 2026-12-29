@@ -125,7 +125,7 @@ The backend, the panel and the app on one computer, with no cloud project and no
 - **Deny by default** (SC-05). A path that no rule lists is refused to every client.
 - **No client writes to shared records.** Issues, categories, segments, news controls and notification categories are changed only by server functions that check the admin role (MOD13-P1-T03, NFR-SEC-007). Admins get no direct access in the rules (GS-Q20), and no rule trusts a role claim in the token (SC-04).
 - **Owner only** for the account record, profile, consent records, bookmarks, favourites and notification preferences (NFR-SEC-005, NFR-SEC-006). Profile and consent writes go through a function (OP-10), so the rules allow the owner to read them only.
-- **One other document is read** (`SECURITY_AND_ACCESS_CONTROL.md` section 13; PROPOSED until both developers agree): the reader's own account record, when they create or update a bookmark, favourite or preference. An account that is being deleted is refused. Each such write costs one more billed read.
+- **One other document is read** (`SECURITY_AND_ACCESS_CONTROL.md` section 13; AGREED by both developers on 29 December 2026): the reader's own account record, when they create or update a bookmark, favourite or preference. An account that is being deleted is refused. Each such write costs one more billed read.
 
 ## Rate limits (MOD13-P1-T07)
 

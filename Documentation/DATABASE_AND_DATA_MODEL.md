@@ -969,7 +969,7 @@ One scheduled function can run these tasks, so it needs one scheduled job. The j
 | Holding area and upload jobs | Unfinished uploads and finished jobs older than the retention period | Daily |
 | Superseded revisions | Old file revisions and their binaries after the retention period | Daily |
 | Orphaned reader records | Bookmarks and favourites that point to a removed issue, and notification preferences that point to a missing category (INV-13). A favourite for an unpublished issue and a preference for an inactive category are kept (Sections 4.11 and 4.13) | Weekly |
-| Records under a missing user | Bookmarks, favourites and notification preferences whose owner has no user record, left by a write that lands at the same moment as a deletion. The rules refuse a write from a deleted account's old session (threat T25; PROPOSED, 28 December 2026). They are found by scanning the owner-path collections, because no user record is left to search from (PROPOSED; finding H-2, emulator only, not merged) | Weekly |
+| Records under a missing user | Bookmarks, favourites and notification preferences whose owner has no user record, left by a write that lands at the same moment as a deletion. The rules refuse a write from a deleted account's old session (threat T25; AGREED by both developers on 29 December 2026). They are found by scanning the owner-path collections, because no user record is left to search from (PROPOSED; finding H-2, emulator only, not merged) | Weekly |
 | Orphaned user records | `APP_USER` records with no provider account | Weekly |
 | Orphaned news controls | Controls for WordPress posts that no longer exist | Monthly |
 | Admin guard repair (GS-Q44) | A guard count that differs from the role records. It reports the difference and corrects the count (INV-03). No claim exists to repair (GS-Q20). | Hourly while admin records exist (ASSUMPTION), run by the same scheduled job |
@@ -1096,7 +1096,7 @@ Invariant enforcement register           [all mechanisms proposed; nothing imple
 │   │   user). Rules do not join, so a bookmark or favourite for a missing issue, or a preference for a missing
 │   │   category, is tolerated and removed by orphan cleanup (Section 10.3). A favourite for an unpublished
 │   │   issue and a preference for an inactive category are tolerated too, and they stay
-│   ├── Position (PROPOSED): rules read no other document than the reader's own account record (GS-Q20; T25), so they do not check that the issue or the category exists.
+│   ├── Position (PROPOSED; the account record read is AGREED by both developers on 29 December 2026): rules read no other document than the reader's own account record (GS-Q20; T25), so they do not check that the issue or the category exists.
 │   │   Letting a rule read one document would remove these cases, but it adds a billed read to every such write, how many reads a rule
 │   │   may make is NOT VERIFIED, and the option is specific to one platform (DEC-003 is OPEN)
 │   └── Test: write a bookmark or a favourite for a removed issue and a preference for a missing category, and check the cleanup
